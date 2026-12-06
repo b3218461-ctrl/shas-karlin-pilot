@@ -1,0 +1,68 @@
+=== TEST: HTTP SERVER FIREBASE PERSISTENCE & RESTART ===
+[Step 0] Firebase RTDB clean verified: null
+[Step 1] Starting Server Process 1 on port 8891
+[Srv1] Shas Pilot Server running on http://127.0.0.1:8891
+[Step 2] Sending selfRegister over HTTP API
+[Step 2] selfRegister OK
+[Step 3] Logging in via HTTP API
+[Step 3] Login OK
+[Step 4] Registering commitment (ברכות) via HTTP API
+[Step 4] Masechet registration OK: {
+  success: true,
+  status: 'COMMITTED',
+  assignedCycle: 1,
+  recordKey: '["demo","demo","ברכות",1]',
+  record: {
+    communityId: 'demo',
+    periodId: 'demo',
+    itemId: 'ברכות',
+    actorId: 'self-0fcd7037-57ad-4242-b6f8-32e2f728c70b',
+    cycleNumber: 1,
+    status: 'COMMITTED',
+    progress: [],
+    revision: 0,
+    metadata: {}
+  }
+}
+[Srv1] [FirebaseSync] Pushed state to Firebase RTDB successfully.
+[Srv1] [FirebaseSync] Pushed state to Firebase RTDB successfully.
+[Srv1] [FirebaseSync] Pushed state to Firebase RTDB successfully.
+[Step 4.1] FIFO sync queue flushed to Firebase RTDB.
+[Step 5] Checking Firebase RTDB directly...
+[Step 5] Verified! Commitment "ברכות" is stored in live Firebase RTDB.
+[Step 6] Killing Server Process 1 (simulating server restart/crash)...
+[Step 7] Deleted local checkpoint file on disk. Next server MUST restore from Firebase RTDB.
+[Step 8] Starting Server Process 2 on port 8892...
+[Srv2] [FirebaseSync] Loaded existing state from Firebase RTDB.
+[Srv2] Shas Pilot Server running on http://127.0.0.1:8892
+[Step 9.1] Checking public stats on Server 2 after restart...
+[Step 9.1] Stats on Server 2: {
+  itemCount: 40,
+  commitments: 1,
+  participants: 1,
+  completed: 0,
+  learnedUnits: 0,
+  committedUnits: 63,
+  cycles: [ { cycle: 1, assigned: 1 } ]
+}
+[Step 9.1] SUCCESS: Public stats accurately loaded commitments from Firebase RTDB!
+[Step 9.2] Logging into Server 2 using phone/last4...
+[Step 9.3] Querying member commitments on Server 2...
+[Step 9.3] List from Server 2: [
+  {
+    communityId: 'demo',
+    periodId: 'demo',
+    itemId: 'ברכות',
+    actorId: 'self-0fcd7037-57ad-4242-b6f8-32e2f728c70b',
+    cycleNumber: 1,
+    status: 'COMMITTED',
+    progress: [],
+    revision: 0,
+    metadata: {}
+  }
+]
+[Step 9.3] SUCCESS: Member list successfully displayed restored commitment "ברכות"!
+[Step 10] Stopping Server 2...
+[Step 10] Deleting test data from Firebase RTDB...
+[Step 10] Cleanup verified: Firebase RTDB is clean null!
+=== ALL HTTP-FIREBASE-RESTART TESTS PASSED 100% ===

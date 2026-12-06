@@ -1,0 +1,618 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>חלוקת הש״ס - סביבת ניסוי ופיילוט שלב ו׳</title><style>
+*{box-sizing:border-box}
+body{font:18px Arial,sans-serif;background:#f5f3ed;color:#243b36;margin:0;line-height:1.6}
+header{background:#24483e;color:white;padding:24px;font-weight:700}
+main{max-width:860px;margin:auto;padding:24px;width:100%}
+h1{margin-top:0}
+section{background:white;padding:20px;margin:16px 0;border-radius:12px;box-shadow:0 2px 12px #243b3610}
+button,input,select{font:inherit;padding:10px;margin:5px 2px;border:1px solid #aaa;border-radius:6px;max-width:100%;min-height:44px}
+button{background:#24483e;color:white;cursor:pointer}
+button:hover{background:#1b362f}
+button:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b88a38;outline-offset:2px}
+article{border-top:1px solid #ddd;padding:14px 0;overflow-wrap:anywhere}
+#msg{white-space:pre-wrap}
+#items{width:100%;margin-inline:0}
+#stats{font-weight:bold}
+input[type=number]{width:95px}
+[hidden]{display:none!important}
+.save-badge{display:inline-block;padding:4px 10px;border-radius:12px;font-size:15px;font-weight:bold;margin-inline-start:8px;vertical-align:middle}
+.status-saved{background:#e2f0d9;color:#276a3c}
+.status-saving{background:#fff2cc;color:#8a6d3b}
+.status-offline{background:#f8d7da;color:#721c24}
+.grid-container{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0;max-height:220px;overflow-y:auto;padding:8px;background:#fcfbf8;border:1px solid #eee;border-radius:6px}
+.grid-page{min-width:44px;height:38px;padding:2px 4px;font-size:13px;display:flex;align-items:center;justify-content:center;border-radius:4px;border:1px solid #ccc;cursor:pointer;user-select:none;background:#fff}
+.grid-page.marked{background:#24483e;color:#fff;border-color:#1b362f;font-weight:bold}
+.grid-page:hover{border-color:#b88a38}
+.report-card{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.stat-box{background:#f4f6f5;padding:10px 16px;border-radius:8px;border-inline-start:4px solid #24483e;flex:1;min-width:140px}
+.stat-box .num{font-size:22px;font-weight:bold;color:#24483e}
+.form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.form-row label{min-width:90px}
+.checkbox-row{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:16px}
+.helper-box{background:#f9f9f6;border:1px dashed #b88a38;padding:12px;margin:12px 0;border-radius:8px;font-size:15px}
+@media(max-width:600px){
+  body{font-size:16px}main{padding:12px}header{padding:16px}section{padding:14px;margin:12px 0}
+  h1{font-size:24px}h2{font-size:20px}button{white-space:normal;margin:4px 2px}
+  #commit,#selfRegister,#managedCommit{width:100%;margin-inline:0}
+}
+</style></head><body>
+<header>חלוקת הש״ס | סביבת ניסוי ופיילוט - גרסה v15 (שלב ו׳)</header>
+<main>
+<h1>בוחרים מסכת ומתקדמים יחד
+  <span id="saveBadge" class="save-badge status-saved" role="status" aria-live="polite">נשמר</span>
+</h1>
+<p>מערכת חלוקת הש״ס הקהילתית. סביבת פיילוט מאובטחת. כל הרכיבים נבדקו ללא שירותים חיצוניים חיים.</p>
+
+<section>
+  <h2>בחירת קהילה ומחזור</h2>
+  <div class="form-row">
+    <label for="commSelect">קהילה:</label>
+    <select id="commSelect"></select>
+    <label for="periodSelect">תקופה:</label>
+    <select id="periodSelect"></select>
+  </div>
+  <p id="stats"></p>
+</section>
+
+<section>
+  <h2>הזדהות וכניסה מאובטחת (ללא טוקן בשרת/בדפדפן)</h2>
+  <p>הזדהות באמצעות טלפון ו-4 ספרות אחרונות של ת.ז. הקישור נשלח אך ורק בדוא״ל המשתמש.</p>
+  <div class="form-row">
+    <label for="loginPhone">טלפון:</label>
+    <input id="loginPhone" value="0501111111" placeholder="מספר טלפון">
+    <label for="loginLast4">4 ספרות ת.ז:</label>
+    <input id="loginLast4" value="1111" maxlength="4" style="width:70px">
+    <label for="adminPass">סיסמת גבאי:</label>
+    <input id="adminPass" type="password" placeholder="אופציונלי">
+    <button id="requestLogin">בקשת קישור כניסה</button>
+  </div>
+
+  <div id="tokenEntryDiv" style="margin-top:12px;background:#f0f5f3;padding:12px;border-radius:8px">
+    <label for="tokenInput" style="font-weight:bold">מימוש קישור / קוד שנשלח במייל:</label><br>
+    <input id="tokenInput" placeholder="הדבק כאן את הטוקן מהמייל" style="width:65%">
+    <button id="loginWithToken">התחברות באמצעות הטוקן</button>
+  </div>
+
+  <div class="helper-box">
+    <strong>סביבת בדיקה מקומית (Dummy Mailbox):</strong>
+    <p style="margin:4px 0">השרת אינו מחזיר טוקן בתגובה, אלא מעביר אותו לשירות המייל המבודד. לבדיקה מקומית מהירה, ניתן למשוך את המייל מתיבת הדמה:</p>
+    <input id="testEmailInput" placeholder="כתובת מייל לבדיקה" value="member@example.invalid" style="width:240px">
+    <button id="fetchTestMail">משיכת טוקן מתיבת הדמה</button>
+    <span id="testMailStatus" style="font-size:14px;margin-inline-start:8px"></span>
+  </div>
+
+  <button id="logout">התנתקות מהמערכת</button>
+  <p id="accountStatus" role="status" style="font-weight:bold"></p>
+
+  <hr style="margin:16px 0;border:0;border-top:1px dashed #ccc">
+  <h3>הרשמה עצמית מלאה (טופס מאומת צד-שרת)</h3>
+  <div class="form-row">
+    <label for="regName">שם מלא:</label>
+    <input id="regName" value="לומד חדש" maxlength="80">
+    <label for="regPhone">טלפון:</label>
+    <input id="regPhone" value="0507777777" placeholder="050...">
+    <label for="regLast4">4 ספרות ת.ז:</label>
+    <input id="regLast4" value="7777" maxlength="4" style="width:70px">
+    <label for="regEmail">דוא״ל:</label>
+    <input id="regEmail" value="newuser@example.invalid" placeholder="user@example.invalid">
+  </div>
+  <div class="checkbox-row">
+    <input type="checkbox" id="regAnon">
+    <label for="regAnon">השתתפות אנונימית בלוח הציבורי</label>
+  </div>
+  <div class="checkbox-row">
+    <input type="checkbox" id="regShared">
+    <label for="regShared">מספר טלפון או מייל משותף לבני משפחה</label>
+  </div>
+  <div class="checkbox-row">
+    <input type="checkbox" id="regOther">
+    <label for="regOther">רישום עבור אדם אחר (בני משפחה/מכרים)</label>
+  </div>
+  <div class="checkbox-row" id="consentDiv" style="display:none">
+    <input type="checkbox" id="regConsent">
+    <label for="regConsent" style="color:#b88a38;font-weight:bold">אני מאשר כי הרישום נעשה בידיעתו ובהסכמתו המלאה של הלומד</label>
+  </div>
+  <button id="selfRegister">שליחת טופס הרשמה</button>
+</section>
+
+<section>
+  <h2>בחירת מסכת (חיפוש ולוח RTL)</h2>
+  <div>
+    <label for="catalogSearch">חיפוש מסכת:</label>
+    <input id="catalogSearch" placeholder="הקלד שם מסכת...">
+  </div>
+  <label for="items">מסכת לבחירה</label>
+  <select id="items"></select>
+  <p id="choice"></p>
+  <button id="commit">אישור התחייבות</button>
+  <p id="msg" role="status"></p>
+</section>
+
+<section>
+  <h2>האזור האישי וגריד דפים</h2>
+  <div id="ownStats" style="font-weight:bold;margin-bottom:8px"></div>
+  <div id="own"></div>
+</section>
+
+<section id="adminPanel" hidden>
+  <h2>ניהול קהילה, תקופות ודוחות - גבאי ומנהל</h2>
+  <div class="report-card" id="adminReportsSummary"></div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+    <button id="btnWeeklyReport">הפקת דוח שבועי</button>
+    <button id="btnExportCsv">ייצוא התחייבויות ל-CSV</button>
+    <button id="btnBackup">גיבוי מצב (Snapshot)</button>
+    <button id="btnOutbox">סטטיסטיקת הודעות יוצאות</button>
+    <button id="btnAudit">יומן ביקורת ניהולי (Audit Log)</button>
+  </div>
+  <div id="adminOutput" style="background:#fafafa;padding:10px;border-radius:6px;max-height:200px;overflow:auto;font-family:monospace;font-size:14px;white-space:pre-wrap;display:none"></div>
+
+  <h3>רישום משתתף מנוהל (פטור ממייל לגבאי)</h3>
+  <div class="form-row">
+    <input id="managedName" placeholder="שם משתתף מנוהל" value="משתתף מנוהל">
+    <input id="managedPhone" placeholder="טלפון" value="0000000000" style="width:130px">
+    <input id="managedLast4" placeholder="4 ספרות" value="0000" style="width:80px">
+    <button id="registerDemo">הוספת משתתף מנוהל</button>
+  </div>
+  <p id="managedStatus"></p>
+  <button id="managedCommit" disabled>הקצאת המסכת הנבחרת למשתתף המנוהל</button>
+  <button id="admin">רענון רשימת התחייבויות</button>
+  <div id="rows"></div>
+</section>
+
+<section>
+  <h2>פניות תמיכה וסיוע</h2>
+  <div class="form-row">
+    <input id="ticketSubject" placeholder="נושא הפנייה" style="width:40%">
+    <input id="ticketDetails" placeholder="פירוט..." style="width:45%">
+    <button id="submitTicket">שליחת פנייה</button>
+  </div>
+  <p id="ticketStatus"></p>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let catalog = [], filteredCatalog = [], selection = null, consent = null, busy = false;
+let currentCommunity = 'demo', currentPeriod = 'demo';
+
+function setSaveStatus(st) {
+  const badge = $('saveBadge');
+  if (!badge) return;
+  badge.className = 'save-badge ' + (st === 'SAVING' ? 'status-saving' : st === 'OFFLINE' ? 'status-offline' : 'status-saved');
+  badge.textContent = st === 'SAVING' ? 'שומר...' : st === 'OFFLINE' ? 'ממתין לחיבור / לא נשמר' : 'נשמר';
+}
+
+async function api(action, input = {}) {
+  setSaveStatus('SAVING');
+  try {
+    const payload = { ...input, communityId: currentCommunity, periodId: currentPeriod };
+    const r = await fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, input: payload })
+    });
+    const j = await r.json();
+    if (!j.ok) throw Error(j.error);
+    setSaveStatus('SAVED');
+    return j.data;
+  } catch (err) {
+    setSaveStatus('OFFLINE');
+    throw err;
+  }
+}
+
+function button(parent, label, fn) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = async () => {
+    try {
+      await fn();
+      await refresh();
+    } catch (e) {
+      $('msg').textContent = 'הפעולה לא נשמרה: ' + e.message;
+    }
+  };
+  parent.append(b);
+}
+
+function toGematria(num) {
+  if (!Number.isSafeInteger(num) || num <= 0) return '';
+  const letters = [[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']];
+  let res = '', n = num;
+  while (n > 0) {
+    if (n === 15) { res += 'טו'; break; }    if (n === 16) { res += 'טז'; break; }    for (const [val, char] of letters) {
+      if (n >= val) { res += char; n -= val; break; }
+    }
+  }
+  return res.length === 1 ? res + '׳' : res.slice(0, -1) + '״' + res.slice(-1);
+}
+
+function select() {
+  const x = catalog.find(x => x.itemId === $('items').value);
+  if (!x) return;
+  selection = { itemId: x.itemId, requestedCycle: x.cycle, idempotencyKey: crypto.randomUUID() };
+  consent = null;
+  $('choice').textContent = 'מחזור ' + x.cycle + ' (' + x.units + ' דפים)';
+  $('commit').disabled = false;
+  $('commit').textContent = 'אישור התחייבות';
+}
+
+function renderCatalogOptions() {
+  const q = $('catalogSearch')?.value.trim() || '';
+  filteredCatalog = q ? catalog.filter(x => x.itemId.includes(q)) : [...catalog];
+  $('items').replaceChildren(...filteredCatalog.map(x => new Option(x.itemId + ' (' + x.units + ' דפים)', x.itemId)));
+  select();
+}
+
+$('catalogSearch').addEventListener('input', renderCatalogOptions);
+
+$('regOther').onchange = () => {
+  $('consentDiv').style.display = $('regOther').checked ? 'flex' : 'none';
+};
+
+async function loadCommunities() {
+  try {
+    const comms = await api('listCommunities');
+    $('commSelect').replaceChildren(...comms.map(c => new Option(c, c, c === currentCommunity, c === currentCommunity)));
+    const periods = await api('listPeriods', { communityId: currentCommunity });
+    $('periodSelect').replaceChildren(...periods.map(p => new Option(p.periodId + ' (' + p.status + ')', p.periodId, p.periodId === currentPeriod, p.periodId === currentPeriod)));
+  } catch {}
+}
+
+$('commSelect').onchange = async () => {
+  currentCommunity = $('commSelect').value;
+  await loadCommunities();
+  currentPeriod = $('periodSelect').value || 'demo';
+  await load();
+  await refresh();
+};
+
+$('periodSelect').onchange = async () => {
+  currentPeriod = $('periodSelect').value;
+  await load();
+  await refresh();
+};
+
+async function refresh() {
+  const st = await api('stats');
+  $('stats').textContent = st.participants + ' משתתפים | ' + st.commitments + ' התחייבויות | ' + st.completed + ' השלמות';
+  const status = await api('status');
+  $('adminPanel').hidden = !status.admin;
+  $('commit').disabled = !status.owner;
+  $('own').replaceChildren();
+
+  if (!status.owner) {
+    $('own').textContent = 'יש להיכנס תחילה';
+    if ($('ownStats')) $('ownStats').textContent = '';
+    return;
+  }
+
+  const rows = await api('list');
+  let totalCommitted = rows.length, completedCount = 0, totalLearned = 0;
+  for (const r of rows) {
+    totalLearned += r.progress ? r.progress.length : 0;
+    if (r.status === 'COMPLETED') completedCount++;
+  }
+  if ($('ownStats')) {
+    $('ownStats').textContent = 'ההתחייבויות שלי: ' + totalCommitted + ' | השלמות: ' + completedCount + ' | סה״כ דפים שנלמדו: ' + totalLearned;
+  }
+
+  for (const r of rows) {
+    const el = document.createElement('article');
+    const totalU = catalog.find(x => x.itemId === r.itemId)?.units || 1;
+    const pct = Math.round((r.progress.length / totalU) * 100);
+
+    const title = document.createElement('div');
+    title.style.fontWeight = 'bold';
+    title.textContent = r.itemId + ' | מחזור ' + r.cycleNumber + ' | ' + r.progress.length + '/' + totalU + ' דפים (' + pct + '%) | סטטוס: ' + r.status;
+    el.append(title);
+
+    const q = { itemId: r.itemId, cycle: r.cycleNumber, revision: r.revision };
+
+    const grid = document.createElement('div');
+    grid.className = 'grid-container';
+    const set = new Set(r.progress || []);
+
+    for (let u = 1; u <= totalU; u++) {
+      const dafNum = u + 1;
+      const dafLabel = 'דף ' + toGematria(dafNum);
+      const cell = document.createElement('div');
+      cell.className = 'grid-page' + (set.has(u) ? ' marked' : '');
+      cell.textContent = dafLabel;
+      cell.title = dafLabel + (set.has(u) ? ' (נלמד)' : ' (טרם נלמד)');
+      cell.onclick = async () => {
+        try {
+          await api('progress', { ...q, from: u, to: u, marked: !set.has(u) });
+          await refresh();
+        } catch (e) {
+          $('msg').textContent = 'שגיאה בעדכון דף: ' + e.message;
+        }
+      };
+      grid.append(cell);
+    }
+    el.append(grid);
+
+    const rangeDiv = document.createElement('div');
+    rangeDiv.style.margin = '6px 0';
+    const n = document.createElement('input');
+    n.type = 'number'; n.min = 1; n.value = 1; n.max = totalU; n.setAttribute('aria-label', 'יחידת לימוד');
+    const end = n.cloneNode();
+    end.value = totalU; end.setAttribute('aria-label', 'עד יחידת לימוד');
+    rangeDiv.append(document.createTextNode(' מיחידה '), n, document.createTextNode(' עד יחידה '), end);
+    button(rangeDiv, 'סימון טווח', () => api('progress', { ...q, from: Number(n.value), to: Number(end.value), marked: true }));
+    button(rangeDiv, 'סימון עד כאן', () => api('progress', { ...q, from: 1, to: Number(end.value), marked: true }));
+    button(rangeDiv, 'ביטול סימון', () => api('progress', { ...q, from: Number(n.value), to: Number(end.value), marked: false }));
+    button(rangeDiv, 'אישור סיום', () => api('complete', q));
+    button(rangeDiv, 'בקשת ביטול', () => api('cancel', q));
+    el.append(rangeDiv);
+
+    $('own').append(el);
+  }
+}
+
+$('items').onchange = select;
+
+$('commit').onclick = async () => {
+  if (busy || !selection) return;
+  busy = true;
+  $('commit').disabled = true;
+  try {
+    const r = await api('create', { ...selection, consentedCycle: consent });
+    if (r.success) {
+      $('msg').textContent = 'ההתחייבות נשמרה';
+      selection = null;
+      await load();
+      await refresh();
+    } else {
+      consent = r.suggestedCycle;
+      $('msg').textContent = 'המחזור השתנה. נדרש אישור למחזור ' + consent;
+      $('commit').textContent = 'אישור מחזור ' + consent;
+    }
+  } catch (e) {
+    $('msg').textContent = 'לא נשמר: ' + e.message;
+  } finally {
+    busy = false;
+    $('commit').disabled = !selection;
+  }
+};
+
+async function load() {
+  catalog = await api('catalog');
+  renderCatalogOptions();
+}
+
+$('selfRegister').onclick = async () => {
+  try {
+    const name = $('regName').value, phone = $('regPhone').value, last4 = $('regLast4').value, email = $('regEmail').value;
+    const anonymous = $('regAnon').checked;
+    const sharedPhone = $('regShared').checked, sharedEmail = $('regShared').checked;
+    const registeringForOther = $('regOther').checked, otherConsent = $('regConsent').checked;
+
+    const r = await api('selfRegister', {
+      name, phone, last4, email,
+      anonymous, sharedPhone, sharedEmail,
+      registeringForOther, otherConsent,
+      strictValidation: true
+    });
+    $('accountStatus').textContent = r.message + ' (נשלח אל ' + r.maskedEmail + ')';
+    $('testEmailInput').value = email;
+  } catch (e) {
+    $('accountStatus').textContent = 'שגיאת הרשמה: ' + e.message;
+  }
+};
+
+$('requestLogin').onclick = async () => {
+  try {
+    const phone = $('loginPhone').value, last4 = $('loginLast4').value;
+    const r = await api('requestLogin', { phone, last4, strictSecurity: true });
+    $('accountStatus').textContent = r.message + ' (נשלח אל ' + r.maskedEmail + ')';
+    if (r.maskedEmail) $('testEmailInput').value = 'member@example.invalid';
+  } catch (e) {
+    $('accountStatus').textContent = 'שגיאת כניסה: ' + e.message;
+  }
+};
+
+$('fetchTestMail').onclick = () => {
+  $('testMailStatus').textContent = 'תיבת הדמה הינה ממשק בדיקה פנימי מבודד ואינה נגישה דרך ה-API/HTTP. קישור הכניסה נשלח בלעדית לדוא״ל הנמען.';
+};
+
+$('loginWithToken').onclick = async () => {
+  const token = $('tokenInput').value.trim();
+  const adminPassword = $('adminPass').value || undefined;
+  if (!token) {
+    $('accountStatus').textContent = 'נא להזין טוקן שהתקבל במייל';
+    return;
+  }
+  try {
+    const res = await api('login', { token, adminPassword });
+    $('accountStatus').textContent = 'התחברת בהצלחה בתור: ' + res.owner;
+    $('tokenInput').value = '';
+    await load();
+    await refresh();
+  } catch (e) {
+    $('accountStatus').textContent = 'שגיאת אימות טוקן: ' + e.message;
+  }
+};
+
+$('logout').onclick = async () => {
+  await api('logout');
+  $('accountStatus').textContent = 'התנתקת מהמערכת';
+  $('rows').replaceChildren();
+  managedOwner = null;
+  $('managedCommit').disabled = true;
+  $('managedStatus').textContent = '';
+  await refresh();
+};
+
+let managedOwner = null;
+$('registerDemo').onclick = async () => {
+  try {
+    managedOwner = 'managed-' + crypto.randomUUID();
+    const name = $('managedName').value || 'משתתף מנוהל';
+    const phone = $('managedPhone').value || '0000000000';
+    const last4 = $('managedLast4').value || '0000';
+    await api('adminRegister', { owner: managedOwner, profile: { name, phone, last4, email: null } });
+    $('managedStatus').textContent = 'נוצר משתתף מנוהל: ' + name;
+    $('managedCommit').disabled = false;
+  } catch (e) {
+    managedOwner = null;
+    $('msg').textContent = e.message;
+  }
+};
+
+$('managedCommit').onclick = async () => {
+  try {
+    if (!managedOwner || !selection) return;
+    const q = { ...selection, owner: managedOwner, idempotencyKey: crypto.randomUUID() };
+    let r = await api('adminCommit', q);
+    while (!r.success) {
+      if (!confirm('לאשר מחזור ' + r.suggestedCycle + '?')) return;
+      r = await api('adminCommit', { ...q, consentedCycle: r.suggestedCycle });
+    }
+    await load();
+    await refresh();
+    await $('admin').onclick();
+  } catch (e) {
+    $('msg').textContent = e.message;
+  }
+};
+
+$('admin').onclick = async () => {
+  const rows = await api('adminList');
+  $('rows').replaceChildren();
+
+  const participants = new Set(rows.map(r => r.actorId).filter(Boolean));
+  const completedCount = rows.filter(r => r.status === 'COMPLETED').length;
+  let totalLearnedUnits = 0;
+  for (const r of rows) totalLearnedUnits += r.progress ? r.progress.length : 0;
+
+  const repSummary = $('adminReportsSummary');
+  if (repSummary) {
+    repSummary.innerHTML =
+      '<div class="stat-box"><div class="num">' + participants.size + '</div><div>משתתפים רשומים</div></div>' +
+      '<div class="stat-box"><div class="num">' + rows.length + '</div><div>התחייבויות פעילות</div></div>' +
+      '<div class="stat-box"><div class="num">' + completedCount + '</div><div>מסכתות שהושלמו</div></div>' +
+      '<div class="stat-box"><div class="num">' + totalLearnedUnits + '</div><div>דפים שנלמדו</div></div>';
+  }
+
+  for (const r of rows) {
+    const el = document.createElement('article');
+    el.textContent = r.itemId + ' | ' + r.actorId + ' | ' + r.status;
+    if (r.status === 'PENDING_CANCEL') {
+      button(el, 'אישור ביטול', async () => {
+        await api('approve', { itemId: r.itemId, cycle: r.cycleNumber, owner: r.actorId });
+        el.remove();
+      });
+    }
+    const q = { itemId: r.itemId, cycle: r.cycleNumber, owner: r.actorId, revision: r.revision };
+    if (r.status === 'COMMITTED') {
+      const n = document.createElement('input');
+      n.type = 'number'; n.min = 1;
+      n.max = catalog.find(x => x.itemId === r.itemId)?.units || 1;
+      n.value = 1;
+      n.setAttribute('aria-label', 'יחידה לעדכון מנהל');
+      el.append(n);
+      for (const marked of [true, false]) {
+        button(el, marked ? 'סימון יחידה' : 'ביטול יחידה', async () => {
+          await api('adminProgress', { ...q, from: Number(n.value), to: Number(n.value), marked });
+          await $('admin').onclick();
+        });
+      }
+    }
+    if (r.status === 'COMPLETED') {
+      button(el, 'פתיחת השלמה מחדש', async () => {
+        if (confirm('לפתוח מחדש את ההשלמה?')) {
+          await api('adminReopen', { ...q, confirmed: true });
+        }
+        await $('admin').onclick();
+      });
+    }
+    if (managedOwner && r.actorId !== managedOwner && ['COMMITTED', 'COMPLETED'].includes(r.status)) {
+      for (const keep of [true, false]) {
+        button(el, keep ? 'העברה עם התקדמות' : 'העברה ואיפוס', async () => {
+          if (confirm('לאשר העברה למשתתף המדומה?')) {
+            await api('adminTransfer', { ...q, target: managedOwner, keep });
+          }
+          await $('admin').onclick();
+        });
+      }
+    }
+    $('rows').append(el);
+  }
+};
+
+$('btnWeeklyReport').onclick = async () => {
+  const out = $('adminOutput');
+  out.style.display = 'block';
+  try {
+    const rep = await api('adminWeeklyReport', { weekNumber: 1 });
+    out.textContent = JSON.stringify(rep, null, 2);
+  } catch (e) {
+    out.textContent = 'שגיאה בהפקת דוח: ' + e.message;
+  }
+};
+
+$('btnExportCsv').onclick = async () => {
+  const out = $('adminOutput');
+  out.style.display = 'block';
+  try {
+    const res = await api('adminExportCsv');
+    out.textContent = res.csv;
+  } catch (e) {
+    out.textContent = 'שגיאה בייצוא: ' + e.message;
+  }
+};
+
+$('btnBackup').onclick = async () => {
+  const out = $('adminOutput');
+  out.style.display = 'block';
+  try {
+    const res = await api('adminCreateBackup');
+    out.textContent = 'גיבוי בוצע בהצלחה אל: ' + res.backupPath;
+  } catch (e) {
+    out.textContent = 'שגיאה בגיבוי: ' + e.message;
+  }
+};
+
+$('btnOutbox').onclick = async () => {
+  const out = $('adminOutput');
+  out.style.display = 'block';
+  try {
+    const st = await api('adminOutboxStats');
+    out.textContent = 'סטטיסטיקת Outbox:
+' + JSON.stringify(st, null, 2);
+  } catch (e) {
+    out.textContent = 'שגיאה בקבלת נתונים: ' + e.message;
+  }
+};
+
+$('btnAudit').onclick = async () => {
+  const out = $('adminOutput');
+  out.style.display = 'block';
+  try {
+    const logs = await api('adminAuditLog');
+    out.textContent = 'יומן פעולות ניהול (Audit Log):
+' + JSON.stringify(logs, null, 2);
+  } catch (e) {
+    out.textContent = 'שגיאה: ' + e.message;
+  }
+};
+
+$('submitTicket').onclick = async () => {
+  const subject = $('ticketSubject').value.trim();
+  const details = $('ticketDetails').value.trim();
+  if (!subject) return;
+  try {
+    const res = await api('ticketSubmit', { subject, details });
+    $('ticketStatus').textContent = 'הפנייה נשלחה בהצלחה! מספר פנייה: ' + res.ticketId;
+    $('ticketSubject').value = '';
+    $('ticketDetails').value = '';
+  } catch (e) {
+    $('ticketStatus').textContent = 'שגיאה בשליחת פנייה: ' + e.message;
+  }
+};
+
+loadCommunities().then(load).then(refresh).catch(e => $('msg').textContent = e.message);
+</script></body></html>

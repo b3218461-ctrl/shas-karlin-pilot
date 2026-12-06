@@ -1,0 +1,3 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),{Auth}=require('./auth.cjs');
+test('malformed login tokens rejected consistently',()=>{const x=new Auth();for(const t of [null,{},123,'bad'])a.throws(()=>x.consumeLink(t),/INVALID_LINK/)});
+test('verification withdrawn invalidates existing session and pending link',()=>{const x=new Auth();x.provision('u','c');const s=x.consumeLink(x.issueLink('u','c')),t=x.issueLink('u','c');x.provision('u','c','MEMBER',false);a.throws(()=>x.identity(s,'c'),/DENIED/);a.throws(()=>x.consumeLink(t),/DENIED/);a.throws(()=>x.authorize(s,'READ_OWN','c','u'),/DENIED/)});

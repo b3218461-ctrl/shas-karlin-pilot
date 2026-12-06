@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: shas-karlin-pilot-rev2
+    env: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: node deploy-server.cjs
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SHAS_DEPLOY
+        value: "1"
+      - key: SHAS_FIREBASE_SYNC
+        value: "1"
+      - key: SHAS_PILOT_STAGING_USER
+        sync: false
+      - key: SHAS_PILOT_STAGING_PASSWORD
+        sync: false
+      - key: SHAS_PILOT_FIREBASE_KEY
+        sync: false

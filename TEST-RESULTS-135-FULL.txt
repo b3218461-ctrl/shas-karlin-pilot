@@ -1,0 +1,703 @@
+TAP version 13
+# Subtest: admin list scoped and minimal
+ok 1 - admin list scoped and minimal
+  ---
+  duration_ms: 4.456278
+  ...
+# Subtest: member denied admin list
+ok 2 - member denied admin list
+  ---
+  duration_ms: 0.788643
+  ...
+# Subtest: cross community denied
+ok 3 - cross community denied
+  ---
+  duration_ms: 0.529561
+  ...
+# Subtest: admin updates participant progress
+ok 4 - admin updates participant progress
+  ---
+  duration_ms: 0.959683
+  ...
+# Subtest: member cannot use admin update
+ok 5 - member cannot use admin update
+  ---
+  duration_ms: 0.609857
+  ...
+# Subtest: admin cannot update other community
+ok 6 - admin cannot update other community
+  ---
+  duration_ms: 0.630857
+  ...
+# Subtest: admin cannot overwrite stale revision
+ok 7 - admin cannot overwrite stale revision
+  ---
+  duration_ms: 0.503417
+  ...
+# Subtest: malformed login tokens rejected consistently
+ok 8 - malformed login tokens rejected consistently
+  ---
+  duration_ms: 1.347518
+  ...
+# Subtest: verification withdrawn invalidates existing session and pending link
+ok 9 - verification withdrawn invalidates existing session and pending link
+  ---
+  duration_ms: 1.252097
+  ...
+# 9/9 passed
+# Subtest: /home/user/shas_v14/shas-local/auth.test.cjs
+ok 3 - /home/user/shas_v14/shas-local/auth.test.cjs
+  ---
+  duration_ms: 42.992506
+  ...
+# Subtest: request does not release and duplicate blocked
+ok 11 - request does not release and duplicate blocked
+  ---
+  duration_ms: 5.078198
+  ...
+# Subtest: member cannot approve
+ok 12 - member cannot approve
+  ---
+  duration_ms: 0.670687
+  ...
+# Subtest: transfer preserves progress and duplicate approval denied
+ok 13 - transfer preserves progress and duplicate approval denied
+  ---
+  duration_ms: 1.374531
+  ...
+# Subtest: other participant cannot request
+ok 14 - other participant cannot request
+  ---
+  duration_ms: 0.625734
+  ...
+# Subtest: catalog has 40 distinct entries and 2711 learning units
+ok 15 - catalog has 40 distinct entries and 2711 learning units
+  ---
+  duration_ms: 0.646196
+  ...
+# Subtest: all catalog entries available through service
+ok 16 - all catalog entries available through service
+  ---
+  duration_ms: 1.312485
+  ...
+# Subtest: Public API must never expose a test mailbox or login secret
+ok 17 - Public API must never expose a test mailbox or login secret
+  ---
+  duration_ms: 2.819757
+  ...
+# Subtest: Public registration rejects one-character name
+ok 18 - Public registration rejects one-character name
+  ---
+  duration_ms: 0.319095
+  ...
+# Subtest: Public registration rejects missing required fields
+ok 19 - Public registration rejects missing required fields
+  ---
+  duration_ms: 0.228929
+  ...
+# Subtest: checkpoint restores commitments, progress, isolation and idempotency
+ok 20 - checkpoint restores commitments, progress, isolation and idempotency
+  ---
+  duration_ms: 6.257941
+  ...
+# Subtest: completion requires all units and explicit action
+ok 21 - completion requires all units and explicit action
+  ---
+  duration_ms: 3.977699
+  ...
+# Subtest: completion authorization and revision
+ok 22 - completion authorization and revision
+  ---
+  duration_ms: 1.546514
+  ...
+# Subtest: HTTP: getTestMailbox blocked completely via dispatch with or without isHttp
+ok 23 - HTTP: getTestMailbox blocked completely via dispatch with or without isHttp
+  ---
+  duration_ms: 1.83436
+  ...
+# Subtest: HTTP: selfRegister name trimming and length validation
+ok 24 - HTTP: selfRegister name trimming and length validation
+  ---
+  duration_ms: 1.550225
+  ...
+# Subtest: HTTP: client cannot bypass strict validation by forging isHttp: false or strictValidation: false
+ok 25 - HTTP: client cannot bypass strict validation by forging isHttp: false or strictValidation: false
+  ---
+  duration_ms: 0.203249
+  ...
+# Subtest: Internal: getTestMailbox functions correctly via direct module import only
+ok 26 - Internal: getTestMailbox functions correctly via direct module import only
+  ---
+  duration_ms: 0.166034
+  ...
+# Subtest: synthetic registration creates Hebrew mail and restores member access after restart
+ok 27 - synthetic registration creates Hebrew mail and restores member access after restart
+  ---
+  duration_ms: 108.55277
+  ...
+# Subtest: 1. HTTP Gate: Basic Auth staging gate blocks unauthenticated and invalid requests
+ok 28 - 1. HTTP Gate: Basic Auth staging gate blocks unauthenticated and invalid requests
+  ---
+  duration_ms: 85.423033
+  ...
+# Subtest: 2. HTTP Security: Test flag tampering and forbidden internal actions blocked over HTTP
+ok 29 - 2. HTTP Security: Test flag tampering and forbidden internal actions blocked over HTTP
+  ---
+  duration_ms: 24.986914
+  ...
+# Subtest: 3. HTTP Community Isolation: Tenant separation enforced across requests
+ok 30 - 3. HTTP Community Isolation: Tenant separation enforced across requests
+  ---
+  duration_ms: 15.455725
+  ...
+# Subtest: 4. HTTP Registration & Session Cookie flow: valid registration maintains session and hides secrets
+ok 31 - 4. HTTP Registration & Session Cookie flow: valid registration maintains session and hides secrets
+  ---
+  duration_ms: 14.812645
+  ...
+# Subtest: 5. HTTP New-Device Login: Email required on new device and raw token withheld
+ok 32 - 5. HTTP New-Device Login: Email required on new device and raw token withheld
+  ---
+  duration_ms: 18.064636
+  ...
+# Subtest: 6. HTTP Commitments & Daf Progress: selecting, saving, and updating page progress
+ok 33 - 6. HTTP Commitments & Daf Progress: selecting, saving, and updating page progress
+  ---
+  duration_ms: 30.938873
+  ...
+# Subtest: 7. HTTP Concurrency & Collisions: concurrent commits on same unit trigger collision resolution
+ok 34 - 7. HTTP Concurrency & Collisions: concurrent commits on same unit trigger collision resolution
+  ---
+  duration_ms: 26.617956
+  ...
+# Subtest: 8. HTTP Cancellations Flow: member cancellation request and tracking
+ok 35 - 8. HTTP Cancellations Flow: member cancellation request and tracking
+  ---
+  duration_ms: 17.368778
+  ...
+# Subtest: 9. HTTP Load Simulation: 50 concurrent requests over network loopback
+ok 36 - 9. HTTP Load Simulation: 50 concurrent requests over network loopback
+  ---
+  duration_ms: 146.179045
+  ...
+# Subtest: 10. Brevo Routing Policy: Strict test recipient allowlist enforced in pilot mode
+ok 37 - 10. Brevo Routing Policy: Strict test recipient allowlist enforced in pilot mode
+  ---
+  duration_ms: 1.218941
+  ...
+# Subtest: Hebrew mail, token in fragment not query
+ok 38 - Hebrew mail, token in fragment not query
+  ---
+  duration_ms: 1.918639
+  ...
+# Subtest: reject unsafe origin and malformed token
+ok 39 - reject unsafe origin and malformed token
+  ---
+  duration_ms: 0.478511
+  ...
+# Subtest: mock Brevo transport only, errors sanitized
+ok 40 - mock Brevo transport only, errors sanitized
+  ---
+  duration_ms: 1.075362
+  ...
+# Subtest: managed registration and commitment
+ok 41 - managed registration and commitment
+  ---
+  duration_ms: 9.628086
+  ...
+# Subtest: member and other community denied
+ok 42 - member and other community denied
+  ---
+  duration_ms: 0.91059
+  ...
+# Subtest: invalid and duplicate registration rejected
+ok 43 - invalid and duplicate registration rejected
+  ---
+  duration_ms: 0.882216
+  ...
+# Subtest: managed self update blocked even if provisioned by mistake
+ok 44 - managed self update blocked even if provisioned by mistake
+  ---
+  duration_ms: 1.137369
+  ...
+# Subtest: server adapter persists synthetic commitments across process restart
+ok 45 - server adapter persists synthetic commitments across process restart
+  ---
+  duration_ms: 112.050766
+  ...
+# Subtest: own list only
+ok 46 - own list only
+  ---
+  duration_ms: 6.21149
+  ...
+# Subtest: range and undo
+ok 47 - range and undo
+  ---
+  duration_ms: 1.77168
+  ...
+# Subtest: invalid input unchanged
+ok 48 - invalid input unchanged
+  ---
+  duration_ms: 1.032441
+  ...
+# Subtest: stale update denied
+ok 49 - stale update denied
+  ---
+  duration_ms: 0.905856
+  ...
+# Subtest: other owner denied
+ok 50 - other owner denied
+  ---
+  duration_ms: 0.623358
+  ...
+# Subtest: guest and member cannot access admin actions
+ok 51 - guest and member cannot access admin actions
+  ---
+  duration_ms: 4.877291
+  ...
+# Subtest: admin can register and transfer
+ok 52 - admin can register and transfer
+  ---
+  duration_ms: 5.734608
+  ...
+# Subtest: one-time link cannot be replayed
+ok 53 - one-time link cannot be replayed
+  ---
+  duration_ms: 0.955036
+  ...
+# Subtest: logout revokes session
+ok 54 - logout revokes session
+  ---
+  duration_ms: 0.781623
+  ...
+# Subtest: separate accounts and forged owner rejected
+ok 55 - separate accounts and forged owner rejected
+  ---
+  duration_ms: 1.659881
+  ...
+# Subtest: blank name rejected
+ok 56 - blank name rejected
+  ---
+  duration_ms: 0.337614
+  ...
+# Subtest: manager can allocate and update a managed account; member cannot
+ok 57 - manager can allocate and update a managed account; member cannot
+  ---
+  duration_ms: 2.080784
+  ...
+# Subtest: status does not trust forged or revoked client identity
+ok 58 - status does not trust forged or revoked client identity
+  ---
+  duration_ms: 2.122949
+  ...
+# Subtest: selection retained, repeated collision, exact consent, owner read
+ok 59 - selection retained, repeated collision, exact consent, owner read
+  ---
+  duration_ms: 7.75509
+  ...
+# Subtest: double click blocked
+ok 60 - double click blocked
+  ---
+  duration_ms: 0.281767
+  ...
+# Subtest: network failure permits retry with unchanged selection
+ok 61 - network failure permits retry with unchanged selection
+  ---
+  duration_ms: 0.291264
+  ...
+# Subtest: security suite: 1. token reuse blocked (single use)
+ok 62 - security suite: 1. token reuse blocked (single use)
+  ---
+  duration_ms: 3.575057
+  ...
+# Subtest: security suite: 2. token expiry enforced (7 days)
+ok 63 - security suite: 2. token expiry enforced (7 days)
+  ---
+  duration_ms: 0.52828
+  ...
+# Subtest: security suite: 3. session expiry enforced (1 hour)
+ok 64 - security suite: 3. session expiry enforced (1 hour)
+  ---
+  duration_ms: 0.711636
+  ...
+# Subtest: security suite: 4. revocation is immediate and durable across restart
+ok 65 - security suite: 4. revocation is immediate and durable across restart
+  ---
+  duration_ms: 4.728781
+  ...
+# Subtest: security suite: 5. rate limiting blocks credential guessing
+ok 66 - security suite: 5. rate limiting blocks credential guessing
+  ---
+  duration_ms: 0.730146
+  ...
+# Subtest: security suite: 6. unauthorized cross-role access blocked
+ok 67 - security suite: 6. unauthorized cross-role access blocked
+  ---
+  duration_ms: 2.504673
+  ...
+# Subtest: security suite: 7. anonymous and forged session access rejected
+ok 68 - security suite: 7. anonymous and forged session access rejected
+  ---
+  duration_ms: 0.368346
+  ...
+# Subtest: security suite: 8. section 122 shared phone/email separate accounts isolation
+ok 69 - security suite: 8. section 122 shared phone/email separate accounts isolation
+  ---
+  duration_ms: 0.705007
+  ...
+# Subtest: security suite: 9. section 123 no credentials or last4 in email preview
+ok 70 - security suite: 9. section 123 no credentials or last4 in email preview
+  ---
+  duration_ms: 0.914705
+  ...
+# Subtest: security suite: 10. section 124 remembered device detection
+ok 71 - security suite: 10. section 124 remembered device detection
+  ---
+  duration_ms: 0.443239
+  ...
+# Subtest: security suite: 11. checkpoint stores SHA-256 digests only, not plaintext tokens
+ok 72 - security suite: 11. checkpoint stores SHA-256 digests only, not plaintext tokens
+  ---
+  duration_ms: 1.111604
+  ...
+# Subtest: registration and owner read
+ok 73 - registration and owner read
+  ---
+  duration_ms: 6.625162
+  ...
+# Subtest: forged actor ignored; forged owner denied
+ok 74 - forged actor ignored; forged owner denied
+  ---
+  duration_ms: 0.961449
+  ...
+# Subtest: cross community denied
+ok 75 - cross community denied
+  ---
+  duration_ms: 0.487092
+  ...
+# Subtest: other owner and fake admin denied
+ok 76 - other owner and fake admin denied
+  ---
+  duration_ms: 0.680398
+  ...
+# Subtest: local admin read
+ok 77 - local admin read
+  ---
+  duration_ms: 0.469167
+  ...
+# Subtest: collision requires consent
+ok 78 - collision requires consent
+  ---
+  duration_ms: 0.530377
+  ...
+# Subtest: invalid session denied
+ok 79 - invalid session denied
+  ---
+  duration_ms: 0.39095
+  ...
+# Subtest: Stage B: 1. Two communities and two open periods in parallel with strict isolation
+ok 80 - Stage B: 1. Two communities and two open periods in parallel with strict isolation
+  ---
+  duration_ms: 4.551717
+  ...
+# Subtest: Stage B: 2. Global account with separate memberships per community (Section 122)
+ok 81 - Stage B: 2. Global account with separate memberships per community (Section 122)
+  ---
+  duration_ms: 0.824606
+  ...
+# Subtest: Stage B: 3. Page and mesechta allocation: first free cycle, exact consent, and conflict handling
+ok 82 - Stage B: 3. Page and mesechta allocation: first free cycle, exact consent, and conflict handling
+  ---
+  duration_ms: 0.841706
+  ...
+# Subtest: Stage B: 4. Concurrency conflict, rollback (failBeforeCommit), and idempotency with UTF-8 SHA-256
+ok 83 - Stage B: 4. Concurrency conflict, rollback (failBeforeCommit), and idempotency with UTF-8 SHA-256
+  ---
+  duration_ms: 0.723559
+  ...
+# Subtest: Stage B: 5. Transfer, cancellation, and progress preservation
+ok 84 - Stage B: 5. Transfer, cancellation, and progress preservation
+  ---
+  duration_ms: 1.685282
+  ...
+# Subtest: Stage B: 6. approveCancel shift behavior without gaps and PENDING_TRANSFER_REVIEW
+ok 85 - Stage B: 6. approveCancel shift behavior without gaps and PENDING_TRANSFER_REVIEW
+  ---
+  duration_ms: 1.732109
+  ...
+# Subtest: Stage B: 7. Period status transition and enforcement
+ok 86 - Stage B: 7. Period status transition and enforcement
+  ---
+  duration_ms: 0.717466
+  ...
+# Subtest: Stage B: 8. Dynamic preview dispatch: community scoping and selfRegister security
+ok 87 - Stage B: 8. Dynamic preview dispatch: community scoping and selfRegister security
+  ---
+  duration_ms: 3.962672
+  ...
+# Subtest: Stage C: 1. Gematria and Daf conversion (Daf 2 anchor, special ט״ו / ט״ז, unit round-trip)
+ok 88 - Stage C: 1. Gematria and Daf conversion (Daf 2 anchor, special ט״ו / ט״ז, unit round-trip)
+  ---
+  duration_ms: 1.58111
+  ...
+# Subtest: Stage C: 2. Catalog filtering and search (query, unit bounds, cycle)
+ok 89 - Stage C: 2. Catalog filtering and search (query, unit bounds, cycle)
+  ---
+  duration_ms: 0.735048
+  ...
+# Subtest: Stage C: 3. Page grid state: toggling, ranges, and stats
+ok 90 - Stage C: 3. Page grid state: toggling, ranges, and stats
+  ---
+  duration_ms: 2.039262
+  ...
+# Subtest: Stage C: 4. Real save status tracking and offline queueing (clause 43)
+ok 91 - Stage C: 4. Real save status tracking and offline queueing (clause 43)
+  ---
+  duration_ms: 0.88949
+  ...
+# Subtest: Stage C: 5. Personal Area management and user statistics
+ok 92 - Stage C: 5. Personal Area management and user statistics
+  ---
+  duration_ms: 0.907187
+  ...
+# Subtest: Stage C: 6. Admin reports, filters, and tractate breakdowns
+ok 93 - Stage C: 6. Admin reports, filters, and tractate breakdowns
+  ---
+  duration_ms: 0.546228
+  ...
+# ======================================================
+# --- 70 Families Simulation Benchmark Results ---
+# Measured execution time: 16.49 ms (Estimate threshold: < 2000 ms)
+# Measured heap delta: 0.42 MB (Estimate threshold: < 30 MB)
+# Families simulated: 70 (Total members: 210)
+# Total obligations allocated & progressed: 210
+# ======================================================
+# ======================================================
+# --- 3000 Participants Scale Benchmark (Stage D) ---
+# ESTIMATES VS MEASURED COMPARISON:
+# 1. 3000 Accounts Registration: Measured = 18.44 ms | Estimated bound < 1000 ms
+# 2. 3000 Obligation Allocations: Measured = 242.69 ms | Estimated bound < 2500 ms
+# 3. 500 Outbox Notifications Enqueue: Measured = 4.83 ms | Estimated bound < 200 ms
+# 4. 500 Outbox Batch Deliveries: Measured = 8.34 ms | Estimated bound < 500 ms
+# 5. Total Benchmark Execution Time: Measured = 274.47 ms | Estimated bound < 5000 ms
+# 6. Total Heap Memory Delta: Measured = 10.20 MB | Estimated bound < 50 MB
+# ======================================================
+# Subtest: Stage D: 1. Mock Adapters - Firebase tenant isolation, transactions, and batches
+ok 94 - Stage D: 1. Mock Adapters - Firebase tenant isolation, transactions, and batches
+  ---
+  duration_ms: 3.064287
+  ...
+# Subtest: Stage D: 2. Mock Adapters - Brevo quota enforcement, failure simulation, and error sanitization
+ok 95 - Stage D: 2. Mock Adapters - Brevo quota enforcement, failure simulation, and error sanitization
+  ---
+  duration_ms: 1.71585
+  ...
+# Subtest: Stage D: 3. Mock Adapters - Sheets & Drive tabular reports and verified backups
+ok 96 - Stage D: 3. Mock Adapters - Sheets & Drive tabular reports and verified backups
+  ---
+  duration_ms: 3.221169
+  ...
+# Subtest: Stage D: 4. Durable Outbox - Priority queueing, deduplication, and unsubscribe suppression
+ok 97 - Stage D: 4. Durable Outbox - Priority queueing, deduplication, and unsubscribe suppression
+  ---
+  duration_ms: 1.394499
+  ...
+# Subtest: Stage D: 5. Outbox Provider Failure, Retries, Dead-Letter and Quota Pause
+ok 98 - Stage D: 5. Outbox Provider Failure, Retries, Dead-Letter and Quota Pause
+  ---
+  duration_ms: 0.792637
+  ...
+# Subtest: Stage D: 6. Restart Durability & Checkpoint Recovery across process restart
+ok 99 - Stage D: 6. Restart Durability & Checkpoint Recovery across process restart
+  ---
+  duration_ms: 57.917666
+  ...
+# Subtest: Stage D: 7. Weekly Report generation and notification dispatchers
+ok 100 - Stage D: 7. Weekly Report generation and notification dispatchers
+  ---
+  duration_ms: 2.37892
+  ...
+# Subtest: Stage D: 8. Load Test: 70 Families Load Simulation and Measured Metrics
+ok 101 - Stage D: 8. Load Test: 70 Families Load Simulation and Measured Metrics
+  ---
+  duration_ms: 19.004969
+  ...
+# Subtest: Stage D: 9. Scale Simulation: 3000 Participants Benchmark and Measured vs Estimates
+ok 102 - Stage D: 9. Scale Simulation: 3000 Participants Benchmark and Measured vs Estimates
+  ---
+  duration_ms: 278.495756
+  ...
+# Subtest: Stage E: 1. Community Subscriptions, Pricing, Manual Billing, and Renewal Alerts (Clauses 71-75, 77, 78)
+ok 103 - Stage E: 1. Community Subscriptions, Pricing, Manual Billing, and Renewal Alerts (Clauses 71-75, 77, 78)
+  ---
+  duration_ms: 2.902144
+  ...
+# Subtest: Stage E: 2. Community Branding (Clause 76)
+ok 104 - Stage E: 2. Community Branding (Clause 76)
+  ---
+  duration_ms: 0.245844
+  ...
+# Subtest: Stage E: 3. Support Inquiries, Bug Reports, and Sanitized Technical Diagnostics (Clauses 79, 99)
+ok 105 - Stage E: 3. Support Inquiries, Bug Reports, and Sanitized Technical Diagnostics (Clauses 79, 99)
+  ---
+  duration_ms: 0.590716
+  ...
+# Subtest: Stage E: 4. Maintenance Mode Read-Only & Legacy System Safeguards (Clauses 95, 129)
+ok 106 - Stage E: 4. Maintenance Mode Read-Only & Legacy System Safeguards (Clauses 95, 129)
+  ---
+  duration_ms: 0.454292
+  ...
+# Subtest: Stage E: 5. Feature Flags per System and Community (Clause 84)
+ok 107 - Stage E: 5. Feature Flags per System and Community (Clause 84)
+  ---
+  duration_ms: 0.174709
+  ...
+# Subtest: Stage E: 6. User Account Deletion with Statistical Integrity (Clause 89)
+ok 108 - Stage E: 6. User Account Deletion with Statistical Integrity (Clause 89)
+  ---
+  duration_ms: 3.02514
+  ...
+# Subtest: Stage E: 7. Super-Admin Full Data Export (Clause 83)
+ok 109 - Stage E: 7. Super-Admin Full Data Export (Clause 83)
+  ---
+  duration_ms: 0.735878
+  ...
+# Subtest: Stage E: 8. SLA Reminders: Cancellations and Permanent Email Failures (Clauses 93, 96)
+ok 110 - Stage E: 8. SLA Reminders: Cancellations and Permanent Email Failures (Clauses 93, 96)
+  ---
+  duration_ms: 0.613438
+  ...
+# Subtest: Stage E: 9. 15 Conditional Extensions Verification (Extensions 1-15)
+ok 111 - Stage E: 9. 15 Conditional Extensions Verification (Extensions 1-15)
+  ---
+  duration_ms: 1.347675
+  ...
+# Subtest: Stage E: 10. Checkpoint persistence with extensions metadata
+ok 112 - Stage E: 10. Checkpoint persistence with extensions metadata
+  ---
+  duration_ms: 1.456086
+  ...
+# Subtest: v15 Security: Login flow - no token in response on HTTP / strict
+ok 113 - v15 Security: Login flow - no token in response on HTTP / strict
+  ---
+  duration_ms: 2.859628
+  ...
+# Subtest: v15 Security: Login on new device without email must fail
+ok 114 - v15 Security: Login on new device without email must fail
+  ---
+  duration_ms: 1.725875
+  ...
+# Subtest: v15 Security: Rate limiting locks out after 5 failures for 15 minutes
+ok 115 - v15 Security: Rate limiting locks out after 5 failures for 15 minutes
+  ---
+  duration_ms: 0.59122
+  ...
+# Subtest: v15 Security: One-time link cannot be replayed and expires
+ok 116 - v15 Security: One-time link cannot be replayed and expires
+  ---
+  duration_ms: 0.604091
+  ...
+# Subtest: v15 Registration: Full validation of phone, last4, email, duplicates and consent
+ok 117 - v15 Registration: Full validation of phone, last4, email, duplicates and consent
+  ---
+  duration_ms: 0.777317
+  ...
+# Subtest: v15 Multi-Community & Admin Separation: 2 communities and 2 periods
+ok 118 - v15 Multi-Community & Admin Separation: 2 communities and 2 periods
+  ---
+  duration_ms: 2.197034
+  ...
+# Subtest: v15 Audit Logging: admin actions are logged
+ok 119 - v15 Audit Logging: admin actions are logged
+  ---
+  duration_ms: 1.421514
+  ...
+# Subtest: empty and unknown scope
+ok 120 - empty and unknown scope
+  ---
+  duration_ms: 2.086346
+  ...
+# Subtest: scope isolation and no PII
+ok 121 - scope isolation and no PII
+  ---
+  duration_ms: 1.142072
+  ...
+# Subtest: progress completion and cancellation reflected
+ok 122 - progress completion and cancellation reflected
+  ---
+  duration_ms: 0.761
+  ...
+# Subtest: no skipped cycle
+ok 123 - no skipped cycle
+  ---
+  duration_ms: 2.447076
+  ...
+# Subtest: scope keys with delimiters
+ok 124 - scope keys with delimiters
+  ---
+  duration_ms: 1.390051
+  ...
+# Subtest: explicit consent and repeated conflict
+ok 125 - explicit consent and repeated conflict
+  ---
+  duration_ms: 0.47027
+  ...
+# Subtest: competitor survives failure
+ok 126 - competitor survives failure
+  ---
+  duration_ms: 0.55453
+  ...
+# Subtest: canonical replay and changed payload
+ok 127 - canonical replay and changed payload
+  ---
+  duration_ms: 0.579369
+  ...
+# Subtest: invalid inputs
+ok 128 - invalid inputs
+  ---
+  duration_ms: 0.369656
+  ...
+# Subtest: global account separate memberships
+ok 129 - global account separate memberships
+  ---
+  duration_ms: 0.345424
+  ...
+# Subtest: UTF8 hash
+ok 130 - UTF8 hash
+  ---
+  duration_ms: 0.119965
+  ...
+# Subtest: transfer preserves completion and denies previous owner
+ok 131 - transfer preserves completion and denies previous owner
+  ---
+  duration_ms: 5.616245
+  ...
+# Subtest: transfer reset and authorization
+ok 132 - transfer reset and authorization
+  ---
+  duration_ms: 0.894592
+  ...
+# Subtest: reopen requires confirmation and updates statistics
+ok 133 - reopen requires confirmation and updates statistics
+  ---
+  duration_ms: 1.072497
+  ...
+# Subtest: DOM adapter retains selected cycle and requires repeated explicit confirmation
+ok 134 - DOM adapter retains selected cycle and requires repeated explicit confirmation
+  ---
+  duration_ms: 2.572253
+  ...
+# Subtest: failure never displays saved and retry preserves key
+ok 135 - failure never displays saved and retry preserves key
+  ---
+  duration_ms: 0.527532
+  ...
+1..135
+# tests 135
+# suites 0
+# pass 135
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2985.924592

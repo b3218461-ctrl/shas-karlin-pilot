@@ -1,0 +1,7 @@
+const {test}=require('node:test'),a=require('node:assert/strict');const {Engine}=require('./engine.cjs'),{Auth}=require('./auth.cjs'),{Service}=require('./service.cjs');
+function setup(){const e=new Engine(),h=new Auth();e.createCommunity('c');e.createPeriod('c','p');e.registerItem('c','p','i',5);for(const u of ['u','v']){e.createGlobalAccount(u);e.addCommunityMembership('c',u);h.provision(u,'c')}const s=new Service(e,h),login=u=>h.consumeLink(h.issueLink(u,'c')),u=login('u'),v=login('v'),p={communityId:'c',periodId:'p',itemId:'i',owner:'u',requestedCycle:1,idempotencyKey:'k',cycle:1};s.create(u,p);return {s,u,v,p}}
+test('own list only',()=>{const {s,u,v,p}=setup();a.equal(s.list(u,p).length,1);a.equal(s.list(v,{...p,owner:'v'}).length,0);a.throws(()=>s.list(v,p),/DENIED/)});
+test('range and undo',()=>{const {s,u,p}=setup();a.deepEqual(s.progress(u,{...p,from:1,to:3,marked:true,revision:0}).progress,[1,2,3]);a.deepEqual(s.progress(u,{...p,from:2,to:2,marked:false,revision:1}).progress,[1,3])});
+test('invalid input unchanged',()=>{const {s,u,p}=setup();a.throws(()=>s.progress(u,{...p,from:1,to:6,marked:true,revision:0}),/INVALID_RANGE/);a.equal(s.list(u,p)[0].revision,0)});
+test('stale update denied',()=>{const {s,u,p}=setup();const q={...p,from:1,to:1,marked:true,revision:0};s.progress(u,q);a.throws(()=>s.progress(u,q),/REVISION_CONFLICT/)});
+test('other owner denied',()=>{const {s,v,p}=setup();a.throws(()=>s.progress(v,{...p,from:1,to:1,marked:true,revision:0}),/DENIED/)});

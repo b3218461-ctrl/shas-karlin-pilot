@@ -1,0 +1,14 @@
+{
+  "name": "shas-karlin-pilot",
+  "version": "1.0.0",
+  "description": "Shas Karlin Pilot - Rev2 Server",
+  "main": "deploy-server.cjs",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node deploy-server.cjs",
+    "test": "node --test *.test.cjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

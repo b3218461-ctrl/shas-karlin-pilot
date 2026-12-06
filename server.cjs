@@ -1,0 +1,285 @@
+/**
+ * Shas Karlin Pilot - HTTP Server with Firebase RTDB Sync Bridge & Strict Serialization
+ * Target: https://shas-15ad1-default-rtdb.europe-west1.firebasedatabase.app
+ */
+
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const crypto = require('node:crypto');
+const { FirebasePilotClient } = require('./firebase-pilot-client.cjs');
+
+function getCheckpointFile() { return (process.env.SHAS_DEMO_CHECKPOINT && process.env.SHAS_DEMO_CHECKPOINT !== 'undefined') ? process.env.SHAS_DEMO_CHECKPOINT : path.join(os.tmpdir(), 'shas-firebase-state.json'); }
+
+async function initFirebaseSync(customClient) {
+  let client = customClient;
+  if (!client) {
+    if (!process.env.SHAS_PILOT_FIREBASE_KEY) return null;
+    client = new FirebasePilotClient();
+  }
+  
+  // Try to load existing state from Firebase RTDB with ETag
+  // Fail-closed: if Firebase fails to respond or throws, do NOT continue locally!
+  try {
+    const { data: remoteState, etag } = await client.getWithETag('pilot_state');
+    if (remoteState && remoteState.checkpoint) {
+      fs.writeFileSync(getCheckpointFile(), JSON.stringify(remoteState.checkpoint), { mode: 0o600 });
+      process.env.SHAS_DEMO_CHECKPOINT = getCheckpointFile();
+      console.log('[FirebaseSync] Loaded existing state from Firebase RTDB (v' + (remoteState.version || 1) + ', ETag: ' + etag + ').');
+      return { client, initialVersion: remoteState.version || 1, initialETag: etag };
+    } else {
+      // Cloud is empty: actively remove stale local checkpoint to prevent loading old state
+      if (fs.existsSync(getCheckpointFile())) {
+        try { fs.unlinkSync(getCheckpointFile()); } catch {}
+      }
+      process.env.SHAS_DEMO_CHECKPOINT = getCheckpointFile();
+      console.log('[FirebaseSync] Cloud is empty. Wiped stale local checkpoint.');
+      // Audit Fix 1431: Do NOT return initialETag: null when an ETag is provided! Preserve ETag or 'null_etag'
+      const preservedETag = etag || 'null_etag';
+      return { client, initialVersion: 0, initialETag: preservedETag };
+    }
+  } catch (err) {
+    console.error('[FirebaseSync] FATAL: Failed to pull state from Firebase RTDB:', err.message);
+    throw new Error('FIREBASE_INIT_FAILED: ' + err.message);
+  }
+}
+
+async function createServerWithSync(options = {}) {
+  const isDeploy = process.env.NODE_ENV === 'production' || 
+                   process.env.SHAS_DEPLOY === '1' || 
+                   process.env.SHAS_PILOT_MODE === 'production' ||
+                   options.isDeploy === true;
+
+  const stagingUser = options.stagingUser !== undefined ? options.stagingUser : process.env.SHAS_PILOT_STAGING_USER;
+  const stagingPass = options.stagingPass !== undefined ? options.stagingPass : process.env.SHAS_PILOT_STAGING_PASSWORD;
+
+  // Startup Fail-Closed: in deployment mode, sync, key AND staging credentials are strictly required at startup!
+  if (isDeploy) {
+    if (!options.fbClient && (process.env.SHAS_FIREBASE_SYNC !== '1' || !process.env.SHAS_PILOT_FIREBASE_KEY)) {
+      throw new Error('DEPLOYMENT_SYNC_REQUIRED: In deployment mode, SHAS_FIREBASE_SYNC=1 and SHAS_PILOT_FIREBASE_KEY are strictly required at server startup.');
+    }
+    if (!stagingUser || !stagingPass) {
+      throw new Error('DEPLOYMENT_STAGING_AUTH_REQUIRED: In deployment mode, staging credentials (SHAS_PILOT_STAGING_USER and SHAS_PILOT_STAGING_PASSWORD) are strictly required at server startup.');
+    }
+  }
+
+  let fbClient = options.fbClient || null;
+  let currentVersion = 0;
+  let lastKnownETag = null;
+  const instanceId = crypto.randomUUID();
+
+  if (fbClient || (process.env.SHAS_FIREBASE_SYNC === '1' && process.env.SHAS_PILOT_FIREBASE_KEY)) {
+    const initRes = await initFirebaseSync(fbClient);
+    if (initRes) {
+      fbClient = initRes.client;
+      currentVersion = initRes.initialVersion;
+      lastKnownETag = initRes.initialETag;
+    }
+  }
+
+  // Mutex for serializing cloud mutation sync
+  let syncQueue = Promise.resolve();
+  function serializeSync(fn) {
+    const next = syncQueue.then(fn, fn);
+    syncQueue = next.catch(() => {});
+    return next;
+  }
+
+  // State reconciliation to resync local state with cloud and unfreeze system
+  async function reconcile() {
+    return serializeSync(async () => {
+      console.log('[FirebaseSync] Performing state reconciliation with cloud...');
+      if (!fbClient) {
+        preview.setReconciliationRequired(false);
+        return { ok: true, version: 0, etag: null };
+      }
+      const { data: remoteState, etag } = await fbClient.getWithETag('pilot_state');
+      if (remoteState && remoteState.checkpoint) {
+        preview.restoreStateFromCheckpoint(remoteState.checkpoint);
+        const chkFile = getCheckpointFile();
+        fs.writeFileSync(chkFile, JSON.stringify(remoteState.checkpoint), { mode: 0o600 });
+        currentVersion = remoteState.version || 1;
+        lastKnownETag = etag;
+        preview.setReconciliationRequired(false);
+        console.log('[FirebaseSync] Successfully reconciled with cloud state v' + currentVersion + ' ETag ' + lastKnownETag);
+        return { ok: true, version: currentVersion, etag: lastKnownETag, state: remoteState };
+      } else {
+        preview.resetStateToEmpty();
+        const chkFile = getCheckpointFile();
+        if (fs.existsSync(chkFile)) {
+          try { fs.unlinkSync(chkFile); } catch {}
+        }
+        currentVersion = 0;
+        lastKnownETag = etag || 'null_etag';
+        preview.setReconciliationRequired(false);
+        console.log('[FirebaseSync] Reconciled against empty cloud. ETag: ' + lastKnownETag);
+        return { ok: true, version: 0, etag: lastKnownETag };
+      }
+    });
+  }
+
+  // Durable synchronous mutation hook with CAS / Conditional PUT
+  async function onMutationSync(action, chkFile) {
+    if (!fbClient) return;
+    return serializeSync(async () => {
+      const fileToRead = chkFile || getCheckpointFile();
+      if (!fs.existsSync(fileToRead)) {
+        throw new Error('CHECKPOINT_MISSING');
+      }
+
+      // Fail-closed: cannot perform conditional mutation without a valid known ETag!
+      if (!lastKnownETag) {
+        throw new Error('FIREBASE_ETAG_MISSING: Cannot mutate state without a valid known ETag');
+      }
+
+      const raw = fs.readFileSync(fileToRead, 'utf8');
+      const parsed = JSON.parse(raw);
+      const nextVersion = currentVersion + 1;
+
+      const payload = {
+        version: nextVersion,
+        updatedAt: new Date().toISOString(),
+        instanceId,
+        lastAction: action,
+        checkpoint: parsed
+      };
+
+      try {
+        // Atomic CAS conditional PUT: only succeeds if remote ETag matches lastKnownETag!
+        const setRes = await fbClient.setWithETag('pilot_state', payload, lastKnownETag);
+        if (!setRes || !setRes.etag) {
+          const err = new Error('FIREBASE_ETAG_MISSING: Firebase PUT response missing ETag header');
+          err.isUncertain = true;
+          err.code = 'UNCERTAIN_COMMIT';
+          throw err;
+        }
+        currentVersion = nextVersion;
+        lastKnownETag = setRes.etag;
+        console.log('[FirebaseSync] Durably persisted state v' + nextVersion + ' with ETag ' + lastKnownETag + ' for action: ' + action);
+      } catch (err) {
+        if (err.status === 412 || String(err.message).includes('412') || err.isConflict) {
+          const conflictErr = new Error('FIREBASE_CONFLICT_DETECTED: Remote state was modified concurrently (CAS 412 ETag mismatch)');
+          conflictErr.isConflict = true;
+          conflictErr.status = 412;
+          conflictErr.isUncertain = false;
+          throw conflictErr;
+        }
+        if (err.isUncertain || err.code === 'UNCERTAIN_COMMIT' || String(err.message).includes('RTDB_ETAG_MISSING') || String(err.message).includes('FIREBASE_ETAG_MISSING') || String(err.message).includes('RTDB_NETWORK_ERROR') || String(err.message).includes('RTDB_RESPONSE_CORRUPT') || String(err.message).includes('socket hang up') || String(err.message).includes('fetch failed')) {
+          err.isUncertain = true;
+          err.code = 'UNCERTAIN_COMMIT';
+        }
+        throw err;
+      }
+    });
+  }
+
+  // Load preview after setting SHAS_DEMO_CHECKPOINT
+  const preview = require('./preview.cjs');
+  preview.setReconciliationRequired(false);
+  const baseServer = preview.createServer({
+    stagingUser,
+    stagingPass,
+    onMutationSync: fbClient ? onMutationSync : null,
+    reconcile: fbClient ? reconcile : null
+  });
+  baseServer.reconcile = reconcile;
+
+  // Strict Basic Auth validator helper
+  function verifyAuth(req, res) {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!stagingUser || !stagingPass) {
+      res.statusCode = 401;
+      res.setHeader('WWW-Authenticate', 'Basic realm="Pilot Staging Area"');
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ ok: false, error: 'UNAUTHORIZED_CONFIG', message: 'Staging credentials not configured' }));
+      return false;
+    }
+    const authHeader = req.headers.authorization || '';
+    if (!authHeader.startsWith('Basic ')) {
+      res.statusCode = 401;
+      res.setHeader('WWW-Authenticate', 'Basic realm="Pilot Staging Area"');
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ ok: false, error: 'UNAUTHORIZED' }));
+      return false;
+    }
+    try {
+      const creds = Buffer.from(authHeader.slice(6), 'base64').toString('utf8');
+      const colonIdx = creds.indexOf(':');
+      const user = colonIdx !== -1 ? creds.slice(0, colonIdx) : '';
+      const pass = colonIdx !== -1 ? creds.slice(colonIdx + 1) : '';
+
+      const userBuf = Buffer.from(user, 'utf8');
+      const passBuf = Buffer.from(pass, 'utf8');
+      const expUserBuf = Buffer.from(stagingUser, 'utf8');
+      const expPassBuf = Buffer.from(stagingPass, 'utf8');
+
+      const userMatch = userBuf.length === expUserBuf.length && crypto.timingSafeEqual(userBuf, expUserBuf);
+      const passMatch = passBuf.length === expPassBuf.length && crypto.timingSafeEqual(passBuf, expPassBuf);
+
+      if (!userMatch || !passMatch) {
+        res.statusCode = 401;
+        res.setHeader('WWW-Authenticate', 'Basic realm="Pilot Staging Area"');
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ ok: false, error: 'UNAUTHORIZED' }));
+        return false;
+      }
+      return true;
+    } catch {
+      res.statusCode = 401;
+      res.setHeader('WWW-Authenticate', 'Basic realm="Pilot Staging Area"');
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ ok: false, error: 'UNAUTHORIZED' }));
+      return false;
+    }
+  }
+
+  // Wrap base server: absolute first middleware is Basic Auth on EVERY path
+  const server = http.createServer(async (req, res) => {
+    // 1. ABSOLUTE FIRST GATE: verify auth on ALL requests
+    if (!verifyAuth(req, res)) {
+      return;
+    }
+
+    // 2. Test routes: BLOCKED (404) by default in ALL modes.
+    // Opened ONLY if SHAS_ENABLE_TEST_ROUTES === '1' or options.enableTestRoutes === true, AND NOT in deployment mode!
+    const enableTestRoutes = (process.env.SHAS_ENABLE_TEST_ROUTES === '1' || options.enableTestRoutes === true) && !isDeploy;
+    if (req.url.startsWith('/_test/')) {
+      if (!enableTestRoutes) {
+        res.statusCode = 404;
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify({ ok: false, error: 'NOT_FOUND' }));
+      }
+      if (req.url.startsWith('/_test/token')) {
+        const email = req.headers['x-test-email'];
+        const mail = preview.getTestMailbox(email);
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify({ ok: true, token: mail ? mail.token : null }));
+      }
+      if (req.url.startsWith('/_test/wait-sync')) {
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify({ ok: true, synced: true, version: currentVersion }));
+      }
+    }
+
+    // 3. Delegate to base server
+    baseServer.emit('request', req, res);
+  });
+
+  server.reconcile = reconcile;
+  return { server, fbClient, waitForSync: () => Promise.resolve(), getCurrentVersion: () => currentVersion, getLastKnownETag: () => lastKnownETag, reconcile };
+}
+
+if (require.main === module) {
+  const port = parseInt(process.env.PORT || '8765', 10);
+  createServerWithSync().then(({ server }) => {
+    server.listen(port, '127.0.0.1', () => {
+      console.log('Shas Pilot Server running on http://127.0.0.1:' + port);
+    });
+  }).catch(err => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
+
+module.exports = { createServerWithSync, initFirebaseSync };

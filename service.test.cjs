@@ -1,0 +1,9 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const {Engine}=require('./engine.cjs');const {Auth}=require('./auth.cjs');const {Service}=require('./service.cjs');
+function setup(){const e=new Engine(),a=new Auth();for(const c of ['A','B']){e.createCommunity(c);e.createPeriod(c,'p');e.registerItem(c,'p','i')}for(const u of ['u','v','admin']){e.createGlobalAccount(u);e.addCommunityMembership('A',u);a.provision(u,'A',u==='admin'?'LOCAL_ADMIN':'MEMBER')}const login=u=>a.consumeLink(a.issueLink(u,'A'));return {s:new Service(e,a),u:login('u'),v:login('v'),admin:login('admin'),p:{communityId:'A',periodId:'p',itemId:'i',requestedCycle:1,idempotencyKey:'k',owner:'u'}}}
+test('registration and owner read',()=>{const {s,u,p}=setup();assert.equal(s.create(u,p).assignedCycle,1);assert.equal(s.read(u,{...p,cycle:1}).actorId,'u')});
+test('forged actor ignored; forged owner denied',()=>{const {s,u,p}=setup();assert.throws(()=>s.create(u,{...p,owner:'v'}),/DENIED/);assert.equal(s.create(u,{...p,actorId:'v'}).record.actorId,'u')});
+test('cross community denied',()=>{const {s,u,p}=setup();assert.throws(()=>s.create(u,{...p,communityId:'B'}),/DENIED/)});
+test('other owner and fake admin denied',()=>{const {s,u,v,p}=setup();s.create(u,p);assert.throws(()=>s.read(v,{...p,cycle:1}),/DENIED/);assert.throws(()=>s.read(v,{...p,cycle:1,admin:true}),/DENIED/);assert.throws(()=>s.read(v,{...p,cycle:1,owner:'v'}),/NOT_FOUND/)});
+test('local admin read',()=>{const {s,u,admin,p}=setup();s.create(u,p);assert.equal(s.read(admin,{...p,cycle:1,admin:true}).actorId,'u')});
+test('collision requires consent',()=>{const {s,u,v,p}=setup();s.create(u,p);const q={...p,owner:'v'};assert.equal(s.create(v,q).suggestedCycle,2);assert.equal(s.create(v,{...q,consentedCycle:2}).assignedCycle,2)});
+test('invalid session denied',()=>{const {s,p}=setup();assert.throws(()=>s.create('fake',p),/DENIED/)});
