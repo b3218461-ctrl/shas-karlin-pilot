@@ -572,7 +572,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
 }
 
 const mutations = new Set([
-  'selfRegister', 'adminCreateCommunity', 'adminCreatePeriod', 'adminSetPeriodStatus',
+  'requestLogin', 'selfRegister', 'adminCreateCommunity', 'adminCreatePeriod', 'adminSetPeriodStatus',
   'create', 'progress', 'complete', 'cancel', 'adminRegister', 'adminCommit',
   'adminProgress', 'adminTransfer', 'adminReopen', 'approve', 'login', 'logout',
   'adminVerify', 'ticketSubmit', 'adminResolveTicket'
@@ -593,8 +593,10 @@ function captureFullSnapshot(client) {
 
 function restoreFullSnapshot(snapshot, client) {
   if (!snapshot) return;
+  const currentRateLimits = (a && a.getRateLimitsMap) ? a.getRateLimitsMap() : null;
   e = Engine.restore(snapshot.engine);
   a = Auth.restore(snapshot.auth);
+  if (currentRateLimits && a.setRateLimitsMap) a.setRateLimitsMap(currentRateLimits);
   s = new Service(e, a);
   outbox = Outbox.restore(snapshot.outbox);
   tickets.length = 0;

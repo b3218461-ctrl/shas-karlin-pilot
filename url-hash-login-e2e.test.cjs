@@ -102,3 +102,70 @@ test('URL Hash Login: E2E login token consumption, cookie session and single-use
     server.close();
   }
 });
+
+test('URL Hash Login: Token persistence across process restart / checkpoint recovery', async () => {
+  const os = require('node:os');
+  const path = require('node:path');
+  const chkFile = path.join(os.tmpdir(), 'shas-restart-test-' + Date.now() + '.json');
+  process.env.SHAS_DEMO_CHECKPOINT = chkFile;
+
+  const { createServerWithSync } = require('./server.cjs');
+  const serverObj1 = await createServerWithSync({ openAccess: true, enableTestRoutes: true });
+  await new Promise((r) => serverObj1.server.listen(0, '127.0.0.1', r));
+  const port1 = serverObj1.server.address().port;
+
+  let token;
+  try {
+    const reqRes = await fetch('http://127.0.0.1:' + port1 + '/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'requestLogin',
+        input: { phone: '0501111111', last4: '1111' }
+      })
+    });
+    const reqData = await reqRes.json();
+    assert.equal(reqData.ok, true);
+    const preview = require('./preview.cjs');
+    const mail = preview.getTestMailbox('shas.karlin@gmail.com');
+    assert.ok(mail && mail.token);
+    token = mail.token;
+  } finally {
+    serverObj1.server.close();
+  }
+
+  // Restart simulation: start fresh server instance from the checkpoint file
+  const serverObj2 = await createServerWithSync({ openAccess: true, enableTestRoutes: true });
+  await new Promise((r) => serverObj2.server.listen(0, '127.0.0.1', r));
+  const port2 = serverObj2.server.address().port;
+
+  try {
+    // Attempt login with token on the RESTARTED server
+    const loginRes = await fetch('http://127.0.0.1:' + port2 + '/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'login',
+        input: { token }
+      })
+    });
+    const loginData = await loginRes.json();
+    assert.equal(loginData.ok, true, 'token must survive restart in checkpoint');
+    assert.equal(loginData.data.owner, 'demo-member');
+
+    // Second attempt on restarted server must fail (single-use)
+    const replayRes = await fetch('http://127.0.0.1:' + port2 + '/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'login',
+        input: { token }
+      })
+    });
+    const replayData = await replayRes.json();
+    assert.equal(replayData.ok, false, 'replayed token must fail on restarted server');
+  } finally {
+    serverObj2.server.close();
+    try { fs.unlinkSync(chkFile); } catch {}
+  }
+});

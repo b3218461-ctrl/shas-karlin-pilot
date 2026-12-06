@@ -184,6 +184,9 @@ class Auth {
     this.#rateLimits.set(key, record);
   }
 
+  getRateLimitsMap() { return Array.from(this.#rateLimits.entries()); }
+  setRateLimitsMap(entries) { this.#rateLimits = new Map(entries); }
+
   resetRateLimit(key) {
     this.#rateLimits.delete(key);
   }
@@ -209,7 +212,8 @@ class Auth {
       tokens: Array.from(this.#tokens.entries()),
       sessions: Array.from(this.#sessions.entries()),
       revocations: Array.from(this.#revocations),
-      rememberedDevices: Array.from(this.#rememberedDevices.entries())
+      rememberedDevices: Array.from(this.#rememberedDevices.entries()),
+      rateLimits: Array.from(this.#rateLimits.entries())
     };
   }
 
@@ -221,6 +225,7 @@ class Auth {
     a.#sessions = new Map(snapshot.sessions || []);
     a.#revocations = new Set(snapshot.revocations || []);
     a.#rememberedDevices = new Map(snapshot.rememberedDevices || []);
+    a.#rateLimits = new Map(snapshot.rateLimits || []);
     return a;
   }
 }

@@ -16,7 +16,7 @@ function message({ email, token, baseUrl, sender }) {
   return {
     sender,
     to: [{ email }],
-    subject: 'קישור כניסה לאזור האישי - חלוקת הש״ס',
+    subject: 'קישור כניסה לאזור האישי - חלוקת הש״ס [' + new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ']',
     htmlContent: `<div dir="rtl" lang="he"><h2>כניסה לאזור האישי</h2><p>הקישור אישי, חד-פעמי ובתוקף לשבעה ימים.</p><p><a href="${escape(url.href)}">כניסה לאזור האישי</a></p><p>אם לא ביקשת כניסה, ניתן להתעלם מהודעה זו.</p></div>`
   };
 }
