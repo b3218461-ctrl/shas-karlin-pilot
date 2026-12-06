@@ -187,7 +187,7 @@ function setSaveStatus(st) {
 async function api(action, input = {}) {
   setSaveStatus('SAVING');
   try {
-    const payload = { ...input, communityId: currentCommunity, periodId: currentPeriod };
+    const payload = (action === 'requestLogin') ? { ...input } : { ...input, communityId: currentCommunity, periodId: currentPeriod };
     const r = await fetch('/api', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -409,6 +409,11 @@ $('requestLogin').onclick = async () => {
   try {
     const phone = $('loginPhone').value, last4 = $('loginLast4').value;
     const r = await api('requestLogin', { phone, last4, strictSecurity: true });
+    if (r.communityId && r.communityId !== currentCommunity) {
+      currentCommunity = r.communityId;
+      if ($('communitySelect')) $('communitySelect').value = r.communityId;
+      await refresh();
+    }
     $('accountStatus').textContent = r.message + ' (נשלח אל ' + r.maskedEmail + ')';
     if (r.maskedEmail) $('testEmailInput').value = 'shas.karlin@gmail.com';
   } catch (e) {
