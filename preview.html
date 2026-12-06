@@ -188,7 +188,7 @@ function setSaveStatus(st) {
 async function api(action, input = {}) {
   setSaveStatus('SAVING');
   try {
-    const payload = (action === 'requestLogin') ? { ...input } : { ...input, communityId: currentCommunity, periodId: currentPeriod };
+    const payload = (action === 'requestLogin') ? { ...input, communityId: input.communityId || currentCommunity } : { ...input, communityId: currentCommunity, periodId: currentPeriod };
     const r = await fetch('/api', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -689,4 +689,5 @@ window.addEventListener("hashchange", handleUrlLoginToken);
 
 loadCommunities().then(load).then(refresh).then(handleUrlLoginToken).catch(e => $('msg').textContent = e.message);
 </script></body></html>
+
 

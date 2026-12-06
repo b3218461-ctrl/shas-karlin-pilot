@@ -133,6 +133,7 @@ function logout(client) {
   if (client.session) a.revoke(client.session);
   client.owner = null;
   client.session = null;
+  client.communityId = null;
 }
 
 function login(client, token, options = {}) {
@@ -247,7 +248,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
 
       let effectiveCommunity = targetCommunity;
       let isMember = e.snapshot().members.some(([k]) => k === JSON.stringify([effectiveCommunity, foundId]));
-      if (!isMember && !input.communityId && !client.communityId) {
+      if (!isMember && !input.communityId) {
         for (const [k] of e.snapshot().members) {
           try {
             const [c, acc] = JSON.parse(k);
@@ -955,4 +956,6 @@ module.exports = {
 if (require.main === module) {
   createServer().listen(8765, '127.0.0.1', () => console.log('http://127.0.0.1:8765'));
 }
+
+
 
