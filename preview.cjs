@@ -670,14 +670,18 @@ function createServer(opts = {}) {
     }
     }
 
-    if (req.method === 'GET' && req.url === '/') {
+    const parsedPathname = (req.url || '/').split('?')[0];
+    if ((req.method === 'GET' || req.method === 'HEAD') && parsedPathname === '/') {
       await serializeMutation(async () => {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        if (req.method === 'HEAD') {
+          return res.end();
+        }
         res.end(fs.readFileSync(__dirname + '/preview.html'));
       });
       return;
     }
-    if (req.method !== 'POST' || req.url !== '/api') {
+    if (req.method !== 'POST' || parsedPathname !== '/api') {
       res.statusCode = 404;
       return res.end();
     }
