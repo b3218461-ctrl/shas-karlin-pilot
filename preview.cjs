@@ -23,42 +23,7 @@ const communityId = 'demo', periodId = 'demo';
 const scope = { communityId, periodId };
 const items = Object.fromEntries(require('./catalog.cjs'));
 
-if (!checkpointPath || !fsLocal.existsSync(checkpointPath)) {
-  e.createCommunity(communityId);
-  e.createPeriod(communityId, periodId);
-  for (const [i, n] of Object.entries(items)) e.registerItem(communityId, periodId, i, n);
-
-  e.createGlobalAccount('demo-member', { name: 'חבר קהילה לדוגמה', phone: '0501111111', last4: '1111', email: 'shas.karlin@gmail.com' });
-  e.addCommunityMembership(communityId, 'demo-member');
-  a.provision('demo-member', communityId, 'MEMBER');
-
-  e.createGlobalAccount('demo-admin', { name: 'גבאי קהילה לדוגמה', phone: '0502222222', last4: '2222', email: 'shas.karlin@gmail.com' });
-  e.addCommunityMembership(communityId, 'demo-admin');
-  a.provision('demo-admin', communityId, 'LOCAL_ADMIN', true, { adminPassword: 'admin-secret-pass' });
-
-  e.createGlobalAccount('demo-member-2', { name: 'חבר קהילה שני לדוגמה', phone: '0501111112', last4: '1112', email: 'shas.karlin@gmail.com' });
-  e.addCommunityMembership(communityId, 'demo-member-2');
-  a.provision('demo-member-2', communityId, 'MEMBER');
-
-  // Community 'other' and period 'other' for isolation tests
-  e.createCommunity('other');
-  e.createPeriod('other', 'other');
-  for (const [i, n] of Object.entries(items)) e.registerItem('other', 'other', i, n);
-
-  e.createGlobalAccount('demo-member-other', { name: 'חבר קהילה אחרת לדוגמה', phone: '0504111111', last4: '4111', email: 'shas.karlin@gmail.com' });
-  e.addCommunityMembership('other', 'demo-member-other');
-  a.provision('demo-member-other', 'other', 'MEMBER');
-
-  e.createGlobalAccount('demo-super-admin', { name: 'מנהל מערכת ראשי', phone: '0503333333', last4: '3333', email: 'shas.karlin@gmail.com' });
-  e.addCommunityMembership(communityId, 'demo-super-admin');
-  a.provision('demo-super-admin', communityId, 'HEAD_ADMIN', true, { adminPassword: 'super-secret-pass' });
-} else {
-  try { a.provision('demo-member', communityId, 'MEMBER'); } catch {}
-  try { a.provision('demo-admin', communityId, 'LOCAL_ADMIN', true, { adminPassword: 'admin-secret-pass' }); } catch {}
-  try { a.provision('demo-super-admin', communityId, 'HEAD_ADMIN', true, { adminPassword: 'super-secret-pass' }); } catch {}
-  try { a.provision('demo-member-2', communityId, 'MEMBER'); } catch {}
-  try { a.provision('demo-member-other', 'other', 'MEMBER'); } catch {}
-}
+ensureDemoAccounts();
 
 const clients = new Map();
 const testMailbox = new Map();
