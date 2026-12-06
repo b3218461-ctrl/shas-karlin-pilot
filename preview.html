@@ -77,7 +77,7 @@ input[type=number]{width:95px}
   <div class="helper-box">
     <strong>סביבת בדיקה מקומית (Dummy Mailbox):</strong>
     <p style="margin:4px 0">השרת אינו מחזיר טוקן בתגובה, אלא מעביר אותו לשירות המייל המבודד. לבדיקה מקומית מהירה, ניתן למשוך את המייל מתיבת הדמה:</p>
-    <input id="testEmailInput" placeholder="כתובת מייל לבדיקה" value="shas.karlin@gmail.com" style="width:240px">
+    <input id="testEmailInput" placeholder="כתובת מייל לבדיקה" aria-label="כתובת מייל לבדיקה" value="shas.karlin@gmail.com" style="width:240px">
     <button id="fetchTestMail">משיכת טוקן מתיבת הדמה</button>
     <span id="testMailStatus" style="font-size:14px;margin-inline-start:8px"></span>
   </div>
@@ -146,13 +146,13 @@ input[type=number]{width:95px}
     <button id="btnOutbox">סטטיסטיקת הודעות יוצאות</button>
     <button id="btnAudit">יומן ביקורת ניהולי (Audit Log)</button>
   </div>
-  <div id="adminOutput" style="background:#fafafa;padding:10px;border-radius:6px;max-height:200px;overflow:auto;font-family:monospace;font-size:14px;white-space:pre-wrap;display:none"></div>
+  <div id="adminOutput" role="status" aria-live="polite" style="background:#fafafa;padding:10px;border-radius:6px;max-height:200px;overflow:auto;font-family:monospace;font-size:14px;white-space:pre-wrap;display:none"></div>
 
   <h3>רישום משתתף מנוהל (פטור ממייל לגבאי)</h3>
   <div class="form-row">
-    <input id="managedName" placeholder="שם משתתף מנוהל" value="משתתף מנוהל">
-    <input id="managedPhone" placeholder="טלפון" value="0000000000" style="width:130px">
-    <input id="managedLast4" placeholder="4 ספרות" value="0000" style="width:80px">
+    <input id="managedName" placeholder="שם משתתף מנוהל" aria-label="שם משתתף מנוהל" value="משתתף מנוהל">
+    <input id="managedPhone" placeholder="טלפון" aria-label="טלפון משתתף מנוהל" value="0000000000" style="width:130px">
+    <input id="managedLast4" placeholder="4 ספרות" aria-label="4 ספרות אחרונות של ת.ז" value="0000" style="width:80px">
     <button id="registerDemo">הוספת משתתף מנוהל</button>
   </div>
   <p id="managedStatus"></p>
@@ -164,11 +164,11 @@ input[type=number]{width:95px}
 <section>
   <h2>פניות תמיכה וסיוע</h2>
   <div class="form-row">
-    <input id="ticketSubject" placeholder="נושא הפנייה" style="width:40%">
-    <input id="ticketDetails" placeholder="פירוט..." style="width:45%">
+    <input id="ticketSubject" placeholder="נושא הפנייה" aria-label="נושא הפנייה" style="width:40%">
+    <input id="ticketDetails" placeholder="פירוט..." aria-label="פירוט הפנייה" style="width:45%">
     <button id="submitTicket">שליחת פנייה</button>
   </div>
-  <p id="ticketStatus"></p>
+  <p id="ticketStatus" role="status" aria-live="polite"></p>
 </section>
 </main>
 
@@ -302,6 +302,13 @@ async function loadCommunities() {
 $('commSelect').onchange = async () => {
   currentCommunity = $('commSelect').value;
   if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
+  // P1 requirement 1511: Immediately clear all community-specific views before any network calls
+  if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
+  if ($('rows')) $('rows').replaceChildren();
+  if ($('adminOutput')) { $('adminOutput').replaceChildren(); $('adminOutput').style.display = 'none'; }
+  if ($('own')) $('own').replaceChildren();
+  if ($('msg')) $('msg').textContent = '';
+
   await loadCommunities();
   currentPeriod = $('periodSelect').value || 'demo';
   if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
@@ -312,6 +319,12 @@ $('commSelect').onchange = async () => {
 $('periodSelect').onchange = async () => {
   currentPeriod = $('periodSelect').value;
   if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
+  if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
+  if ($('rows')) $('rows').replaceChildren();
+  if ($('adminOutput')) { $('adminOutput').replaceChildren(); $('adminOutput').style.display = 'none'; }
+  if ($('own')) $('own').replaceChildren();
+  if ($('msg')) $('msg').textContent = '';
+
   await load();
   await refresh();
 };
@@ -328,6 +341,11 @@ async function refresh() {
   $('adminPanel').hidden = !status.admin;
   $('commit').disabled = !status.owner;
   $('own').replaceChildren();
+
+  // P1 requirement 1511: automatically load and render admin list for current community
+  if (status.admin && $('admin')) {
+    await $('admin').onclick();
+  }
 
   if (!status.owner) {
     $('own').textContent = 'יש להיכנס תחילה';
@@ -596,10 +614,10 @@ $('admin').onclick = async () => {
       n.type = 'number'; n.min = 1;
       n.max = catalog.find(x => x.itemId === r.itemId)?.units || 1;
       n.value = 1;
-      n.setAttribute('aria-label', 'יחידה לעדכון מנהל');
+      n.setAttribute('aria-label', 'יחידה לעדכון במסכת ' + r.itemId + ' עבור ' + r.actorId);
       el.append(n);
       for (const marked of [true, false]) {
-        button(el, marked ? 'סימון יחידה' : 'ביטול יחידה', async () => {
+        const b = button(el, marked ? 'סימון יחידה' : 'ביטול יחידה', async () => {
           try {
             await api('adminProgress', { ...q, from: Number(n.value), to: Number(n.value), marked });
           } catch (err) {
@@ -617,6 +635,7 @@ $('admin').onclick = async () => {
           }
           await $('admin').onclick();
         });
+        b.setAttribute('aria-label', (marked ? 'סימון יחידה במסכת ' : 'ביטול יחידה במסכת ') + r.itemId + ' עבור ' + r.actorId);
       }
     }
     if (r.status === 'COMPLETED') {
@@ -635,6 +654,7 @@ $('admin').onclick = async () => {
           }
           await $('admin').onclick();
         });
+        b.setAttribute('aria-label', (marked ? 'סימון יחידה במסכת ' : 'ביטול יחידה במסכת ') + r.itemId + ' עבור ' + r.actorId);
       }
     }
     $('rows').append(el);
@@ -711,7 +731,12 @@ $('btnAudit').onclick = async () => {
 $('submitTicket').onclick = async () => {
   const subject = $('ticketSubject').value.trim();
   const details = $('ticketDetails').value.trim();
-  if (!subject) return;
+  if (!subject) {
+    $('ticketStatus').textContent = 'נא להזין נושא לפנייה';
+    $('ticketSubject').focus();
+    return;
+  }
+  $('ticketStatus').textContent = 'שולח פנייה...';
   try {
     const res = await api('ticketSubmit', { subject, details });
     $('ticketStatus').textContent = 'הפנייה נשלחה בהצלחה! מספר פנייה: ' + res.ticketId;

@@ -260,3 +260,34 @@ test('Audit 1507: Catalog search with 0 results resets selection and disables co
   assert.strictEqual(commitDisabled, false);
   assert.strictEqual(selection.itemId, 'בבא קמא');
 });
+
+test('Audit 1510: Weekly report uses Asia/Jerusalem business timezone for date', () => {
+  const { generateWeeklyReport } = require('./reports.cjs');
+  const { Engine } = require('./engine.cjs');
+  const engine = new Engine();
+  engine.createCommunity('test-comm');
+  engine.createPeriod('test-comm', 'test-period');
+
+  const rep = generateWeeklyReport({
+    engine,
+    communityId: 'test-comm',
+    periodId: 'test-period',
+    weekNumber: 1
+  });
+
+  const expectedDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  assert.strictEqual(rep.csvRow[0], expectedDate, 'Report date must match Asia/Jerusalem timezone');
+});
+
+test('Audit 1509: Accessible names exist on support inputs and admin status regions', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync('preview.html', 'utf8');
+
+  // Verify ticketStatus has role=status and aria-live=polite
+  assert.ok(html.includes('id="ticketStatus" role="status" aria-live="polite"'), 'ticketStatus must have accessible role and aria-live');
+  // Verify testEmailInput has aria-label
+  assert.ok(html.includes('id="testEmailInput" placeholder="כתובת מייל לבדיקה" aria-label="כתובת מייל לבדיקה"'), 'testEmailInput must have aria-label');
+  // Verify ticketSubject and ticketDetails have aria-label
+  assert.ok(html.includes('id="ticketSubject" placeholder="נושא הפנייה" aria-label="נושא הפנייה"'), 'ticketSubject must have aria-label');
+  assert.ok(html.includes('id="ticketDetails" placeholder="פירוט..." aria-label="פירוט הפנייה"'), 'ticketDetails must have aria-label');
+});

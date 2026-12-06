@@ -2,6 +2,7 @@
 // Local synthetic reporting; no external network.
 const { message: buildMailMessage } = require('./mail.cjs');
 const copy = x => structuredClone(x);
+const getJerusalemDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const escape = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function generateWeeklyReport({ engine, communityId, periodId, weekNumber = 1 }) {
@@ -33,7 +34,7 @@ function generateWeeklyReport({ engine, communityId, periodId, weekNumber = 1 })
   const textContent = `דוח שבועי - חלוקת הש״ס - שבוע ${weekNumber}\nקהילה: ${communityId}\nמשתתפים: ${stats.participants}\nהתחייבויות: ${stats.commitments}\nהושלמו: ${stats.completed}\nדפים שנלמדו: ${stats.learnedUnits} / ${stats.committedUnits} (${pct}%)`;
 
   const csvRow = [
-    new Date().toISOString().slice(0, 10),
+    getJerusalemDate(),
     communityId,
     periodId,
     weekNumber,
