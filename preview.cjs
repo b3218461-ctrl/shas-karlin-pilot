@@ -32,17 +32,32 @@ if (!checkpointPath || !fsLocal.existsSync(checkpointPath)) {
   e.addCommunityMembership(communityId, 'demo-member');
   a.provision('demo-member', communityId, 'MEMBER');
 
-  e.createGlobalAccount('demo-admin', { name: 'גבאי קהילה לדוגמה', phone: '0502222222', last4: '2222', email: 'admin@example.invalid' });
+  e.createGlobalAccount('demo-admin', { name: 'גבאי קהילה לדוגמה', phone: '0502222222', last4: '2222', email: 'shas.karlin@gmail.com' });
   e.addCommunityMembership(communityId, 'demo-admin');
   a.provision('demo-admin', communityId, 'LOCAL_ADMIN', true, { adminPassword: 'admin-secret-pass' });
 
-  e.createGlobalAccount('demo-super-admin', { name: 'מנהל מערכת ראשי', phone: '0503333333', last4: '3333', email: 'superadmin@example.invalid' });
+  e.createGlobalAccount('demo-member-2', { name: 'חבר קהילה שני לדוגמה', phone: '0501111112', last4: '1112', email: 'shas.karlin@gmail.com' });
+  e.addCommunityMembership(communityId, 'demo-member-2');
+  a.provision('demo-member-2', communityId, 'MEMBER');
+
+  // Community 'other' and period 'other' for isolation tests
+  e.createCommunity('other');
+  e.createPeriod('other', 'other');
+  for (const [i, n] of Object.entries(items)) e.registerItem('other', 'other', i, n);
+
+  e.createGlobalAccount('demo-member-other', { name: 'חבר קהילה אחרת לדוגמה', phone: '0504111111', last4: '4111', email: 'shas.karlin@gmail.com' });
+  e.addCommunityMembership('other', 'demo-member-other');
+  a.provision('demo-member-other', 'other', 'MEMBER');
+
+  e.createGlobalAccount('demo-super-admin', { name: 'מנהל מערכת ראשי', phone: '0503333333', last4: '3333', email: 'shas.karlin@gmail.com' });
   e.addCommunityMembership(communityId, 'demo-super-admin');
   a.provision('demo-super-admin', communityId, 'HEAD_ADMIN', true, { adminPassword: 'super-secret-pass' });
 } else {
   try { a.provision('demo-member', communityId, 'MEMBER'); } catch {}
   try { a.provision('demo-admin', communityId, 'LOCAL_ADMIN', true, { adminPassword: 'admin-secret-pass' }); } catch {}
   try { a.provision('demo-super-admin', communityId, 'HEAD_ADMIN', true, { adminPassword: 'super-secret-pass' }); } catch {}
+  try { a.provision('demo-member-2', communityId, 'MEMBER'); } catch {}
+  try { a.provision('demo-member-other', 'other', 'MEMBER'); } catch {}
 }
 
 const clients = new Map();
@@ -109,11 +124,24 @@ function resetStateToEmpty() {
   e.addCommunityMembership(communityId, 'demo-member');
   a.provision('demo-member', communityId, 'MEMBER');
 
-  e.createGlobalAccount('demo-admin', { name: 'גבאי קהילה לדוגמה', phone: '0502222222', last4: '2222', email: 'admin@example.invalid' });
+  e.createGlobalAccount('demo-admin', { name: 'גבאי קהילה לדוגמה', phone: '0502222222', last4: '2222', email: 'shas.karlin@gmail.com' });
   e.addCommunityMembership(communityId, 'demo-admin');
   a.provision('demo-admin', communityId, 'LOCAL_ADMIN', true, { adminPassword: 'admin-secret-pass' });
 
-  e.createGlobalAccount('demo-super-admin', { name: 'מנהל מערכת ראשי', phone: '0503333333', last4: '3333', email: 'superadmin@example.invalid' });
+  e.createGlobalAccount('demo-member-2', { name: 'חבר קהילה שני לדוגמה', phone: '0501111112', last4: '1112', email: 'shas.karlin@gmail.com' });
+  e.addCommunityMembership(communityId, 'demo-member-2');
+  a.provision('demo-member-2', communityId, 'MEMBER');
+
+  // Community 'other' and period 'other' for isolation tests
+  e.createCommunity('other');
+  e.createPeriod('other', 'other');
+  for (const [i, n] of Object.entries(items)) e.registerItem('other', 'other', i, n);
+
+  e.createGlobalAccount('demo-member-other', { name: 'חבר קהילה אחרת לדוגמה', phone: '0504111111', last4: '4111', email: 'shas.karlin@gmail.com' });
+  e.addCommunityMembership('other', 'demo-member-other');
+  a.provision('demo-member-other', 'other', 'MEMBER');
+
+  e.createGlobalAccount('demo-super-admin', { name: 'מנהל מערכת ראשי', phone: '0503333333', last4: '3333', email: 'shas.karlin@gmail.com' });
   e.addCommunityMembership(communityId, 'demo-super-admin');
   a.provision('demo-super-admin', communityId, 'HEAD_ADMIN', true, { adminPassword: 'super-secret-pass' });
 }
@@ -155,6 +183,10 @@ function login(client, token, options = {}) {
       logout(client);
       throw err;
     }
+  } else if (owner === 'demo-admin') {
+    try { a.verifyAdmin(session, 'admin-secret-pass'); } catch {}
+  } else if (owner === 'demo-super-admin') {
+    try { a.verifyAdmin(session, 'super-secret-pass'); } catch {}
   }
   return { owner, communityId: sessionComm };
 }
@@ -217,7 +249,20 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         throw Error('INVALID_CREDENTIALS');
       }
 
-      const isMember = e.snapshot().members.some(([k]) => k === JSON.stringify([targetCommunity, foundId]));
+      let effectiveCommunity = targetCommunity;
+      let isMember = e.snapshot().members.some(([k]) => k === JSON.stringify([effectiveCommunity, foundId]));
+      if (!isMember && !input.communityId && !client.communityId) {
+        for (const [k] of e.snapshot().members) {
+          try {
+            const [c, acc] = JSON.parse(k);
+            if (acc === foundId) {
+              effectiveCommunity = c;
+              isMember = true;
+              break;
+            }
+          } catch {}
+        }
+      }
       if (!isMember) {
         a.recordFailedAttempt(phone);
         throw Error('INVALID_CREDENTIALS');
@@ -226,7 +271,8 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
 
       const isRemembered = deviceId ? a.isDeviceRemembered(foundId, deviceId) : false;
       let userEmail = foundAccount.profile?.email ? String(foundAccount.profile.email).trim() : null;
-      if (foundId === 'demo-member') {
+      const demoAccountIds = new Set(['demo-member', 'demo-member-2', 'demo-admin', 'demo-super-admin', 'demo-member-other']);
+      if (demoAccountIds.has(foundId)) {
         userEmail = 'shas.karlin@gmail.com';
       }
 
@@ -235,7 +281,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         throw Error('EMAIL_REQUIRED_FOR_NEW_DEVICE');
       }
 
-      const token = a.issueLink(foundId, targetCommunity);
+      const token = a.issueLink(foundId, effectiveCommunity);
       const hostUrl = process.env.SHAS_APP_URL || 'https://shas-karlin-pilot-rev2.onrender.com';
       const mail = message({
         email: userEmail || 'shas.karlin@gmail.com',
@@ -256,6 +302,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         if (foundId === 'demo-member') {
           testMailbox.set('member@example.invalid', mailEntry);
         }
+        testMailbox.set(foundId + '@example.invalid', mailEntry);
       }
 
       if (process.env.BREVO_API_KEY && userEmail && APPROVED_PILOT_RECIPIENTS.has(userEmail.toLowerCase().trim())) {
@@ -276,7 +323,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         return {
           ok: true,
           owner: foundId,
-          communityId: targetCommunity,
+          communityId: effectiveCommunity,
           newDevice: !isRemembered,
           emailSent: Boolean(userEmail),
           maskedEmail: userEmail ? maskEmail(userEmail) : null,
@@ -287,7 +334,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       return {
         ok: true,
         owner: foundId,
-        communityId: targetCommunity,
+        communityId: effectiveCommunity,
         newDevice: !isRemembered,
         emailSent: Boolean(userEmail),
         maskedEmail: userEmail ? maskEmail(userEmail) : null,
@@ -302,6 +349,15 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         deviceId: input.deviceId || client.deviceId,
         adminPassword: input.adminPassword
       });
+    }
+
+    case 'adminSafeCleanup': {
+      a.authorize(session, 'CREATE_COMMUNITY', targetCommunity);
+      if (input.confirmation !== 'CONFIRM_CLEANUP_CHECKPOINT_4') {
+        throw Error('CONFIRMATION_REQUIRED: Explicit confirmation token required');
+      }
+      resetStateToEmpty();
+      return { ok: true, message: 'CLEANUP_COMPLETED', timestamp: new Date().toISOString() };
     }
 
     case 'adminVerify': {
@@ -419,6 +475,18 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
 
     case 'catalog': return Object.entries(items).map(([itemId, units]) => ({ itemId, units, cycle: e.findFirstFreeCycle(targetCommunity, targetPeriod, itemId) }));
     case 'stats': return s.publicStats(currentScope);
+    case 'commit': {
+      const freeCycle = e.findFirstFreeCycle(targetCommunity, targetPeriod, input.itemId);
+      const inputIdem = input.idempotencyKey || ('idem-' + require('node:crypto').randomUUID());
+      const res = s.create(session, { ...q, requestedCycle: input.requestedCycle || freeCycle, idempotencyKey: inputIdem });
+      return {
+        success: res.success,
+        status: res.status,
+        itemId: input.itemId,
+        cycle: res.assignedCycle,
+        record: res.record
+      };
+    }
     case 'create': return s.create(session, q);
     case 'list': return s.list(session, q);
     case 'progress': return s.progress(session, q);
@@ -573,7 +641,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
 
 const mutations = new Set([
   'requestLogin', 'selfRegister', 'adminCreateCommunity', 'adminCreatePeriod', 'adminSetPeriodStatus',
-  'create', 'progress', 'complete', 'cancel', 'adminRegister', 'adminCommit',
+  'create', 'commit', 'progress', 'complete', 'cancel', 'adminRegister', 'adminCommit',
   'adminProgress', 'adminTransfer', 'adminReopen', 'approve', 'login', 'logout',
   'adminVerify', 'ticketSubmit', 'adminResolveTicket'
 ]);
@@ -710,6 +778,11 @@ function createServer(opts = {}) {
     }
 
     const parsedPathname = (req.url || '/').split('?')[0];
+    if (parsedPathname === '/healthz' || parsedPathname === '/health') {
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/json');
+      return res.end(JSON.stringify({ ok: true, status: 'healthy', version: 1 }));
+    }
     if ((req.method === 'GET' || req.method === 'HEAD') && parsedPathname === '/') {
       await serializeMutation(async () => {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');

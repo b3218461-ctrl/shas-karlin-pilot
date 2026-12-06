@@ -239,6 +239,14 @@ async function createServerWithSync(options = {}) {
 
   // Wrap base server: absolute first middleware is Basic Auth on EVERY path
   const server = http.createServer(async (req, res) => {
+    // 0. Health check endpoint (always accessible)
+    const reqPath = (req.url || '/').split('?')[0];
+    if (reqPath === '/healthz' || reqPath === '/health') {
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/json');
+      return res.end(JSON.stringify({ ok: true, status: 'healthy', version: currentVersion || 1, timestamp: new Date().toISOString() }));
+    }
+
     // 1. ABSOLUTE FIRST GATE: verify auth on ALL requests
     if (!verifyAuth(req, res)) {
       return;
