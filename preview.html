@@ -175,7 +175,8 @@ input[type=number]{width:95px}
 <script>
 const $ = id => document.getElementById(id);
 let catalog = [], filteredCatalog = [], selection = null, consent = null, busy = false;
-let currentCommunity = 'demo', currentPeriod = 'demo';
+let currentCommunity = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_community')) || 'demo';
+let currentPeriod = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_period')) || 'demo';
 
 function setSaveStatus(st) {
   const badge = $('saveBadge');
@@ -255,22 +256,34 @@ $('regOther').onchange = () => {
 async function loadCommunities() {
   try {
     const comms = await api('listCommunities');
+    if (!comms.includes(currentCommunity) && comms.length > 0) {
+      currentCommunity = comms[0];
+      if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
+    }
     $('commSelect').replaceChildren(...comms.map(c => new Option(c, c, c === currentCommunity, c === currentCommunity)));
     const periods = await api('listPeriods', { communityId: currentCommunity });
+    const pids = periods.map(p => p.periodId);
+    if (!pids.includes(currentPeriod) && pids.length > 0) {
+      currentPeriod = pids[0];
+      if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
+    }
     $('periodSelect').replaceChildren(...periods.map(p => new Option(p.periodId + ' (' + p.status + ')', p.periodId, p.periodId === currentPeriod, p.periodId === currentPeriod)));
   } catch {}
 }
 
 $('commSelect').onchange = async () => {
   currentCommunity = $('commSelect').value;
+  if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
   await loadCommunities();
   currentPeriod = $('periodSelect').value || 'demo';
+  if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
   await load();
   await refresh();
 };
 
 $('periodSelect').onchange = async () => {
   currentPeriod = $('periodSelect').value;
+  if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
   await load();
   await refresh();
 };
@@ -279,6 +292,11 @@ async function refresh() {
   const st = await api('stats');
   $('stats').textContent = st.participants + ' משתתפים | ' + st.commitments + ' התחייבויות | ' + st.completed + ' השלמות';
   const status = await api('status');
+  if (status.communityId && status.communityId !== currentCommunity) {
+    currentCommunity = status.communityId;
+    if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
+    await loadCommunities();
+  }
   $('adminPanel').hidden = !status.admin;
   $('commit').disabled = !status.owner;
   $('own').replaceChildren();
@@ -434,8 +452,14 @@ $('loginWithToken').onclick = async () => {
   }
   try {
     const res = await api('login', { token, adminPassword });
+    if (res && res.communityId) {
+      currentCommunity = res.communityId;
+      if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
+      if (res.periodId && typeof localStorage !== 'undefined') localStorage.setItem('shas_period', res.periodId);
+    }
     $('accountStatus').textContent = 'התחברת בהצלחה בתור: ' + res.owner;
     $('tokenInput').value = '';
+    await loadCommunities();
     await load();
     await refresh();
   } catch (e) {
@@ -450,6 +474,14 @@ $('logout').onclick = async () => {
   managedOwner = null;
   $('managedCommit').disabled = true;
   $('managedStatus').textContent = '';
+  currentCommunity = 'demo';
+  currentPeriod = 'demo';
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem('shas_community');
+    localStorage.removeItem('shas_period');
+  }
+  await loadCommunities();
+  await load();
   await refresh();
 };
 
@@ -638,7 +670,13 @@ async function handleUrlLoginToken() {
 
     $("accountStatus").textContent = "מאמת קישור כניסה...";
     const res = await api("login", { token: rawToken });
+    if (res && res.communityId) {
+      currentCommunity = res.communityId;
+      if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
+      if (res.periodId && typeof localStorage !== 'undefined') localStorage.setItem('shas_period', res.periodId);
+    }
     $("accountStatus").textContent = "התחברת בהצלחה בתור: " + (res.owner || "חבר קהילה");
+    await loadCommunities();
     await load();
     await refresh();
   } catch (e) {
@@ -651,3 +689,4 @@ window.addEventListener("hashchange", handleUrlLoginToken);
 
 loadCommunities().then(load).then(refresh).then(handleUrlLoginToken).catch(e => $('msg').textContent = e.message);
 </script></body></html>
+

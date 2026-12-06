@@ -53,25 +53,22 @@ function ensureDemoAccounts() {
     try { e.registerItem('other', 'other', i, n); } catch {}
   }
 
-  try { e.createGlobalAccount('demo-member', { name: 'חבר קהילה לדוגמה', phone: '0501111111', last4: '1111', email: 'shas.karlin@gmail.com' }); } catch {}
-  try { e.addCommunityMembership(communityId, 'demo-member'); } catch {}
-  try { a.provision('demo-member', communityId, 'MEMBER'); } catch {}
+  const defAccounts = [
+    { id: 'demo-member', comm: communityId, role: 'MEMBER', profile: { name: 'חבר קהילה לדוגמה', phone: '0501111111', last4: '1111', email: 'shas.karlin@gmail.com' } },
+    { id: 'demo-admin', comm: communityId, role: 'LOCAL_ADMIN', pass: 'admin-secret-pass', profile: { name: 'גבאי קהילה לדוגמה', phone: '0502222222', last4: '2222', email: 'shas.karlin@gmail.com' } },
+    { id: 'demo-member-2', comm: communityId, role: 'MEMBER', profile: { name: 'חבר קהילה שני לדוגמה', phone: '0501111112', last4: '1112', email: 'shas.karlin@gmail.com' } },
+    { id: 'demo-member-other', comm: 'other', role: 'MEMBER', profile: { name: 'חבר קהילה אחרת לדוגמה', phone: '0504111111', last4: '4111', email: 'shas.karlin@gmail.com' } },
+    { id: 'demo-super-admin', comm: communityId, role: 'HEAD_ADMIN', pass: 'super-secret-pass', profile: { name: 'מנהל מערכת ראשי', phone: '0503333333', last4: '3333', email: 'shas.karlin@gmail.com' } }
+  ];
 
-  try { e.createGlobalAccount('demo-admin', { name: 'גבאי קהילה לדוגמה', phone: '0502222222', last4: '2222', email: 'shas.karlin@gmail.com' }); } catch {}
-  try { e.addCommunityMembership(communityId, 'demo-admin'); } catch {}
-  try { a.provision('demo-admin', communityId, 'LOCAL_ADMIN', true, { adminPassword: 'admin-secret-pass' }); } catch {}
-
-  try { e.createGlobalAccount('demo-member-2', { name: 'חבר קהילה שני לדוגמה', phone: '0501111112', last4: '1112', email: 'shas.karlin@gmail.com' }); } catch {}
-  try { e.addCommunityMembership(communityId, 'demo-member-2'); } catch {}
-  try { a.provision('demo-member-2', communityId, 'MEMBER'); } catch {}
-
-  try { e.createGlobalAccount('demo-member-other', { name: 'חבר קהילה אחרת לדוגמה', phone: '0504111111', last4: '4111', email: 'shas.karlin@gmail.com' }); } catch {}
-  try { e.addCommunityMembership('other', 'demo-member-other'); } catch {}
-  try { a.provision('demo-member-other', 'other', 'MEMBER'); } catch {}
-
-  try { e.createGlobalAccount('demo-super-admin', { name: 'מנהל מערכת ראשי', phone: '0503333333', last4: '3333', email: 'shas.karlin@gmail.com' }); } catch {}
-  try { e.addCommunityMembership(communityId, 'demo-super-admin'); } catch {}
-  try { a.provision('demo-super-admin', communityId, 'HEAD_ADMIN', true, { adminPassword: 'super-secret-pass' }); } catch {}
+  for (const acc of defAccounts) {
+    try {
+      if (typeof e.upsertGlobalAccount === 'function') e.upsertGlobalAccount(acc.id, acc.profile);
+      else e.createGlobalAccount(acc.id, acc.profile);
+    } catch {}
+    try { e.addCommunityMembership(acc.comm, acc.id); } catch {}
+    try { a.provision(acc.id, acc.comm, acc.role, true, acc.pass ? { adminPassword: acc.pass } : {}); } catch {}
+  }
 }
 
 function restoreStateFromCheckpoint(checkpointData) {
@@ -174,22 +171,48 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
   switch (action) {
     case 'status': {
       try {
-        const verified = a.identity(session, targetCommunity);
-        let isAdmin = false, isHeadAdmin = false;
-        try {
-          a.authorize(session, 'READ_MEMBER', targetCommunity);
-          isAdmin = true;
-        } catch {
-          isAdmin = false;
+        if (!session) return { owner: null, admin: false };
+        const sComm = (a.sessionCommunity && a.sessionCommunity(session)) || client.communityId || targetCommunity;
+        const sAcc = (a.sessionAccount && a.sessionAccount(session)) || client.owner;
+        if (!sComm || !sAcc) {
+          logout(client);
+          return { owner: null, admin: false };
         }
+
+        let effectiveCommunity = targetCommunity;
+        let isHeadAdmin = false;
         try {
-          a.authorize(session, 'CREATE_COMMUNITY', targetCommunity);
+          a.authorize(session, 'CREATE_COMMUNITY', sComm);
           isHeadAdmin = true;
-        } catch {
-          isHeadAdmin = false;
+        } catch {}
+
+        if (!isHeadAdmin && effectiveCommunity !== sComm) {
+          effectiveCommunity = sComm;
         }
-        return { owner: verified, admin: isAdmin, isHeadAdmin, communityId: targetCommunity };
-      } catch {
+
+        const verified = a.identity(session, effectiveCommunity);
+        let isAdmin = false;
+        try {
+          a.authorize(session, 'READ_MEMBER', effectiveCommunity);
+          isAdmin = true;
+        } catch {}
+        try {
+          if (!isHeadAdmin) {
+            a.authorize(session, 'CREATE_COMMUNITY', effectiveCommunity);
+            isHeadAdmin = true;
+          }
+        } catch {}
+
+        const userComms = (a.memberCommunities && verified) ? a.memberCommunities(verified) : [effectiveCommunity];
+
+        return {
+          owner: verified,
+          admin: isAdmin,
+          isHeadAdmin,
+          communityId: effectiveCommunity,
+          allowedCommunities: userComms
+        };
+      } catch (err) {
         logout(client);
         return { owner: null, admin: false };
       }
@@ -317,11 +340,17 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
     }
 
     case 'login': {
-      return login(client, input.token, {
+      const res = login(client, input.token, {
         rememberDevice: input.rememberDevice,
         deviceId: input.deviceId || client.deviceId,
         adminPassword: input.adminPassword
       });
+      return {
+        ok: true,
+        owner: res.owner,
+        communityId: res.communityId,
+        periodId: res.communityId === 'other' ? 'other' : 'demo'
+      };
     }
 
     case 'adminSafeCleanup': {
@@ -594,7 +623,21 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       throw Error('DENIED: Test mailbox is an internal test interface and cannot be accessed via dispatch or HTTP');
     }
     case 'listCommunities': {
-      return [...e.snapshot().communities];
+      const all = [...e.snapshot().communities];
+      if (owner && session) {
+        let isHeadAdmin = false;
+        try {
+          a.authorize(session, 'CREATE_COMMUNITY', client.communityId || communityId);
+          isHeadAdmin = true;
+        } catch {}
+        if (!isHeadAdmin && a.memberCommunities) {
+          const userComms = a.memberCommunities(owner);
+          if (userComms && userComms.length > 0) {
+            return userComms;
+          }
+        }
+      }
+      return all;
     }
     case 'listPeriods': {
       const res = [];
@@ -912,3 +955,4 @@ module.exports = {
 if (require.main === module) {
   createServer().listen(8765, '127.0.0.1', () => console.log('http://127.0.0.1:8765'));
 }
+
