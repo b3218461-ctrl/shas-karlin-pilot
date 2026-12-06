@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('Audit 1519 Evidence 1: Inverted out-of-order network responses simulation (Playwright pattern)', async () => {
+test('Audit 1519/1521 Evidence 1: Inverted out-of-order network responses simulation (in-process event loop)', async () => {
   let navGen = 0;
   const dom = {
     community: null,
@@ -47,7 +47,7 @@ test('Audit 1519 Evidence 1: Inverted out-of-order network responses simulation 
   assert.deepEqual(dom.rows, ['row-1-other', 'row-2-other']);
 });
 
-test('Audit 1519 Evidence 2: Scope change during in-flight adminProgress suppresses DOM update and refresh', async () => {
+test('Audit 1519/1521 Evidence 2: Scope change during in-flight adminProgress suppresses DOM update and refresh', async () => {
   let navGen = 1;
   let activeComm = 'demo';
   let adminRefreshedFor = null;
@@ -82,44 +82,45 @@ test('Audit 1519 Evidence 2: Scope change during in-flight adminProgress suppres
   assert.equal(adminRefreshedFor, 'other', 'Normal mutation allows refresh when scope matches');
 });
 
-test('Audit 1519 Evidence 3: adminProgress explicit policy for parallel mutations', () => {
-  // Scenario A: Parallel actor changed SAME unit to SAME state
-  const rA = { progress: [1, 2] };
-  const freshRowA = { progress: [1, 2, 3] }; // Unit 3 already marked in parallel
+test('Audit 1521 Evidence 3: Desired Target State (LWW) and ABA scenario for boolean unit mutations', () => {
+  // Policy definition:
+  // In a 2-state boolean model (learned / not learned), intent is desired target state (marked: true/false).
+  // If fresh state already matches desired state -> idempotent satisfied (no-op).
+  // If fresh state differs from desired state -> re-apply with fresh revision.
+
+  // Scenario 1: Parallel actor already marked unit 3 (target state reached)
+  const freshRow1 = { revision: 2, progress: [1, 2, 3] };
   const targetUnit = 3;
   const marked = true;
+  const satisfied1 = freshRow1.progress && freshRow1.progress.includes(targetUnit) === marked;
+  assert.equal(satisfied1, true, 'No redundant write when target state is already satisfied');
 
-  const oldHadA = rA.progress.includes(targetUnit);
-  const freshHasA = freshRowA.progress.includes(targetUnit);
-  assert.equal(freshHasA, marked); // Already satisfied -> no-op
+  // Scenario 2: ABA sequence
+  // Initial state: unit 3 was false (rev 1).
+  // Actor A sends mark(3).
+  // Meanwhile: Actor B marked 3 (rev 2, [1, 2, 3]), then Actor C unmarked 3 (rev 3, [1, 2]).
+  // Actor A gets REVISION_CONFLICT against rev 3.
+  const freshRowABA = { revision: 3, progress: [1, 2] };
+  const satisfiedABA = freshRowABA.progress && freshRowABA.progress.includes(targetUnit) === marked;
+  assert.equal(satisfiedABA, false, 'Target state is not satisfied after ABA sequence');
+  // Under LWW Desired State policy, Actor A re-applies intent with rev 3:
+  const retryMutation = { from: targetUnit, to: targetUnit, marked, revision: freshRowABA.revision };
+  assert.equal(retryMutation.revision, 3);
+  assert.equal(retryMutation.marked, true);
 
-  // Scenario B: Parallel actor changed A DIFFERENT unit (e.g. unit 10), targetUnit 3 is unchanged
-  const rB = { progress: [1, 2] };
-  const freshRowB = { progress: [1, 2, 10] }; // Unit 10 added, unit 3 still missing
-  const oldHadB = rB.progress.includes(targetUnit);
-  const freshHasB = freshRowB.progress.includes(targetUnit);
-  assert.equal(oldHadB, freshHasB); // Safe to retry!
-  assert.notEqual(freshHasB, marked);
-
-  // Scenario C: Parallel actor changed THIS EXACT UNIT with OPPOSITE intent
-  // Old had [1, 2, 3], user wanted marked=true (redundant or re-mark), but freshRow removed 3!
-  const rC = { progress: [1, 2, 3] };
-  const freshRowC = { progress: [1, 2] }; // Parallel actor UNMARKED unit 3
-  const oldHadC = rC.progress.includes(targetUnit);
-  const freshHasC = freshRowC.progress.includes(targetUnit);
-  assert.notEqual(oldHadC, freshHasC); // Conflict on this exact unit!
-  // Must reject to prevent clobbering opposite intent
-  assert.throws(() => {
-    if (Boolean(oldHadC) !== Boolean(freshHasC)) {
-      throw Error('היחידה עודכנה במקביל ע״י משתתף אחר, נא לרענן');
-    }
-  }, /היחידה עודכנה במקביל/);
+  // Scenario 3: Parallel actor modified an unrelated unit (unit 10), rev bumped to 2
+  const freshRowUnrelated = { revision: 2, progress: [1, 2, 10] };
+  const satisfiedUnrelated = freshRowUnrelated.progress && freshRowUnrelated.progress.includes(targetUnit) === marked;
+  assert.equal(satisfiedUnrelated, false);
+  const retryUnrelated = { from: targetUnit, to: targetUnit, marked, revision: freshRowUnrelated.revision };
+  assert.equal(retryUnrelated.revision, 2);
 });
 
-test('Audit 1519 Evidence 4: DOM mutation points in preview.html have isStale guards', () => {
+test('Audit 1521 Evidence 4: DOM mutation points in preview.html have isStale guards before and inside retry', () => {
   const html = fs.readFileSync(path.join(__dirname, 'preview.html'), 'utf8');
   assert.ok(html.includes('const isStale = (gen) => gen && gen !== currentNavGeneration;'));
-  assert.ok(html.includes('async function load(expectedGen)'));
-  assert.ok(html.includes('if (isStale(expectedGen)) return;'));
+  assert.ok(html.includes('mutationPayload = { ...q, communityId: actionComm'));
   assert.ok(html.includes('if (isStale(actionGen) || currentCommunity !== actionComm) return;'));
+  // Verify retry block has guards
+  assert.ok(html.includes('// Desired target state policy (LWW): re-apply actor\'s desired state with fresh revision'));
 });

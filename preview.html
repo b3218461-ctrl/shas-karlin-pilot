@@ -660,24 +660,23 @@ $('admin').onclick = async (expectedGen) => {
         const b = button(el, marked ? 'סימון יחידה' : 'ביטול יחידה', async () => {
           const actionGen = currentNavGeneration;
           const actionComm = currentCommunity;
+          const targetUnit = Number(n.value);
+          const mutationPayload = { ...q, communityId: actionComm, from: targetUnit, to: targetUnit, marked };
           try {
-            await api('adminProgress', { ...q, from: Number(n.value), to: Number(n.value), marked });
+            await api('adminProgress', mutationPayload);
           } catch (err) {
             if (err.message === 'REVISION_CONFLICT') {
               const freshList = await api('adminList');
               const freshRow = freshList.find(x => x.itemId === r.itemId && x.cycleNumber === r.cycleNumber && x.actorId === r.actorId);
+              if (isStale(actionGen) || currentCommunity !== actionComm) return;
               if (freshRow) {
-                const targetUnit = Number(n.value);
-                const oldHadUnit = r.progress && r.progress.includes(targetUnit);
                 const freshHasUnit = freshRow.progress && freshRow.progress.includes(targetUnit);
                 if (freshHasUnit === marked) {
-                  return; // State already satisfied by parallel action
+                  return; // State already satisfied by parallel action (idempotent target state reached)
                 }
-                if (Boolean(oldHadUnit) !== Boolean(freshHasUnit)) {
-                  // Concurrent actor explicitly changed THIS exact unit with opposite intent!
-                  throw Error('היחידה עודכנה במקביל ע״י משתתף אחר, נא לרענן');
-                }
-                await api('adminProgress', { ...q, revision: freshRow.revision, from: targetUnit, to: targetUnit, marked });
+                // Desired target state policy (LWW): re-apply actor's desired state with fresh revision
+                if (isStale(actionGen) || currentCommunity !== actionComm) return;
+                await api('adminProgress', { ...mutationPayload, revision: freshRow.revision });
               } else {
                 throw err;
               }
@@ -701,13 +700,13 @@ $('admin').onclick = async (expectedGen) => {
     }
     if (managedOwner && r.actorId !== managedOwner && ['COMMITTED', 'COMPLETED'].includes(r.status)) {
       for (const keep of [true, false]) {
-        button(el, keep ? 'העברה עם התקדמות' : 'העברה ואיפוס', async () => {
+        const tb = button(el, keep ? 'העברה עם התקדמות' : 'העברה ואיפוס', async () => {
           if (confirm('לאשר העברה למשתתף המדומה?')) {
             await api('adminTransfer', { ...q, target: managedOwner, keep });
           }
           await $('admin').onclick();
         });
-        b.setAttribute('aria-label', (marked ? 'סימון יחידה במסכת ' : 'ביטול יחידה במסכת ') + r.itemId + ' עבור ' + r.actorId);
+        tb.setAttribute('aria-label', (keep ? 'העברה עם התקדמות של מסכת ' : 'העברה ואיפוס של מסכת ') + r.itemId + ' עבור ' + r.actorId);
       }
     }
     $('rows').append(el);
