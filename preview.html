@@ -358,13 +358,13 @@ $('commit').onclick = async () => {
   if (busy || !selection) return;
   busy = true;
   $('commit').disabled = true;
+  $('msg').textContent = 'שומר התחייבות...';
   try {
     const r = await api('create', { ...selection, consentedCycle: consent });
     if (r.success) {
-      $('msg').textContent = 'ההתחייבות נשמרה';
       selection = null;
-      await load();
-      await refresh();
+      await Promise.all([load(), refresh()]);
+      $('msg').textContent = 'ההתחייבות נשמרה';
     } else {
       consent = r.suggestedCycle;
       $('msg').textContent = 'המחזור השתנה. נדרש אישור למחזור ' + consent;
@@ -384,6 +384,7 @@ async function load() {
 }
 
 $('selfRegister').onclick = async () => {
+  $('accountStatus').textContent = 'מבצע הרשמה...';
   try {
     const name = $('regName').value, phone = $('regPhone').value, last4 = $('regLast4').value, email = $('regEmail').value;
     const anonymous = $('regAnon').checked;
@@ -404,6 +405,7 @@ $('selfRegister').onclick = async () => {
 };
 
 $('requestLogin').onclick = async () => {
+  $('accountStatus').textContent = 'שולח בקשה...';
   try {
     const phone = $('loginPhone').value, last4 = $('loginLast4').value;
     const r = await api('requestLogin', { phone, last4, strictSecurity: true });

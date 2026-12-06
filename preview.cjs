@@ -75,6 +75,40 @@ function setReconciliationRequired(val, reason = '') {
   reconciliationReason = reason || '';
 }
 
+function ensureDemoAccounts() {
+  try { e.createCommunity(communityId); } catch {}
+  try { e.createPeriod(communityId, periodId); } catch {}
+  for (const [i, n] of Object.entries(items)) {
+    try { e.registerItem(communityId, periodId, i, n); } catch {}
+  }
+
+  try { e.createCommunity('other'); } catch {}
+  try { e.createPeriod('other', 'other'); } catch {}
+  for (const [i, n] of Object.entries(items)) {
+    try { e.registerItem('other', 'other', i, n); } catch {}
+  }
+
+  try { e.createGlobalAccount('demo-member', { name: 'חבר קהילה לדוגמה', phone: '0501111111', last4: '1111', email: 'shas.karlin@gmail.com' }); } catch {}
+  try { e.addCommunityMembership(communityId, 'demo-member'); } catch {}
+  try { a.provision('demo-member', communityId, 'MEMBER'); } catch {}
+
+  try { e.createGlobalAccount('demo-admin', { name: 'גבאי קהילה לדוגמה', phone: '0502222222', last4: '2222', email: 'shas.karlin@gmail.com' }); } catch {}
+  try { e.addCommunityMembership(communityId, 'demo-admin'); } catch {}
+  try { a.provision('demo-admin', communityId, 'LOCAL_ADMIN', true, { adminPassword: 'admin-secret-pass' }); } catch {}
+
+  try { e.createGlobalAccount('demo-member-2', { name: 'חבר קהילה שני לדוגמה', phone: '0501111112', last4: '1112', email: 'shas.karlin@gmail.com' }); } catch {}
+  try { e.addCommunityMembership(communityId, 'demo-member-2'); } catch {}
+  try { a.provision('demo-member-2', communityId, 'MEMBER'); } catch {}
+
+  try { e.createGlobalAccount('demo-member-other', { name: 'חבר קהילה אחרת לדוגמה', phone: '0504111111', last4: '4111', email: 'shas.karlin@gmail.com' }); } catch {}
+  try { e.addCommunityMembership('other', 'demo-member-other'); } catch {}
+  try { a.provision('demo-member-other', 'other', 'MEMBER'); } catch {}
+
+  try { e.createGlobalAccount('demo-super-admin', { name: 'מנהל מערכת ראשי', phone: '0503333333', last4: '3333', email: 'shas.karlin@gmail.com' }); } catch {}
+  try { e.addCommunityMembership(communityId, 'demo-super-admin'); } catch {}
+  try { a.provision('demo-super-admin', communityId, 'HEAD_ADMIN', true, { adminPassword: 'super-secret-pass' }); } catch {}
+}
+
 function restoreStateFromCheckpoint(checkpointData) {
   reconciliationRequired = false;
   reconciliationReason = "";
@@ -89,6 +123,7 @@ function restoreStateFromCheckpoint(checkpointData) {
   const parsed = typeof payloadStr === 'string' ? JSON.parse(payloadStr) : payloadStr;
   if (parsed.engine) e = Engine.restore(parsed.engine);
   if (parsed.auth) a = Auth.restore(parsed.auth);
+  ensureDemoAccounts();
   s = new Service(e, a);
   if (parsed.outbox) outbox = Outbox.restore(parsed.outbox);
   if (parsed.tickets) {
@@ -116,34 +151,7 @@ function resetStateToEmpty() {
   tickets.length = 0;
   auditLog.length = 0;
   testMailbox.clear();
-  e.createCommunity(communityId);
-  e.createPeriod(communityId, periodId);
-  for (const [i, n] of Object.entries(items)) e.registerItem(communityId, periodId, i, n);
-
-  e.createGlobalAccount('demo-member', { name: 'חבר קהילה לדוגמה', phone: '0501111111', last4: '1111', email: 'shas.karlin@gmail.com' });
-  e.addCommunityMembership(communityId, 'demo-member');
-  a.provision('demo-member', communityId, 'MEMBER');
-
-  e.createGlobalAccount('demo-admin', { name: 'גבאי קהילה לדוגמה', phone: '0502222222', last4: '2222', email: 'shas.karlin@gmail.com' });
-  e.addCommunityMembership(communityId, 'demo-admin');
-  a.provision('demo-admin', communityId, 'LOCAL_ADMIN', true, { adminPassword: 'admin-secret-pass' });
-
-  e.createGlobalAccount('demo-member-2', { name: 'חבר קהילה שני לדוגמה', phone: '0501111112', last4: '1112', email: 'shas.karlin@gmail.com' });
-  e.addCommunityMembership(communityId, 'demo-member-2');
-  a.provision('demo-member-2', communityId, 'MEMBER');
-
-  // Community 'other' and period 'other' for isolation tests
-  e.createCommunity('other');
-  e.createPeriod('other', 'other');
-  for (const [i, n] of Object.entries(items)) e.registerItem('other', 'other', i, n);
-
-  e.createGlobalAccount('demo-member-other', { name: 'חבר קהילה אחרת לדוגמה', phone: '0504111111', last4: '4111', email: 'shas.karlin@gmail.com' });
-  e.addCommunityMembership('other', 'demo-member-other');
-  a.provision('demo-member-other', 'other', 'MEMBER');
-
-  e.createGlobalAccount('demo-super-admin', { name: 'מנהל מערכת ראשי', phone: '0503333333', last4: '3333', email: 'shas.karlin@gmail.com' });
-  e.addCommunityMembership(communityId, 'demo-super-admin');
-  a.provision('demo-super-admin', communityId, 'HEAD_ADMIN', true, { adminPassword: 'super-secret-pass' });
+  ensureDemoAccounts();
 }
 const { message, brevo, APPROVED_PILOT_RECIPIENTS } = require('./mail.cjs');
 
