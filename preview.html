@@ -216,7 +216,14 @@ function button(parent, label, fn) {
       await refresh();
       if ($('msg') && !$('msg').textContent) $('msg').textContent = 'העדכון נשמר';
     } catch (e) {
-      if ($('msg')) $('msg').textContent = 'הפעולה לא נשמרה: ' + e.message;
+      if ($('msg')) {
+        if (e.message === 'DENIED') {
+          $('msg').textContent = 'הנתונים השתנו או אינם שייכים לקהילה שנבחרה';
+          await refresh();
+        } else {
+          $('msg').textContent = 'הפעולה לא נשמרה: ' + e.message;
+        }
+      }
     } finally {
       b.disabled = false;
     }
@@ -299,7 +306,12 @@ async function loadCommunities() {
   } catch {}
 }
 
+let currentNavGeneration = 0;
+
 $('commSelect').onchange = async () => {
+  const thisGen = ++currentNavGeneration;
+  $('commSelect').disabled = true;
+  $('periodSelect').disabled = true;
   currentCommunity = $('commSelect').value;
   if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
   // P1 requirement 1511: Immediately clear all community-specific views before any network calls
@@ -309,14 +321,26 @@ $('commSelect').onchange = async () => {
   if ($('own')) $('own').replaceChildren();
   if ($('msg')) $('msg').textContent = '';
 
-  await loadCommunities();
-  currentPeriod = $('periodSelect').value || 'demo';
-  if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
-  await load();
-  await refresh();
+  try {
+    await loadCommunities();
+    if (thisGen !== currentNavGeneration) return;
+    currentPeriod = $('periodSelect').value || 'demo';
+    if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
+    await load();
+    if (thisGen !== currentNavGeneration) return;
+    await refresh(thisGen);
+  } finally {
+    if (thisGen === currentNavGeneration) {
+      $('commSelect').disabled = false;
+      $('periodSelect').disabled = false;
+    }
+  }
 };
 
 $('periodSelect').onchange = async () => {
+  const thisGen = ++currentNavGeneration;
+  $('commSelect').disabled = true;
+  $('periodSelect').disabled = true;
   currentPeriod = $('periodSelect').value;
   if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
   if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
@@ -325,11 +349,20 @@ $('periodSelect').onchange = async () => {
   if ($('own')) $('own').replaceChildren();
   if ($('msg')) $('msg').textContent = '';
 
-  await load();
-  await refresh();
+  try {
+    await load();
+    if (thisGen !== currentNavGeneration) return;
+    await refresh(thisGen);
+  } finally {
+    if (thisGen === currentNavGeneration) {
+      $('commSelect').disabled = false;
+      $('periodSelect').disabled = false;
+    }
+  }
 };
 
-async function refresh() {
+async function refresh(expectedGen) {
+  if (expectedGen && expectedGen !== currentNavGeneration) return;
   const st = await api('stats');
   $('stats').textContent = st.participants + ' משתתפים | ' + st.commitments + ' התחייבויות | ' + st.completed + ' השלמות';
   const status = await api('status');
@@ -344,7 +377,8 @@ async function refresh() {
 
   // P1 requirement 1511: automatically load and render admin list for current community
   if (status.admin && $('admin')) {
-    await $('admin').onclick();
+    await $('admin').onclick(expectedGen);
+    if (expectedGen && expectedGen !== currentNavGeneration) return;
   }
 
   if (!status.owner) {
@@ -581,8 +615,9 @@ $('managedCommit').onclick = async () => {
   }
 };
 
-$('admin').onclick = async () => {
+$('admin').onclick = async (expectedGen) => {
   const rows = await api('adminList');
+  if (expectedGen && expectedGen !== currentNavGeneration) return;
   $('rows').replaceChildren();
 
   const participants = new Set(rows.map(r => r.actorId).filter(Boolean));
@@ -625,7 +660,12 @@ $('admin').onclick = async () => {
               const freshList = await api('adminList');
               const freshRow = freshList.find(x => x.itemId === r.itemId && x.cycleNumber === r.cycleNumber && x.actorId === r.actorId);
               if (freshRow) {
-                await api('adminProgress', { ...q, revision: freshRow.revision, from: Number(n.value), to: Number(n.value), marked });
+                const targetUnit = Number(n.value);
+                const hasUnit = freshRow.progress && freshRow.progress.includes(targetUnit);
+                if (hasUnit === marked) {
+                  return;
+                }
+                await api('adminProgress', { ...q, revision: freshRow.revision, from: targetUnit, to: targetUnit, marked });
               } else {
                 throw err;
               }

@@ -5,7 +5,7 @@ const copy = x => structuredClone(x);
 const getJerusalemDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const escape = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function generateWeeklyReport({ engine, communityId, periodId, weekNumber = 1 }) {
+function generateWeeklyReport({ engine, communityId, periodId, weekNumber = 1, reportDate = new Date() }) {
   if (!engine || !communityId || !periodId) throw Error('INVALID_PARAMS');
   const stats = engine.publicStats(communityId, periodId);
   const rows = engine.adminList(communityId, periodId);
@@ -34,7 +34,7 @@ function generateWeeklyReport({ engine, communityId, periodId, weekNumber = 1 })
   const textContent = `דוח שבועי - חלוקת הש״ס - שבוע ${weekNumber}\nקהילה: ${communityId}\nמשתתפים: ${stats.participants}\nהתחייבויות: ${stats.commitments}\nהושלמו: ${stats.completed}\nדפים שנלמדו: ${stats.learnedUnits} / ${stats.committedUnits} (${pct}%)`;
 
   const csvRow = [
-    getJerusalemDate(),
+    getJerusalemDate(reportDate),
     communityId,
     periodId,
     weekNumber,
@@ -147,6 +147,7 @@ module.exports = {
   generateWeeklyReport,
   syncReportToSheets,
   scheduleWeeklyReport,
-  sendImmediateNotification
+  sendImmediateNotification,
+  getJerusalemDate
 };
 
