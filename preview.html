@@ -604,7 +604,7 @@ $('btnExportCsv').onclick = async () => {
     const res = await api('adminExportCsv');
     out.textContent = res.csv;
     // Download real CSV with UTF-8 BOM
-    const bom = '﻿';
+    const bom = '\uFEFF';
     const blob = new Blob([bom + res.csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -625,10 +625,7 @@ $('btnBackup').onclick = async () => {
   out.style.display = 'block';
   try {
     const res = await api('adminCreateBackup');
-    out.textContent = 'גיבוי בוצע בהצלחה!
-מזהה גיבוי: ' + (res.backupId || 'n/a') + '
-נתיב קובץ: ' + res.backupPath + '
-אימות תקינות: ' + (res.verified ? 'מאומת (Verified)' : 'תקין');
+    out.textContent = "גיבוי בוצע בהצלחה!\nמזהה גיבוי: " + (res.backupId || "n/a") + "\nנתיב קובץ: " + res.backupPath + "\nאימות תקינות: " + (res.verified ? "מאומת (Verified)" : "תקין");
   } catch (e) {
     out.textContent = 'שגיאה בגיבוי: ' + e.message;
   }

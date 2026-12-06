@@ -123,3 +123,14 @@ test('Audit 1498: Checkpoint save and load preserves auditLog and tickets', () =
   }
 });
 
+
+test('Audit 1498: preview.html client JavaScript has 0 syntax errors and parses cleanly in VM', () => {
+  const vm = require('node:vm');
+  const html = fs.readFileSync('preview.html', 'utf8');
+  const match = html.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(match, 'preview.html must contain a <script> block');
+  const js = match[1];
+  assert.doesNotThrow(() => {
+    new vm.Script(js, { filename: 'preview.js' });
+  }, 'Client script in preview.html must not contain any syntax errors');
+});
