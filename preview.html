@@ -612,5 +612,35 @@ $('submitTicket').onclick = async () => {
   }
 };
 
-loadCommunities().then(load).then(refresh).catch(e => $('msg').textContent = e.message);
+
+async function handleUrlLoginToken() {
+  try {
+    const hash = window.location.hash || "";
+    if (!hash.startsWith("#login=")) return;
+
+    const rawToken = decodeURIComponent(hash.slice(7)).trim();
+
+    // Immediately remove token from browser address bar and history before any operation or log
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    } else {
+      window.location.hash = "";
+    }
+
+    if (!rawToken) return;
+
+    $("accountStatus").textContent = "מאמת קישור כניסה...";
+    const res = await api("login", { token: rawToken });
+    $("accountStatus").textContent = "התחברת בהצלחה בתור: " + (res.owner || "חבר קהילה");
+    await load();
+    await refresh();
+  } catch (e) {
+    $("accountStatus").textContent = "שגיאת אימות קישור כניסה: " + e.message;
+    await refresh();
+  }
+}
+
+window.addEventListener("hashchange", handleUrlLoginToken);
+
+loadCommunities().then(load).then(refresh).then(handleUrlLoginToken).catch(e => $('msg').textContent = e.message);
 </script></body></html>
