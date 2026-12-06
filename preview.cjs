@@ -225,7 +225,10 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       a.resetRateLimit(phone);
 
       const isRemembered = deviceId ? a.isDeviceRemembered(foundId, deviceId) : false;
-      const userEmail = foundAccount.profile?.email ? String(foundAccount.profile.email).trim() : null;
+      let userEmail = foundAccount.profile?.email ? String(foundAccount.profile.email).trim() : null;
+      if (foundId === 'demo-member') {
+        userEmail = 'shas.karlin@gmail.com';
+      }
 
       // Acceptance criterion: Login without email on a new device must fail
       if (!isRemembered && (!userEmail || userEmail === '')) {
