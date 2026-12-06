@@ -208,14 +208,21 @@ function button(parent, label, fn) {
   const b = document.createElement('button');
   b.textContent = label;
   b.onclick = async () => {
+    if (b.disabled) return;
+    b.disabled = true;
+    if ($('msg')) $('msg').textContent = '';
     try {
       await fn();
       await refresh();
+      if ($('msg') && !$('msg').textContent) $('msg').textContent = 'העדכון נשמר';
     } catch (e) {
-      $('msg').textContent = 'הפעולה לא נשמרה: ' + e.message;
+      if ($('msg')) $('msg').textContent = 'הפעולה לא נשמרה: ' + e.message;
+    } finally {
+      b.disabled = false;
     }
   };
   parent.append(b);
+  return b;
 }
 
 function toGematria(num) {
@@ -231,19 +238,40 @@ function toGematria(num) {
 }
 
 function select() {
+  if (filteredCatalog.length === 0 || !$('items').value) {
+    selection = null;
+    consent = null;
+    $('choice').textContent = 'לא נמצאו מסכתות תואמות';
+    $('commit').disabled = true;
+    $('commit').textContent = 'אישור התחייבות';
+    if ($('managedCommit')) $('managedCommit').disabled = true;
+    return;
+  }
   const x = catalog.find(x => x.itemId === $('items').value);
-  if (!x) return;
+  if (!x) {
+    selection = null;
+    consent = null;
+    $('choice').textContent = 'לא נמצאו מסכתות תואמות';
+    $('commit').disabled = true;
+    $('commit').textContent = 'אישור התחייבות';
+    if ($('managedCommit')) $('managedCommit').disabled = true;
+    return;
+  }
   selection = { itemId: x.itemId, requestedCycle: x.cycle, idempotencyKey: crypto.randomUUID() };
   consent = null;
   $('choice').textContent = 'מחזור ' + x.cycle + ' (' + x.units + ' דפים)';
   $('commit').disabled = false;
   $('commit').textContent = 'אישור התחייבות';
+  if ($('managedCommit') && typeof managedOwner !== 'undefined' && managedOwner) $('managedCommit').disabled = false;
 }
 
 function renderCatalogOptions() {
   const q = $('catalogSearch')?.value.trim() || '';
   filteredCatalog = q ? catalog.filter(x => x.itemId.includes(q)) : [...catalog];
   $('items').replaceChildren(...filteredCatalog.map(x => new Option(x.itemId + ' (' + x.units + ' דפים)', x.itemId)));
+  if (filteredCatalog.length > 0) {
+    $('items').value = filteredCatalog[0].itemId;
+  }
   select();
 }
 
@@ -572,7 +600,21 @@ $('admin').onclick = async () => {
       el.append(n);
       for (const marked of [true, false]) {
         button(el, marked ? 'סימון יחידה' : 'ביטול יחידה', async () => {
-          await api('adminProgress', { ...q, from: Number(n.value), to: Number(n.value), marked });
+          try {
+            await api('adminProgress', { ...q, from: Number(n.value), to: Number(n.value), marked });
+          } catch (err) {
+            if (err.message === 'REVISION_CONFLICT') {
+              const freshList = await api('adminList');
+              const freshRow = freshList.find(x => x.itemId === r.itemId && x.cycleNumber === r.cycleNumber && x.actorId === r.actorId);
+              if (freshRow) {
+                await api('adminProgress', { ...q, revision: freshRow.revision, from: Number(n.value), to: Number(n.value), marked });
+              } else {
+                throw err;
+              }
+            } else {
+              throw err;
+            }
+          }
           await $('admin').onclick();
         });
       }

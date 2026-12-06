@@ -184,3 +184,79 @@ test('Audit 1503: HEAD_ADMIN community switch demo -> other -> demo does not thr
     await new Promise(r => server.close(r));
   }
 });
+
+test('Audit 1507: Catalog search with 0 results resets selection and disables commit button', () => {
+  // Simulate DOM logic from preview.html
+  const catalog = [
+    { itemId: 'בבא קמא', cycle: 1, units: 118 },
+    { itemId: 'בבא מציעא', cycle: 1, units: 118 },
+    { itemId: 'ברכות', cycle: 1, units: 63 }
+  ];
+
+  let filteredCatalog = [];
+  let selection = null;
+  let consent = null;
+  let choiceText = '';
+  let commitDisabled = false;
+  let selectedValue = '';
+
+  function select() {
+    if (filteredCatalog.length === 0 || !selectedValue) {
+      selection = null;
+      consent = null;
+      choiceText = 'לא נמצאו מסכתות תואמות';
+      commitDisabled = true;
+      return;
+    }
+    const x = catalog.find(x => x.itemId === selectedValue);
+    if (!x) {
+      selection = null;
+      consent = null;
+      choiceText = 'לא נמצאו מסכתות תואמות';
+      commitDisabled = true;
+      return;
+    }
+    selection = { itemId: x.itemId, requestedCycle: x.cycle };
+    consent = null;
+    choiceText = 'מחזור ' + x.cycle + ' (' + x.units + ' דפים)';
+    commitDisabled = false;
+  }
+
+  function renderCatalogOptions(q) {
+    filteredCatalog = q ? catalog.filter(x => x.itemId.includes(q)) : [...catalog];
+    if (filteredCatalog.length > 0) {
+      selectedValue = filteredCatalog[0].itemId;
+    } else {
+      selectedValue = '';
+    }
+    select();
+  }
+
+  // 1. Initial state
+  renderCatalogOptions('');
+  assert.strictEqual(filteredCatalog.length, 3);
+  assert.strictEqual(selectedValue, 'בבא קמא');
+  assert.strictEqual(commitDisabled, false);
+  assert.strictEqual(selection.itemId, 'בבא קמא');
+
+  // 2. Filter with results "בבא"
+  renderCatalogOptions('בבא');
+  assert.strictEqual(filteredCatalog.length, 2);
+  assert.strictEqual(selectedValue, 'בבא קמא');
+  assert.strictEqual(commitDisabled, false);
+
+  // 3. Filter with 0 results "לאקיים"
+  renderCatalogOptions('לאקיים');
+  assert.strictEqual(filteredCatalog.length, 0);
+  assert.strictEqual(selectedValue, '');
+  assert.strictEqual(selection, null);
+  assert.strictEqual(commitDisabled, true);
+  assert.strictEqual(choiceText, 'לא נמצאו מסכתות תואמות');
+
+  // 4. Clear filter
+  renderCatalogOptions('');
+  assert.strictEqual(filteredCatalog.length, 3);
+  assert.strictEqual(selectedValue, 'בבא קמא');
+  assert.strictEqual(commitDisabled, false);
+  assert.strictEqual(selection.itemId, 'בבא קמא');
+});
