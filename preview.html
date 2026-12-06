@@ -581,8 +581,7 @@ $('btnOutbox').onclick = async () => {
   out.style.display = 'block';
   try {
     const st = await api('adminOutboxStats');
-    out.textContent = 'סטטיסטיקת Outbox:
-' + JSON.stringify(st, null, 2);
+    out.textContent = 'סטטיסטיקת Outbox:\n' + JSON.stringify(st, null, 2);
   } catch (e) {
     out.textContent = 'שגיאה בקבלת נתונים: ' + e.message;
   }
@@ -593,8 +592,7 @@ $('btnAudit').onclick = async () => {
   out.style.display = 'block';
   try {
     const logs = await api('adminAuditLog');
-    out.textContent = 'יומן פעולות ניהול (Audit Log):
-' + JSON.stringify(logs, null, 2);
+    out.textContent = 'יומן פעולות ניהול (Audit Log):\n' + JSON.stringify(logs, null, 2);
   } catch (e) {
     out.textContent = 'שגיאה: ' + e.message;
   }
