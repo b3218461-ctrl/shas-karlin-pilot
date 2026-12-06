@@ -307,6 +307,7 @@ async function loadCommunities() {
 }
 
 let currentNavGeneration = 0;
+const isStale = (gen) => gen && gen !== currentNavGeneration;
 
 $('commSelect').onchange = async () => {
   const thisGen = ++currentNavGeneration;
@@ -326,8 +327,8 @@ $('commSelect').onchange = async () => {
     if (thisGen !== currentNavGeneration) return;
     currentPeriod = $('periodSelect').value || 'demo';
     if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
-    await load();
-    if (thisGen !== currentNavGeneration) return;
+    await load(thisGen);
+    if (isStale(thisGen)) return;
     await refresh(thisGen);
   } finally {
     if (thisGen === currentNavGeneration) {
@@ -362,10 +363,12 @@ $('periodSelect').onchange = async () => {
 };
 
 async function refresh(expectedGen) {
-  if (expectedGen && expectedGen !== currentNavGeneration) return;
+  if (isStale(expectedGen)) return;
   const st = await api('stats');
+  if (isStale(expectedGen)) return;
   $('stats').textContent = st.participants + ' משתתפים | ' + st.commitments + ' התחייבויות | ' + st.completed + ' השלמות';
   const status = await api('status');
+  if (isStale(expectedGen)) return;
   if (status.communityId && status.communityId !== currentCommunity) {
     currentCommunity = status.communityId;
     if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
@@ -493,8 +496,10 @@ $('commit').onclick = async () => {
   }
 };
 
-async function load() {
-  catalog = await api('catalog');
+async function load(expectedGen) {
+  const cat = await api('catalog');
+  if (isStale(expectedGen)) return;
+  catalog = cat;
   renderCatalogOptions();
 }
 
@@ -653,6 +658,8 @@ $('admin').onclick = async (expectedGen) => {
       el.append(n);
       for (const marked of [true, false]) {
         const b = button(el, marked ? 'סימון יחידה' : 'ביטול יחידה', async () => {
+          const actionGen = currentNavGeneration;
+          const actionComm = currentCommunity;
           try {
             await api('adminProgress', { ...q, from: Number(n.value), to: Number(n.value), marked });
           } catch (err) {
@@ -661,9 +668,14 @@ $('admin').onclick = async (expectedGen) => {
               const freshRow = freshList.find(x => x.itemId === r.itemId && x.cycleNumber === r.cycleNumber && x.actorId === r.actorId);
               if (freshRow) {
                 const targetUnit = Number(n.value);
-                const hasUnit = freshRow.progress && freshRow.progress.includes(targetUnit);
-                if (hasUnit === marked) {
-                  return;
+                const oldHadUnit = r.progress && r.progress.includes(targetUnit);
+                const freshHasUnit = freshRow.progress && freshRow.progress.includes(targetUnit);
+                if (freshHasUnit === marked) {
+                  return; // State already satisfied by parallel action
+                }
+                if (Boolean(oldHadUnit) !== Boolean(freshHasUnit)) {
+                  // Concurrent actor explicitly changed THIS exact unit with opposite intent!
+                  throw Error('היחידה עודכנה במקביל ע״י משתתף אחר, נא לרענן');
                 }
                 await api('adminProgress', { ...q, revision: freshRow.revision, from: targetUnit, to: targetUnit, marked });
               } else {
@@ -673,7 +685,8 @@ $('admin').onclick = async (expectedGen) => {
               throw err;
             }
           }
-          await $('admin').onclick();
+          if (isStale(actionGen) || currentCommunity !== actionComm) return;
+          await $('admin').onclick(actionGen);
         });
         b.setAttribute('aria-label', (marked ? 'סימון יחידה במסכת ' : 'ביטול יחידה במסכת ') + r.itemId + ' עבור ' + r.actorId);
       }

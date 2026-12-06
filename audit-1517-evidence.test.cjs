@@ -116,5 +116,5 @@ test('Audit 1517 Evidence 5: Generation Guard cancels stale delayed responses on
 test('Audit 1517 Evidence 6: adminProgress retry never overwrites parallel update if already in target state', () => {
   const html = fs.readFileSync(path.join(__dirname, 'preview.html'), 'utf8');
   assert.ok(html.includes('const targetUnit = Number(n.value);'), 'Identifies target unit on conflict');
-  assert.ok(html.includes('if (hasUnit === marked) {\n                  return;\n                }'), 'Safely skips redundant/clobbering update if target state was already set by parallel actor');
+  assert.ok(html.includes('if (freshHasUnit === marked)'), 'Safely skips redundant update');
 });
