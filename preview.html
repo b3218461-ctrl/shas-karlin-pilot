@@ -311,7 +311,12 @@ async function refresh() {
     $('accountStatus').textContent = 'מחובר בתור: ' + status.owner + (status.admin ? ' (מנהל)' : '');
   }
 
-  const rows = await api('list');
+  let rows = [];
+  try {
+    rows = await api('list');
+  } catch (e) {
+    rows = [];
+  }
   let totalCommitted = rows.length, completedCount = 0, totalLearned = 0;
   for (const r of rows) {
     totalLearned += r.progress ? r.progress.length : 0;
@@ -319,6 +324,14 @@ async function refresh() {
   }
   if ($('ownStats')) {
     $('ownStats').textContent = 'ההתחייבויות שלי: ' + totalCommitted + ' | השלמות: ' + completedCount + ' | סה״כ דפים שנלמדו: ' + totalLearned;
+  }
+
+  if (rows.length === 0) {
+    const emptyMsg = document.createElement('div');
+    emptyMsg.style.color = '#666';
+    emptyMsg.style.padding = '8px 0';
+    emptyMsg.textContent = status.admin ? 'אין התחייבויות אישיות למנהל בקהילה זו' : 'אין התחייבויות אישיות';
+    $('own').append(emptyMsg);
   }
 
   for (const r of rows) {

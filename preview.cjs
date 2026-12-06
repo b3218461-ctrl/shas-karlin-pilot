@@ -508,7 +508,16 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       };
     }
     case 'create': return s.create(session, q);
-    case 'list': return s.list(session, q);
+    case 'list': {
+      try {
+        return s.list(session, q);
+      } catch (err) {
+        if (err.message === 'UNKNOWN_SCOPE' || err.message === 'UNAUTHORIZED' || err.message === 'UNKNOWN_MEMBERSHIP') {
+          return [];
+        }
+        throw err;
+      }
+    }
     case 'progress': return s.progress(session, q);
     case 'complete': return s.complete(session, q);
     case 'cancel': return s.requestCancel(session, q);

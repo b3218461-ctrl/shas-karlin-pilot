@@ -134,3 +134,53 @@ test('Audit 1498: preview.html client JavaScript has 0 syntax errors and parses 
     new vm.Script(js, { filename: 'preview.js' });
   }, 'Client script in preview.html must not contain any syntax errors');
 });
+
+test('Audit 1503: HEAD_ADMIN community switch demo -> other -> demo does not throw UNKNOWN_SCOPE on list', async () => {
+  const serverObj = await createServerWithSync({
+    openAccess: true,
+    enableTestRoutes: true
+  });
+  const server = serverObj.server;
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  const baseUrl = 'http://127.0.0.1:' + port;
+
+  let cookie = '';
+  async function api(action, input = {}) {
+    const res = await fetch(baseUrl + '/api', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(cookie ? { 'Cookie': cookie } : {})
+      },
+      body: JSON.stringify({ action, input })
+    });
+    const setCookie = res.headers.get('set-cookie');
+    if (setCookie) cookie = setCookie.split(';')[0];
+    const data = await res.json();
+    return { status: res.status, data };
+  }
+
+  try {
+    // 1. Login as demo-super-admin
+    const r1 = await api('requestLogin', { phone: '0503333333', last4: '3333', strictSecurity: true });
+    assert.strictEqual(r1.data.ok, true);
+
+    const token = preview.getTestMailbox('shas.karlin@gmail.com').token;
+    const loginRes = await api('login', { token });
+    assert.strictEqual(loginRes.data.ok, true);
+
+    // 2. Switch to 'other' and call list
+    const r2 = await api('list', { communityId: 'other', periodId: 'other' });
+    assert.strictEqual(r2.data.ok, true, 'list in other must succeed without UNKNOWN_SCOPE');
+    assert.ok(Array.isArray(r2.data.data), 'list in other must return array');
+    assert.strictEqual(r2.data.data.length, 0, 'super-admin has no personal obligations in other');
+
+    // 3. Switch back to 'demo' and call list
+    const r3 = await api('list', { communityId: 'demo', periodId: 'demo' });
+    assert.strictEqual(r3.data.ok, true, 'list in demo must succeed without UNKNOWN_SCOPE');
+    assert.ok(Array.isArray(r3.data.data), 'list in demo must return array');
+  } finally {
+    await new Promise(r => server.close(r));
+  }
+});
