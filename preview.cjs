@@ -28,7 +28,7 @@ if (!checkpointPath || !fsLocal.existsSync(checkpointPath)) {
   e.createPeriod(communityId, periodId);
   for (const [i, n] of Object.entries(items)) e.registerItem(communityId, periodId, i, n);
 
-  e.createGlobalAccount('demo-member', { name: 'חבר קהילה לדוגמה', phone: '0501111111', last4: '1111', email: 'member@example.invalid' });
+  e.createGlobalAccount('demo-member', { name: 'חבר קהילה לדוגמה', phone: '0501111111', last4: '1111', email: 'shas.karlin@gmail.com' });
   e.addCommunityMembership(communityId, 'demo-member');
   a.provision('demo-member', communityId, 'MEMBER');
 
@@ -105,7 +105,7 @@ function resetStateToEmpty() {
   e.createPeriod(communityId, periodId);
   for (const [i, n] of Object.entries(items)) e.registerItem(communityId, periodId, i, n);
 
-  e.createGlobalAccount('demo-member', { name: 'חבר קהילה לדוגמה', phone: '0501111111', last4: '1111', email: 'member@example.invalid' });
+  e.createGlobalAccount('demo-member', { name: 'חבר קהילה לדוגמה', phone: '0501111111', last4: '1111', email: 'shas.karlin@gmail.com' });
   e.addCommunityMembership(communityId, 'demo-member');
   a.provision('demo-member', communityId, 'MEMBER');
 
@@ -117,7 +117,7 @@ function resetStateToEmpty() {
   e.addCommunityMembership(communityId, 'demo-super-admin');
   a.provision('demo-super-admin', communityId, 'HEAD_ADMIN', true, { adminPassword: 'super-secret-pass' });
 }
-const { message } = require('./mail.cjs');
+const { message, brevo, APPROVED_PILOT_RECIPIENTS } = require('./mail.cjs');
 
 function maskEmail(email) {
   if (!email || typeof email !== 'string') return '';
@@ -233,21 +233,40 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       }
 
       const token = a.issueLink(foundId, targetCommunity);
+      const hostUrl = process.env.SHAS_APP_URL || 'https://shas-karlin-pilot-rev2.onrender.com';
       const mail = message({
-        email: userEmail || 'demo@example.invalid',
+        email: userEmail || 'shas.karlin@gmail.com',
         token,
-        baseUrl: 'https://example.invalid',
-        sender: { email: 'sender@example.invalid' }
+        baseUrl: hostUrl,
+        sender: { name: 'חלוקת הש״ס', email: 'shas.karlin@12878948.brevosend.com' }
       });
 
       if (userEmail) {
-        testMailbox.set(userEmail.toLowerCase(), {
+        const mailEntry = {
           to: userEmail,
           token,
           subject: mail.subject,
           htmlContent: mail.htmlContent,
           sentAt: Date.now()
-        });
+        };
+        testMailbox.set(userEmail.toLowerCase(), mailEntry);
+        if (foundId === 'demo-member') {
+          testMailbox.set('member@example.invalid', mailEntry);
+        }
+      }
+
+      if (process.env.BREVO_API_KEY && userEmail && APPROVED_PILOT_RECIPIENTS.has(userEmail.toLowerCase().trim())) {
+        try {
+          const sendMail = brevo({
+            apiKey: process.env.BREVO_API_KEY,
+            transport: globalThis.fetch,
+            enforceWhitelist: true
+          });
+          sendMail(mail).catch(e => console.error('[Mail] Send failed:', e.message));
+          console.log('[Mail] Sent login link via Brevo to ' + userEmail);
+        } catch (mailErr) {
+          console.error('[Mail] Brevo send error: ' + mailErr.message);
+        }
       }
 
       if (input.isHttp || strictSecurity) {
@@ -344,11 +363,12 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       a.provision(id, targetCommunity, 'MEMBER');
 
       const token = a.issueLink(id, targetCommunity);
+      const hostUrl = process.env.SHAS_APP_URL || 'https://shas-karlin-pilot-rev2.onrender.com';
       const mail = message({
         email,
         token,
-        baseUrl: 'https://example.invalid',
-        sender: { email: 'sender@example.invalid' }
+        baseUrl: hostUrl,
+        sender: { name: 'חלוקת הש״ס', email: 'shas.karlin@12878948.brevosend.com' }
       });
 
       testMailbox.set(email.toLowerCase(), {
@@ -358,6 +378,20 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         htmlContent: mail.htmlContent,
         sentAt: Date.now()
       });
+
+      if (process.env.BREVO_API_KEY && email && APPROVED_PILOT_RECIPIENTS.has(email.toLowerCase().trim())) {
+        try {
+          const sendMail = brevo({
+            apiKey: process.env.BREVO_API_KEY,
+            transport: globalThis.fetch,
+            enforceWhitelist: true
+          });
+          sendMail(mail).catch(e => console.error('[Mail] Send failed:', e.message));
+          console.log('[Mail] Sent selfRegister link via Brevo to ' + email);
+        } catch (mailErr) {
+          console.error('[Mail] Brevo send error: ' + mailErr.message);
+        }
+      }
 
       if (input.isHttp || input.strictSecurity) {
         return {
