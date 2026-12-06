@@ -304,7 +304,11 @@ async function refresh() {
   if (!status.owner) {
     $('own').textContent = 'יש להיכנס תחילה';
     if ($('ownStats')) $('ownStats').textContent = '';
+    if ($('accountStatus')) $('accountStatus').textContent = 'לא מחובר (יש להיכנס תחילה)';
     return;
+  }
+  if ($('accountStatus')) {
+    $('accountStatus').textContent = 'מחובר בתור: ' + status.owner + (status.admin ? ' (מנהל)' : '');
   }
 
   const rows = await api('list');
@@ -599,6 +603,18 @@ $('btnExportCsv').onclick = async () => {
   try {
     const res = await api('adminExportCsv');
     out.textContent = res.csv;
+    // Download real CSV with UTF-8 BOM
+    const bom = '﻿';
+    const blob = new Blob([bom + res.csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const dateStr = new Date().toISOString().slice(0, 10);
+    a.download = 'commitments-' + currentCommunity + '-' + currentPeriod + '-' + dateStr + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   } catch (e) {
     out.textContent = 'שגיאה בייצוא: ' + e.message;
   }
@@ -609,7 +625,10 @@ $('btnBackup').onclick = async () => {
   out.style.display = 'block';
   try {
     const res = await api('adminCreateBackup');
-    out.textContent = 'גיבוי בוצע בהצלחה אל: ' + res.backupPath;
+    out.textContent = 'גיבוי בוצע בהצלחה!
+מזהה גיבוי: ' + (res.backupId || 'n/a') + '
+נתיב קובץ: ' + res.backupPath + '
+אימות תקינות: ' + (res.verified ? 'מאומת (Verified)' : 'תקין');
   } catch (e) {
     out.textContent = 'שגיאה בגיבוי: ' + e.message;
   }

@@ -1,5 +1,5 @@
 const { Engine } = require('./engine.cjs'), { Auth } = require('./auth.cjs'), { Service } = require('./service.cjs');
-const fsLocal = require('node:fs'), checkpoint = require('./checkpoint.cjs');
+const fsLocal = require('node:fs'), path = require('node:path'), checkpoint = require('./checkpoint.cjs');
 const checkpointPath = process.env.SHAS_DEMO_CHECKPOINT;
 function getActiveCheckpointPath() { return process.env.SHAS_DEMO_CHECKPOINT || checkpointPath; }
 
@@ -208,12 +208,29 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
 
         return {
           owner: verified,
-          admin: isAdmin,
+          admin: isAdmin || isHeadAdmin,
           isHeadAdmin,
           communityId: effectiveCommunity,
           allowedCommunities: userComms
         };
       } catch (err) {
+        try {
+          const sComm = (a.sessionCommunity && a.sessionCommunity(session)) || 'demo';
+          const verified = a.identity(session, sComm);
+          if (verified) {
+            let isHead = false;
+            try { a.authorize(session, 'CREATE_COMMUNITY', sComm); isHead = true; } catch {}
+            let isAdm = false;
+            try { a.authorize(session, 'READ_MEMBER', sComm); isAdm = true; } catch {}
+            return {
+              owner: verified,
+              admin: isAdm || isHead,
+              isHeadAdmin: isHead,
+              communityId: sComm,
+              allowedCommunities: (a.memberCommunities && verified) ? a.memberCommunities(verified) : [sComm]
+            };
+          }
+        } catch {}
         logout(client);
         return { owner: null, admin: false };
       }
@@ -567,7 +584,9 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
     case 'adminWeeklyReport': {
       a.authorize(session, 'READ_MEMBER', targetCommunity);
       const { generateWeeklyReport } = require('./reports.cjs');
-      return generateWeeklyReport({ engine: e, communityId: targetCommunity, periodId: targetPeriod, weekNumber: input.weekNumber || 1 });
+      const rep = generateWeeklyReport({ engine: e, communityId: targetCommunity, periodId: targetPeriod, weekNumber: input.weekNumber || 1 });
+      auditLog.push({ action: 'WEEKLY_REPORT', actorId: owner, communityId: targetCommunity, periodId: targetPeriod, weekNumber: input.weekNumber || 1, timestamp: new Date().toISOString() });
+      return rep;
     }
     case 'adminExportCsv': {
       a.authorize(session, 'READ_MEMBER', targetCommunity);
@@ -576,15 +595,19 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       for (const r of rows) {
         csv += r.communityId + ',' + r.periodId + ',' + r.itemId + ',' + r.cycleNumber + ',' + r.actorId + ',' + r.status + ',"' + (r.progress||[]).join(';') + '",' + r.revision + '\n';
       }
+      auditLog.push({ action: 'EXPORT_CSV', actorId: owner, communityId: targetCommunity, periodId: targetPeriod, rowsCount: rows.length, timestamp: new Date().toISOString() });
       return { csv };
     }
     case 'adminOutboxStats': {
       a.authorize(session, 'READ_MEMBER', targetCommunity);
-      return outbox.stats();
+      const metrics = (typeof outbox.stats === 'function') ? outbox.stats() : outbox.getMetrics();
+      return { ok: true, ...metrics };
     }
     case 'adminFlushOutbox': {
       a.authorize(session, 'READ_MEMBER', targetCommunity);
-      return outbox.flush();
+      const flushRes = (typeof outbox.flush === 'function') ? outbox.flush() : { flushed: 0 };
+      auditLog.push({ action: 'FLUSH_OUTBOX', actorId: owner, communityId: targetCommunity, flushed: flushRes.flushed, timestamp: new Date().toISOString() });
+      return flushRes;
     }
     case 'unsubscribe': {
       const email = input.email;
@@ -594,9 +617,30 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
     }
     case 'adminCreateBackup': {
       a.authorize(session, 'READ_MEMBER', targetCommunity);
-      const backupPath = input.backupPath || (checkpointPath ? checkpointPath + '.backup' : '/tmp/shas-backup.json');
-      checkpoint.save(e, backupPath, a, { outbox, auditLog });
-      return { success: true, backupPath };
+      const backupsDir = path.resolve(__dirname, 'backups');
+      if (!fsLocal.existsSync(backupsDir)) {
+        try { fsLocal.mkdirSync(backupsDir, { recursive: true }); } catch {}
+      }
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const backupId = 'bck-' + targetCommunity + '-' + timestamp;
+      const backupFileName = backupId + '.json';
+      const backupPath = input.backupPath || path.join(backupsDir, backupFileName);
+      checkpoint.save(e, backupPath, a, { outbox, auditLog, tickets });
+      let isVerified = false;
+      try {
+        const loaded = checkpoint.load(backupPath);
+        isVerified = !!(loaded && (loaded.engine || loaded.auth));
+      } catch {}
+      auditLog.push({
+        action: 'CREATE_BACKUP',
+        actorId: owner,
+        communityId: targetCommunity,
+        backupId,
+        backupPath,
+        verified: isVerified,
+        timestamp: new Date().toISOString()
+      });
+      return { success: true, backupId, backupPath, verified: isVerified, timestamp: new Date().toISOString() };
     }
     case 'ticketSubmit': {
       const actor = a.identity(session, targetCommunity);

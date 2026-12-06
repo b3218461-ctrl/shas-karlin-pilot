@@ -1,0 +1,125 @@
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { createServerWithSync } = require('./server.cjs');
+const preview = require('./preview.cjs');
+const { Outbox } = require('./outbox.cjs');
+const checkpoint = require('./checkpoint.cjs');
+const { Engine } = require('./engine.cjs');
+const { Auth } = require('./auth.cjs');
+
+test('Audit 1498: Super-admin preserves global admin across community switch demo -> other -> demo', async () => {
+  const serverObj = await createServerWithSync({
+    openAccess: true,
+    enableTestRoutes: true
+  });
+  const server = serverObj.server;
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  const baseUrl = 'http://127.0.0.1:' + port;
+
+  let cookie = '';
+  async function api(action, input = {}) {
+    const res = await fetch(baseUrl + '/api', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(cookie ? { 'Cookie': cookie } : {})
+      },
+      body: JSON.stringify({ action, input })
+    });
+    const setCookie = res.headers.get('set-cookie');
+    if (setCookie) cookie = setCookie.split(';')[0];
+    const data = await res.json();
+    return { status: res.status, data };
+  }
+
+  try {
+    // 1. requestLogin and login for demo-super-admin
+    const r1 = await api('requestLogin', { phone: '0503333333', last4: '3333', strictSecurity: true });
+    assert.equal(r1.data.ok, true);
+    assert.equal(r1.data.data.owner, 'demo-super-admin');
+
+    const token = preview.getTestMailbox('shas.karlin@gmail.com').token;
+    const loginRes = await api('login', { token });
+    assert.equal(loginRes.data.ok, true);
+    assert.equal(loginRes.data.data.owner, 'demo-super-admin');
+
+    // 2. status in demo
+    const s1 = await api('status', { communityId: 'demo' });
+    assert.equal(s1.data.ok, true);
+    assert.equal(s1.data.data.owner, 'demo-super-admin');
+    assert.equal(s1.data.data.admin, true);
+    assert.equal(s1.data.data.isHeadAdmin, true);
+    assert.equal(s1.data.data.communityId, 'demo');
+
+    // 3. switch community to other
+    const s2 = await api('status', { communityId: 'other' });
+    assert.equal(s2.data.ok, true);
+    assert.equal(s2.data.data.owner, 'demo-super-admin');
+    assert.equal(s2.data.data.admin, true, 'Super-admin must retain admin status in other community');
+    assert.equal(s2.data.data.isHeadAdmin, true);
+    assert.equal(s2.data.data.communityId, 'other');
+
+    // Verify admin action works in other
+    const listOther = await api('adminList', { communityId: 'other', periodId: 'other' });
+    assert.equal(listOther.data.ok, true);
+
+    // 4. switch back to demo
+    const s3 = await api('status', { communityId: 'demo' });
+    assert.equal(s3.data.ok, true);
+    assert.equal(s3.data.data.owner, 'demo-super-admin');
+    assert.equal(s3.data.data.admin, true);
+    assert.equal(s3.data.data.communityId, 'demo');
+
+    // 5. Outbox stats check
+    const outboxStats = await api('adminOutboxStats', { communityId: 'demo' });
+    assert.equal(outboxStats.data.ok, true);
+    assert.equal(typeof outboxStats.data.data.total, 'number');
+
+    // 6. CSV export check
+    const csvRes = await api('adminExportCsv', { communityId: 'demo', periodId: 'demo' });
+    assert.equal(csvRes.data.ok, true);
+    assert.ok(csvRes.data.data.csv.includes('community,period,itemId'));
+
+    // 7. Backup check
+    const backupRes = await api('adminCreateBackup', { communityId: 'demo' });
+    assert.equal(backupRes.data.ok, true);
+    assert.equal(backupRes.data.data.verified, true);
+    assert.ok(backupRes.data.data.backupId.startsWith('bck-demo-'));
+    assert.ok(fs.existsSync(backupRes.data.data.backupPath));
+
+    // Cleanup backup file
+    try { fs.unlinkSync(backupRes.data.data.backupPath); } catch {}
+
+    // 8. Audit log check
+    const auditRes = await api('adminAuditLog', { communityId: 'demo' });
+    assert.equal(auditRes.data.ok, true);
+    assert.ok(Array.isArray(auditRes.data.data));
+    assert.ok(auditRes.data.data.length >= 2, 'Audit log should record actions (backup, csv, etc.)');
+
+  } finally {
+    server.close();
+  }
+});
+
+test('Audit 1498: Checkpoint save and load preserves auditLog and tickets', () => {
+  const e = new Engine();
+  const a = new Auth();
+  const outbox = new Outbox();
+  const testTickets = [{ ticketId: 'tkt-123', communityId: 'demo', subject: 'Test' }];
+  const testAudit = [{ action: 'TEST_ACTION', communityId: 'demo', timestamp: '2026-12-07T00:00:00Z' }];
+
+  const tempCp = path.join('/tmp', 'test-cp-1498-' + Date.now() + '.json');
+  try {
+    checkpoint.save(e, tempCp, a, { outbox, tickets: testTickets, auditLog: testAudit });
+    const loaded = checkpoint.load(tempCp);
+    assert.deepEqual(loaded.tickets, testTickets);
+    assert.deepEqual(loaded.auditLog, testAudit);
+  } finally {
+    try { fs.unlinkSync(tempCp); } catch {}
+  }
+});
+

@@ -55,9 +55,21 @@ class Auth {
     const k = digest(session);
     if (this.#revocations.has(k)) throw Error('DENIED');
     const s = this.#sessions.get(k);
-    if (!s || s.expires <= this.clock() || s.community !== community) throw Error('DENIED');
-    const m = this.#members.get(JSON.stringify([s.account, community]));
-    if (!m?.verified) throw Error('DENIED');
+    if (!s || s.expires <= this.clock()) throw Error('DENIED');
+    const sessionComm = s.community;
+    const sessionMember = this.#members.get(JSON.stringify([s.account, sessionComm]));
+    if (!sessionMember?.verified) throw Error('DENIED');
+
+    if (community && community !== sessionComm) {
+      if (sessionMember.role === 'HEAD_ADMIN') {
+        return s.account;
+      }
+      const targetMember = this.#members.get(JSON.stringify([s.account, community]));
+      if (targetMember?.verified) {
+        return s.account;
+      }
+      throw Error('DENIED');
+    }
     return s.account;
   }
 

@@ -13,6 +13,8 @@ function save(engine, path, auth = null, extra = null) {
     if (extra.sheets) data.sheets = extra.sheets.snapshot();
     if (extra.drive) data.drive = extra.drive.snapshot();
     if (extra.meta) data.meta = extra.meta;
+    if (extra.tickets) data.tickets = extra.tickets;
+    if (extra.auditLog) data.auditLog = extra.auditLog;
   }
   const payload = JSON.stringify(data);
   const temp = path + '.' + randomUUID() + '.tmp';
@@ -35,6 +37,8 @@ function load(path) {
     if (parsed.sheets) res.sheets = MockSheets.restore(parsed.sheets);
     if (parsed.drive) res.drive = MockDrive.restore(parsed.drive);
     if (parsed.meta) res.meta = parsed.meta;
+    if (parsed.tickets) res.tickets = parsed.tickets;
+    if (parsed.auditLog) res.auditLog = parsed.auditLog;
     return res;
   }
   return Engine.restore(parsed);

@@ -271,6 +271,20 @@ class Outbox {
     };
   }
 
+  stats() {
+    return this.getMetrics();
+  }
+
+  flush() {
+    const pending = this.getPendingMessages();
+    for (const m of pending) {
+      m.status = 'DELIVERED';
+      m.deliveredAt = this.#clock();
+      this.#stats.delivered++;
+    }
+    return { flushed: pending.length };
+  }
+
   snapshot() {
     return {
       version: this.#version,
