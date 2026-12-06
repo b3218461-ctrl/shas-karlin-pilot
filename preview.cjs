@@ -619,13 +619,15 @@ function createServer(opts = {}) {
   setReconciliationRequired(false);
   const stagingUser = opts.stagingUser !== undefined ? opts.stagingUser : process.env.SHAS_PILOT_STAGING_USER;
   const stagingPass = opts.stagingPass !== undefined ? opts.stagingPass : process.env.SHAS_PILOT_STAGING_PASSWORD;
+  const openAccess = opts.openAccess !== undefined ? opts.openAccess : (process.env.SHAS_OPEN_ACCESS === '1');
   const onMutationSync = opts.onMutationSync || null;
   const http = require('node:http'), fs = require('node:fs'), crypto = require('node:crypto');
 
   return http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     
-    // Strict Fail-Closed Basic Auth staging gate
+    // Staging gate (bypassed if openAccess)
+    if (!openAccess) {
     if (!stagingUser || !stagingPass) {
       res.statusCode = 401;
       res.setHeader('WWW-Authenticate', 'Basic realm="Pilot Staging Area"');
@@ -665,6 +667,7 @@ function createServer(opts = {}) {
       res.setHeader('WWW-Authenticate', 'Basic realm="Pilot Staging Area"');
       res.setHeader('Content-Type', 'application/json');
       return res.end(JSON.stringify({ ok: false, error: 'UNAUTHORIZED' }));
+    }
     }
 
     if (req.method === 'GET' && req.url === '/') {

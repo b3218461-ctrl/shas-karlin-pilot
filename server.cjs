@@ -46,6 +46,7 @@ async function initFirebaseSync(customClient) {
 }
 
 async function createServerWithSync(options = {}) {
+  const openAccess = options.openAccess !== undefined ? options.openAccess : (process.env.SHAS_OPEN_ACCESS === '1');
   const isDeploy = process.env.NODE_ENV === 'production' || 
                    process.env.SHAS_DEPLOY === '1' || 
                    process.env.SHAS_PILOT_MODE === 'production' ||
@@ -59,7 +60,7 @@ async function createServerWithSync(options = {}) {
     if (!options.fbClient && (process.env.SHAS_FIREBASE_SYNC !== '1' || !process.env.SHAS_PILOT_FIREBASE_KEY)) {
       throw new Error('DEPLOYMENT_SYNC_REQUIRED: In deployment mode, SHAS_FIREBASE_SYNC=1 and SHAS_PILOT_FIREBASE_KEY are strictly required at server startup.');
     }
-    if (!stagingUser || !stagingPass) {
+    if (!openAccess && (!stagingUser || !stagingPass)) {
       throw new Error('DEPLOYMENT_STAGING_AUTH_REQUIRED: In deployment mode, staging credentials (SHAS_PILOT_STAGING_USER and SHAS_PILOT_STAGING_PASSWORD) are strictly required at server startup.');
     }
   }
@@ -180,6 +181,7 @@ async function createServerWithSync(options = {}) {
   const baseServer = preview.createServer({
     stagingUser,
     stagingPass,
+    openAccess,
     onMutationSync: fbClient ? onMutationSync : null,
     reconcile: fbClient ? reconcile : null
   });
@@ -188,6 +190,7 @@ async function createServerWithSync(options = {}) {
   // Strict Basic Auth validator helper
   function verifyAuth(req, res) {
     res.setHeader('Cache-Control', 'no-store');
+    if (openAccess) return true;
     if (!stagingUser || !stagingPass) {
       res.statusCode = 401;
       res.setHeader('WWW-Authenticate', 'Basic realm="Pilot Staging Area"');

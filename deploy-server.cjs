@@ -6,6 +6,7 @@
 const { createServerWithSync } = require('./server.cjs');
 
 async function launchDeployServer(options = {}) {
+  const openAccess = options.openAccess !== undefined ? options.openAccess : (process.env.SHAS_OPEN_ACCESS === '1');
   const sync = process.env.SHAS_FIREBASE_SYNC;
   const key = process.env.SHAS_PILOT_FIREBASE_KEY;
   const stagingUser = options.stagingUser !== undefined ? options.stagingUser : process.env.SHAS_PILOT_STAGING_USER;
@@ -15,7 +16,7 @@ async function launchDeployServer(options = {}) {
   if (!options.fbClient && (sync !== '1' || !key)) {
     throw new Error('DEPLOY_FATAL: Mandatory deployment requires SHAS_FIREBASE_SYNC=1 and SHAS_PILOT_FIREBASE_KEY');
   }
-  if (!stagingUser || !stagingPass) {
+  if (!openAccess && (!stagingUser || !stagingPass)) {
     throw new Error('DEPLOY_FATAL: Mandatory deployment requires staging credentials (SHAS_PILOT_STAGING_USER and SHAS_PILOT_STAGING_PASSWORD)');
   }
 
@@ -25,7 +26,8 @@ async function launchDeployServer(options = {}) {
     isDeploy: true,
     enableTestRoutes: false,
     stagingUser,
-    stagingPass
+    stagingPass,
+    openAccess
   });
 
   return serverObj;
