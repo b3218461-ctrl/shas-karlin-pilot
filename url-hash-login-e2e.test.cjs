@@ -40,7 +40,7 @@ test('URL Hash Login: E2E login token consumption, cookie session and single-use
 
     // Get the issued token directly from internal preview module for test
     const preview = require('./preview.cjs');
-    const mail = preview.getTestMailbox('shas.karlin@gmail.com');
+    const mail = preview.getTestMailbox('demo@example.invalid');
     assert.ok(mail && mail.token, 'login link must be generated');
     const token = mail.token;
 
@@ -127,7 +127,7 @@ test('URL Hash Login: Token persistence across process restart / checkpoint reco
     const reqData = await reqRes.json();
     assert.equal(reqData.ok, true);
     const preview = require('./preview.cjs');
-    const mail = preview.getTestMailbox('shas.karlin@gmail.com');
+    const mail = preview.getTestMailbox('demo@example.invalid');
     assert.ok(mail && mail.token);
     token = mail.token;
   } finally {

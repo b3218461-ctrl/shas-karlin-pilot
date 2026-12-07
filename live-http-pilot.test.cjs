@@ -415,8 +415,8 @@ test('9. HTTP Load Simulation: 50 concurrent requests over network loopback', as
 test('10. Brevo Routing Policy: Strict test recipient allowlist enforced in pilot mode', async () => {
   // Test both approved recipients
   const approvedList = Array.from(APPROVED_PILOT_RECIPIENTS);
-  assert.ok(approvedList.includes('shas.karlin@gmail.com'));
-  assert.ok(approvedList.includes('b3218461@gmail.com'));
+  assert.ok(approvedList.includes('demo@example.invalid'));
+  assert.ok(approvedList.includes('pilot2@example.invalid'));
 
   // Test custom Brevo instance with enforceWhitelist = true
   const mockTransport = async (url, opts) => ({ ok: true });
@@ -428,7 +428,7 @@ test('10. Brevo Routing Policy: Strict test recipient allowlist enforced in pilo
 
   // Approved 1
   const r1 = await pilotBrevo({
-    to: [{ email: 'shas.karlin@gmail.com' }],
+    to: [{ email: 'demo@example.invalid' }],
     subject: 'בדיקת פיילוט 1',
     htmlContent: '<p>בדיקה</p>'
   });
@@ -436,7 +436,7 @@ test('10. Brevo Routing Policy: Strict test recipient allowlist enforced in pilo
 
   // Approved 2
   const r2 = await pilotBrevo({
-    to: [{ email: 'b3218461@gmail.com' }],
+    to: [{ email: 'pilot2@example.invalid' }],
     subject: 'בדיקת פיילוט 2',
     htmlContent: '<p>בדיקה</p>'
   });

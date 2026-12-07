@@ -5,7 +5,7 @@ const http = require('node:http');
 const preview = require('./preview.cjs');
 const { createServerWithSync } = require('./server.cjs');
 
-test('Audit Infrastructure 1: demo-member-2 exists, logs in via magic link to shas.karlin@gmail.com and commits', async () => {
+test('Audit Infrastructure 1: demo-member-2 exists, logs in via magic link to demo@example.invalid and commits', async () => {
   const client2 = preview.newClient();
   const req = preview.dispatch('requestLogin', {
     phone: '0501111112',
@@ -18,8 +18,8 @@ test('Audit Infrastructure 1: demo-member-2 exists, logs in via magic link to sh
   assert.equal(req.communityId, 'demo');
   assert.equal(req.token, undefined, 'Strict security must not return token in body');
 
-  const mailbox = preview.getTestMailbox('shas.karlin@gmail.com');
-  assert.ok(mailbox, 'Token must be delivered to shas.karlin@gmail.com');
+  const mailbox = preview.getTestMailbox('demo@example.invalid');
+  assert.ok(mailbox, 'Token must be delivered to demo@example.invalid');
   const token = mailbox.token;
 
   const loginRes = preview.dispatch('login', { token }, client2);
@@ -43,12 +43,12 @@ test('Audit Infrastructure 2: Concurrency & collision between demo-member and de
 
   // Login member 1
   preview.dispatch('requestLogin', { phone: '0501111111', last4: '1111' }, c1);
-  const token1 = preview.getTestMailbox('shas.karlin@gmail.com').token;
+  const token1 = preview.getTestMailbox('demo@example.invalid').token;
   preview.dispatch('login', { token: token1 }, c1);
 
   // Login member 2
   preview.dispatch('requestLogin', { phone: '0501111112', last4: '1112' }, c2);
-  const token2 = preview.getTestMailbox('shas.karlin@gmail.com').token;
+  const token2 = preview.getTestMailbox('demo@example.invalid').token;
   preview.dispatch('login', { token: token2 }, c2);
 
   // Member 1 commits on shabbat
@@ -69,7 +69,7 @@ test('Audit Infrastructure 3 & 4: Community "other" isolation and permissions', 
 
   // Login demo-member-other
   preview.dispatch('requestLogin', { phone: '0504111111', last4: '4111' }, cOther);
-  const tokenOther = preview.getTestMailbox('shas.karlin@gmail.com').token;
+  const tokenOther = preview.getTestMailbox('demo@example.invalid').token;
   const loginOther = preview.dispatch('login', { token: tokenOther }, cOther);
   assert.equal(loginOther.owner, 'demo-member-other');
   assert.equal(loginOther.communityId, 'other');
@@ -85,7 +85,7 @@ test('Audit Infrastructure 3 & 4: Community "other" isolation and permissions', 
 
   // Login demo-member in "demo"
   preview.dispatch('requestLogin', { phone: '0501111111', last4: '1111' }, cDemo);
-  const tokenDemo = preview.getTestMailbox('shas.karlin@gmail.com').token;
+  const tokenDemo = preview.getTestMailbox('demo@example.invalid').token;
   preview.dispatch('login', { token: tokenDemo }, cDemo);
 
   // demo-member cannot commit in "other"
@@ -95,7 +95,7 @@ test('Audit Infrastructure 3 & 4: Community "other" isolation and permissions', 
 
   // Login demo-admin (LOCAL_ADMIN of demo)
   preview.dispatch('requestLogin', { phone: '0502222222', last4: '2222' }, cAdmin);
-  const tokenAdmin = preview.getTestMailbox('shas.karlin@gmail.com').token;
+  const tokenAdmin = preview.getTestMailbox('demo@example.invalid').token;
   preview.dispatch('login', { token: tokenAdmin }, cAdmin);
 
   // demo-admin has admin in demo
@@ -109,7 +109,7 @@ test('Audit Infrastructure 3 & 4: Community "other" isolation and permissions', 
 
   // Login demo-super-admin (HEAD_ADMIN)
   preview.dispatch('requestLogin', { phone: '0503333333', last4: '3333' }, cSuper);
-  const tokenSuper = preview.getTestMailbox('shas.karlin@gmail.com').token;
+  const tokenSuper = preview.getTestMailbox('demo@example.invalid').token;
   preview.dispatch('login', { token: tokenSuper }, cSuper);
 
   // demo-super-admin CAN read admin list in "other"
@@ -120,7 +120,7 @@ test('Audit Infrastructure 3 & 4: Community "other" isolation and permissions', 
 test('Audit Infrastructure 5 & 6: Password-free secure admin login via magic link', async () => {
   const cAdmin = preview.newClient();
   preview.dispatch('requestLogin', { phone: '0502222222', last4: '2222', strictSecurity: true }, cAdmin);
-  const tokenAdmin = preview.getTestMailbox('shas.karlin@gmail.com').token;
+  const tokenAdmin = preview.getTestMailbox('demo@example.invalid').token;
 
   // Login WITHOUT adminPassword passed
   const res = preview.dispatch('login', { token: tokenAdmin }, cAdmin);
@@ -138,7 +138,7 @@ test('Audit Infrastructure 5 & 6: Password-free secure admin login via magic lin
   // Super admin login without password
   const cSuper = preview.newClient();
   preview.dispatch('requestLogin', { phone: '0503333333', last4: '3333', strictSecurity: true }, cSuper);
-  const tokenSuper = preview.getTestMailbox('shas.karlin@gmail.com').token;
+  const tokenSuper = preview.getTestMailbox('demo@example.invalid').token;
 
   const resSuper = preview.dispatch('login', { token: tokenSuper }, cSuper);
   assert.equal(resSuper.owner, 'demo-super-admin');
@@ -151,7 +151,7 @@ test('Audit Infrastructure 5 & 6: Password-free secure admin login via magic lin
 test('Audit Infrastructure 7: adminSafeCleanup requires confirmation and head admin', async () => {
   const cSuper = preview.newClient();
   preview.dispatch('requestLogin', { phone: '0503333333', last4: '3333' }, cSuper);
-  const tokenSuper = preview.getTestMailbox('shas.karlin@gmail.com').token;
+  const tokenSuper = preview.getTestMailbox('demo@example.invalid').token;
   preview.dispatch('login', { token: tokenSuper }, cSuper);
 
   // Without confirmation

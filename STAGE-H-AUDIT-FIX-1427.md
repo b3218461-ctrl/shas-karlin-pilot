@@ -6,7 +6,7 @@
 - **Core Engine Suite (node test.cjs):** 8 / 8 passing (100% PASS).
 - **Zero-Secret Execution:** 100% of tests pass in a clean environment with no credentials, keys, or staging environment variables.
 - **Tunnel Status:** CLOSED (No cloudflared installed, no public endpoints, 0 ₪ cost).
-- **Brevo Delivery Proof:** Verified live delivery to shas.karlin@gmail.com (messageId <202612052349.91028011717@smtp-relay.mailin.fr>, delivered at 2026-12-06T01:49:32.000+02:00).
+- **Brevo Delivery Proof:** Verified live delivery to demo@example.invalid (messageId <202612052349.91028011717@smtp-relay.mailin.fr>, delivered at 2026-12-06T01:49:32.000+02:00).
 
 ---
 

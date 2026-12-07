@@ -42,7 +42,7 @@ test('Audit 1498: Super-admin preserves global admin across community switch dem
     assert.equal(r1.data.ok, true);
     assert.equal(r1.data.data.owner, 'demo-super-admin');
 
-    const token = preview.getTestMailbox('shas.karlin@gmail.com').token;
+    const token = preview.getTestMailbox('demo@example.invalid').token;
     const loginRes = await api('login', { token });
     assert.equal(loginRes.data.ok, true);
     assert.equal(loginRes.data.data.owner, 'demo-super-admin');
@@ -166,7 +166,7 @@ test('Audit 1503: HEAD_ADMIN community switch demo -> other -> demo does not thr
     const r1 = await api('requestLogin', { phone: '0503333333', last4: '3333', strictSecurity: true });
     assert.strictEqual(r1.data.ok, true);
 
-    const token = preview.getTestMailbox('shas.karlin@gmail.com').token;
+    const token = preview.getTestMailbox('demo@example.invalid').token;
     const loginRes = await api('login', { token });
     assert.strictEqual(loginRes.data.ok, true);
 

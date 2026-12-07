@@ -223,7 +223,7 @@
 7. **Concurrency & Collisions:** רישום במקביל של שני משתמשים על אותה יחידת לימוד; זיהוי התנגשות אוטומטי והצעת CYCLE_CONFLICT ומחזור 2 (15.9 ms).
 8. **Cancellations Flow:** בקשת ביטול מסכת על ידי לומד דרך פעולת cancel; מעבר מדויק ל-PENDING_CANCEL ושמירת COMMITTED כמצב קודם (13.0 ms).
 9. **Load Simulation:** עומס רשת של 50 פניות מקביליות לשרת הושלם תוך 107.6 ms (יעד: מתחת ל-2000 ms).
-10. **Brevo Pilot Routing:** אכיפת רשימה לבנה קשיחה של כתובות מורשות (shas.karlin@gmail.com, b3218461@gmail.com); חסימה ודאית של כל נמען זר (1.0 ms).
+10. **Brevo Pilot Routing:** אכיפת רשימה לבנה קשיחה של כתובות מורשות (demo@example.invalid, pilot2@example.invalid); חסימה ודאית של כל נמען זר (1.0 ms).
 
 ### סטטוס סוויטת הבדיקות המלאה:
 - **סך כל הבדיקות:** 213
@@ -233,7 +233,7 @@
 - **זמן ריצה כולל:** 2.62 שניות.
 
 ### תשתית דוחות וגיבוי ב-Google Drive:
-- **תיקיית גיבוי ודוחות ייעודית:** `1dF6qT0161O3iFuqUwLDOhL-7JulSJf4P` (סביבת פיילוט מבודדת v16 - דוחות וגיבויים). מאומתת כפרטית לחלוטין (`shared: false`, בעלים: `shas.karlin@gmail.com`).
+- **תיקיית גיבוי ודוחות ייעודית:** `1dF6qT0161O3iFuqUwLDOhL-7JulSJf4P` (סביבת פיילוט מבודדת v16 - דוחות וגיבויים). מאומתת כפרטית לחלוטין (`shared: false`, בעלים: `demo@example.invalid`).
 - **גיליון דוח מבדקים ומטריצה:** `1L866HwvN2pa2zOs216pLyJ5hjxp-V6uHdKIvVYJX9a0`. מעודכן עם כל נתוני המבדקים בזמן אמת.
 
 ### הוראות שחזור לאחור (Rollback Instructions):

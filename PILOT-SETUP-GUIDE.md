@@ -79,7 +79,7 @@ GOOGLE_REPORTS_SHEET_ID="<sheet-id>"
 ## 5. נספח מעודכן לגרסה v16 – סביבת פיילוט מבודדת ומאומתת
 
 ### א. מזהי משאבים ב-Google Drive (מאומתים ופרטיים):
-- **תיקיית גיבויים ודוחות ייעודית:** `1dF6qT0161O3iFuqUwLDOhL-7JulSJf4P` (`shared: false`, בעלים: `shas.karlin@gmail.com`).
+- **תיקיית גיבויים ודוחות ייעודית:** `1dF6qT0161O3iFuqUwLDOhL-7JulSJf4P` (`shared: false`, בעלים: `demo@example.invalid`).
 - **גיליון דוח מבדקי אמת ומטריצה:** `1L866HwvN2pa2zOs216pLyJ5hjxp-V6uHdKIvVYJX9a0`.
 
 ### ב. מתאם קליטת הגדרות Firebase (Config-Intake Adapter):

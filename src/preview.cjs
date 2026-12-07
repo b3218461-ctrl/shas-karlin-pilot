@@ -304,7 +304,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         email: userEmail || 'demo@example.invalid',
         token,
         baseUrl: hostUrl,
-        sender: { name: 'חלוקת הש״ס', email: 'shas.karlin@12878948.brevosend.com' }
+        sender: { name: 'חלוקת הש״ס', email: process.env.SHAS_MAIL_SENDER || 'sender@example.invalid' }
       });
 
       if (userEmail) {
@@ -450,7 +450,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         email,
         token,
         baseUrl: hostUrl,
-        sender: { name: 'חלוקת הש״ס', email: 'shas.karlin@12878948.brevosend.com' }
+        sender: { name: 'חלוקת הש״ס', email: process.env.SHAS_MAIL_SENDER || 'sender@example.invalid' }
       });
 
       testMailbox.set(email.toLowerCase(), {
@@ -908,13 +908,24 @@ function createServer(opts = {}) {
 
         if (action === 'reconcile' || action === 'adminReconcile') {
           if (options.openAccess) {
+            const requestOrigin = req.headers.origin;
+            if (requestOrigin) {
+              let originHost = '';
+              try { originHost = new URL(requestOrigin).host; } catch {}
+              if (!originHost || originHost !== req.headers.host) {
+                res.statusCode = 403;
+                res.setHeader('Content-Type', 'application/json');
+                return res.end(JSON.stringify({ ok: false, error: 'ORIGIN_DENIED', message: 'Cross-origin reconciliation is forbidden' }));
+              }
+            }
             if (!client || !client.session) {
               res.statusCode = 401;
               res.setHeader('Content-Type', 'application/json');
               return res.end(JSON.stringify({ ok: false, error: 'UNAUTHORIZED', message: 'Authentication required for reconciliation in open access mode' }));
             }
             try {
-              a.authorize(client.session, 'adminReconcile', input.communityId || communityId, client.owner);
+              const actor = a.authorize(client.session, 'ADMIN_RECONCILE', input.communityId || communityId, client.owner);
+              auditLog.push({ at: new Date().toISOString(), actor, action: 'ADMIN_RECONCILE', communityId: input.communityId || communityId });
             } catch (authErr) {
               res.statusCode = 403;
               res.setHeader('Content-Type', 'application/json');
@@ -1018,7 +1029,7 @@ function createServer(opts = {}) {
 module.exports = {
   dispatch,
   newClient,
-  getTestMailbox: email => { const k = (email || '').toLowerCase().trim(); return testMailbox.get(k) || (k === 'shas.karlin@gmail.com' ? testMailbox.get('demo@example.invalid') : null); },
+  getTestMailbox: email => testMailbox.get((email || '').toLowerCase().trim()) || null,
   clearTestMailbox: () => testMailbox.clear(),
   isReconciliationRequired,
   setReconciliationRequired,

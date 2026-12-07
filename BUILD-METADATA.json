@@ -1,13 +1,16 @@
 {
   "project": "shas-karlin-v16",
-  "version": "16.0.0-pilot-audit-1551",
-  "timestamp": "2026-12-07T10:54:59.605Z",
+  "version": "16.0.0-pilot-c344da0-codex-fix-1",
+  "builtAt": "2026-12-07T12:00:00+02:00",
   "dateHebrew": "\u05db\u05f4\u05d6 \u05db\u05e1\u05dc\u05d5 \u05ea\u05e9\u05e4\u05f4\u05d6 (07/12/2026)",
-  "testsTotal": 217,
-  "testsPassed": 217,
+  "testsTotal": 218,
+  "testsPassed": 218,
   "testsFailed": 0,
   "testsSkipped": 0,
-  "manifest": "manifest-v16-pilot-audit-1551.sha256",
-  "auditResolution": "audit-1551",
-  "commitHash": "993ccc0"
+  "manifest": "manifest-c344da0-codex-fix-1.sha256",
+  "sourceCommitClaim": "c344da0",
+  "sourceCommitVerification": "Contreal message 1552 and source archive name; no .git object database supplied",
+  "fixSet": "codex-fix-1",
+  "deploymentApproved": false,
+  "expensesApproved": false
 }

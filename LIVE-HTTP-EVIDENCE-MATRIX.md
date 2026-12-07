@@ -31,7 +31,7 @@
 | 7 | HTTP Concurrency & Collisions | מניעת התנגשות ברישום מקבילי לאותה יחידה | ~15.7 ms | PASS | שני משתתפים שרושמים במקביל את אותה מסכת באותו מחזור: הראשון מתקבל, השני מקבל התרעת התנגשות (CYCLE_CONFLICT) עם הפניה מסודרת למחזור הפנוי הבא. |
 | 8 | HTTP Cancellations Flow | תהליך בקשת ביטול מסכת ומעקב | ~11.0 ms | PASS | בקשת ביטול מסכת ע״י לומד מעבירה את הסטטוס ל-PENDING_CANCEL ושומרת את ההתקדמות עד לאישור סופי של גבאי. |
 | 9 | HTTP Load Simulation | מבחן עומס: 50 פניות רשת מקביליות | ~97.8 ms | PASS | 50 קריאות מקביליות על גבי loopback HTTP הושלמו תוך פחות מ-100 מילי-שניות (יעד המבדק: מתחת ל-2,000 מילי-שניות). 100% הצלחה (קוד 200). |
-| 10 | Brevo Pilot Routing Policy | אכיפת רשימת נמענים מורשים בלבד בפיילוט | ~1.0 ms | PASS | מתאם הדיוור בפיילוט מאשר שליחה אך ורק לנמענים המאושרים מראש (shas.karlin@gmail.com ו-b3218461@gmail.com). כל ניסיון שליחה לנמען זר נדחה מיידית עם שגיאת MAIL_ROUTING_RESTRICTED. |
+| 10 | Brevo Pilot Routing Policy | אכיפת רשימת נמענים מורשים בלבד בפיילוט | ~1.0 ms | PASS | מתאם הדיוור בפיילוט מאשר שליחה אך ורק לנמענים המאושרים מראש (demo@example.invalid ו-pilot2@example.invalid). כל ניסיון שליחה לנמען זר נדחה מיידית עם שגיאת MAIL_ROUTING_RESTRICTED. |
 
 ---
 
@@ -68,19 +68,19 @@
 
 לצורך שקיפות מלאה ומניעת הנחות שגויות:
 
-1. **חיבור אמיתי ומאומת בחשבון ש״ס טבריה (shas.karlin@gmail.com):**
+1. **חיבור אמיתי ומאומת בחשבון ש״ס טבריה (demo@example.invalid):**
    - **Google Drive:** תיקיית גיבויים ודוחות ייעודית לפיילוט v16 הוקמה ומאומתת:
      - מזהה תיקייה: 1dF6qT0161O3iFuqUwLDOhL-7JulSJf4P
      - שם תיקייה: "סביבת פיילוט מבודדת v16 - דוחות וגיבויים"
-     - הרשאות: פרטית לחלוטין (shared: false), בעלים בלעדי: shas.karlin@gmail.com.
+     - הרשאות: פרטית לחלוטין (shared: false), בעלים בלעדי: demo@example.invalid.
    - **Google Sheets:** גיליון דוח מבדקים ומטריצה מעודכן הוקם ומאומת:
      - מזהה גיליון: 1L866HwvN2pa2zOs216pLyJ5hjxp-V6uHdKIvVYJX9a0
      - שם גיליון: "דוח מבדקי אמת ומטריצת אפיון - פיילוט v16"
-     - הרשאות: פרטי לחלוטין (shared: false), בעלים בלעדי: shas.karlin@gmail.com.
+     - הרשאות: פרטי לחלוטין (shared: false), בעלים בלעדי: demo@example.invalid.
 
 2. **מתאמי קליטה וסימולציה מבודדים (ללא חיבור ענן חיצוני חי כרגע):**
    - **Firebase Spark Intake Adapter:** ממומש בקובץ firebase-adapter-intake.cjs. זהו מתאם קליטה מבודד המוכן לקבל את פרטי פרויקט ה-Spark (ברגע שיוקם ע״י המשתמש) ומאמת תקינות שדות ללא פנייה חיצונית עיוורת.
-   - **Brevo Whitelist Routing Adapter:** ממומש בקובץ mail.cjs. מודול דיוור מוקשח המגביל את השליחה בפיילוט אך ורק לרשימה לבנה (shas.karlin@gmail.com ו-b3218461@gmail.com).
+   - **Brevo Whitelist Routing Adapter:** ממומש בקובץ mail.cjs. מודול דיוור מוקשח המגביל את השליחה בפיילוט אך ורק לרשימה לבנה (demo@example.invalid ו-pilot2@example.invalid).
 
 ---
 

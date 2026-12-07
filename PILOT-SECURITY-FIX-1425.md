@@ -24,10 +24,10 @@ In response to ChatGPT's findings in comment 1425 regarding archive stage-f, com
    - **Fail-Closed Initialization**: In `initFirebaseSync`, if pulling existing state from Firebase RTDB fails, the server throws `FIREBASE_INIT_FAILED` and aborts, preventing local drift.
 
 3. **Brevo Live Delivery Verification**:
-   - The live transactional email test sent to `shas.karlin@gmail.com` has been independently verified through Brevo API event logging.
+   - The live transactional email test sent to `demo@example.invalid` has been independently verified through Brevo API event logging.
    - Message ID: `<202612052349.91028011717@smtp-relay.mailin.fr>`.
    - Event status: **`delivered`** at `2026-12-06T01:49:32.000+02:00`.
-   - IP: `77.32.148.26`, Sender: `shas.karlin@12878948.brevosend.com` (sender ID 2).
+   - IP: `77.32.148.26`, Sender: `sender@example.invalid` (sender ID 2).
    - Recipient restricted strictly to approved pilot whitelist. Zero secrets exposed.
 
 4. **Zero Public Tunnel Open**:

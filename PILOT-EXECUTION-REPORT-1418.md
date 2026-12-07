@@ -5,8 +5,8 @@
 - **מסד נתונים חי:** Firebase Realtime Database (`https://shas-15ad1-default-rtdb.europe-west1.firebasedatabase.app`).
 - **אימות וסודיות:** מפתח חשבון שירות `SHAS_PILOT_FIREBASE_KEY` מכספת החברה (RS256 JWT קצר-חיים, צד-שרת בלבד).
 - **נעילת גישה ציבורית:** נבדקה ואומתה. כל פנייה ללא אימות נחסמת ב-**HTTP 401 Unauthorized**.
-- **מדיניות דיוור Brevo:** אומתה חסימה קשיחה (Whitelist). נמענים מורשים בלבד: `shas.karlin@gmail.com`, `b3218461@gmail.com`. כל ניסיון אחר נחסם מיידית.
-- **משאבי ענן Google (Drive & Sheets):** תיקייה פרטית `1dF6qT0161O3iFuqUwLDOhL-7JulSJf4P` וגיליון מבדקים `1L866HwvN2pa2zOs216pLyJ5hjxp-V6uHdKIvVYJX9a0` אומתו תחת החשבון `shas.karlin@gmail.com`.
+- **מדיניות דיוור Brevo:** אומתה חסימה קשיחה (Whitelist). נמענים מורשים בלבד: `demo@example.invalid`, `pilot2@example.invalid`. כל ניסיון אחר נחסם מיידית.
+- **משאבי ענן Google (Drive & Sheets):** תיקייה פרטית `1dF6qT0161O3iFuqUwLDOhL-7JulSJf4P` וגיליון מבדקים `1L866HwvN2pa2zOs216pLyJ5hjxp-V6uHdKIvVYJX9a0` אומתו תחת החשבון `demo@example.invalid`.
 - **תוצאות מבדקים:** **142 מתוך 142 מבדקים עברו בהצלחה מלאה (0 כשלים, 0 דילוגים)**. כולל 135 בדיקות קיימות + 7 בדיקות ייעודיות חיות.
 
 ---
@@ -34,7 +34,7 @@
 
 1. **חיבורים חיים בפועל (Live Production Infrastructure):**
    - **Firebase Realtime Database:** תקשורת חיה מול שרתי Google Cloud בבלגיה (`europe-west1`), אימות מול חשבון שירות אמיתי, חסימת גישה ציבורית חיה.
-   - **Google Drive:** תיקיית פיילוט חיה ופרטית `1dF6qT0161O3iFuqUwLDOhL-7JulSJf4P` בחשבון `shas.karlin@gmail.com`.
+   - **Google Drive:** תיקיית פיילוט חיה ופרטית `1dF6qT0161O3iFuqUwLDOhL-7JulSJf4P` בחשבון `demo@example.invalid`.
    - **Google Sheets:** קובץ גיליון חי ומאומת `1L866HwvN2pa2zOs216pLyJ5hjxp-V6uHdKIvVYJX9a0`.
 2. **מתאמים ומנגנוני בידוד (Sandboxed / Whitelisted Adapters):**
    - **Brevo:** מודול דיוור עם מתאם אימות Whitelist קשיח. שליחה אמיתית מוגבלת לנמעני בדיקה מאושרים בלבד; בפיילוט זה אומתה דחיית נמענים חיצוניים והגנה מפני זליגה.

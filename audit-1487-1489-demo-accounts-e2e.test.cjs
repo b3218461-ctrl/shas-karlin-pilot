@@ -53,7 +53,7 @@ test('Audit 1487 & 1489: All 5 demo accounts requestLogin, redeem, isolation and
         input: { phone: '0504111111', last4: '4111' }
       })
     });
-    const mailbox = preview.getTestMailbox('shas.karlin@gmail.com');
+    const mailbox = preview.getTestMailbox('demo@example.invalid');
     assert.ok(mailbox && mailbox.token, 'login link must be generated');
     const otherToken = mailbox.token;
 
@@ -113,7 +113,7 @@ test('Audit 1487 & 1489: All 5 demo accounts requestLogin, redeem, isolation and
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'requestLogin', input: { phone: '0502222222', last4: '2222' } })
     });
-    const adminToken = preview.getTestMailbox('shas.karlin@gmail.com').token;
+    const adminToken = preview.getTestMailbox('demo@example.invalid').token;
     const adminLogin = await fetch(baseUrl + '/api', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -135,7 +135,7 @@ test('Audit 1487 & 1489: All 5 demo accounts requestLogin, redeem, isolation and
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'requestLogin', input: { phone: '0503333333', last4: '3333' } })
     });
-    const superToken = preview.getTestMailbox('shas.karlin@gmail.com').token;
+    const superToken = preview.getTestMailbox('demo@example.invalid').token;
     const superLogin = await fetch(baseUrl + '/api', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

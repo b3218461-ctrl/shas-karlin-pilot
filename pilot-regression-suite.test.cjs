@@ -106,8 +106,8 @@ test('PILOT 4. Community Isolation & Multi-Tenant Authorization', async () => {
 
 test('PILOT 5. Brevo Whitelist Delivery Policy Protection', async () => {
   const approved = Array.from(APPROVED_PILOT_RECIPIENTS);
-  assert.ok(approved.includes('shas.karlin@gmail.com'));
-  assert.ok(approved.includes('b3218461@gmail.com'));
+  assert.ok(approved.includes('demo@example.invalid'));
+  assert.ok(approved.includes('pilot2@example.invalid'));
 
   const mockTransport = async (url, opts) => ({ ok: true, status: 200 });
   const pilotBrevo = brevo({

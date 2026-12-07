@@ -150,7 +150,7 @@ class Auth {
 
     const self = ['READ_OWN', 'UPDATE_OWN', 'CREATE_OBLIGATION', 'REQUEST_CANCEL'];
     const admin = ['READ_MEMBER', 'UPDATE_MEMBER', 'APPROVE_CANCEL', 'REGISTER_MEMBER', 'CREATE_PERIOD', 'SET_PERIOD_STATUS'];
-    const headAdmin = ['CREATE_COMMUNITY', 'MANAGE_GLOBAL_SETTINGS', 'VIEW_GLOBAL_AUDIT'];
+    const headAdmin = ['CREATE_COMMUNITY', 'MANAGE_GLOBAL_SETTINGS', 'VIEW_GLOBAL_AUDIT', 'ADMIN_RECONCILE'];
 
     if (headAdmin.includes(action)) {
       if (m.role === 'HEAD_ADMIN') {

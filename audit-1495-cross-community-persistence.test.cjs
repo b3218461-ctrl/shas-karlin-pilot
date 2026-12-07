@@ -48,7 +48,7 @@ test('Audit 1495: Cross-community commit persistence and sequential login withou
 
     // 2. Login as demo-member-other and commit Horayot in other
     await call('requestLogin', { phone: '0504111111', last4: '4111', strictSecurity: true });
-    const otherToken = preview.getTestMailbox('shas.karlin@gmail.com').token;
+    const otherToken = preview.getTestMailbox('demo@example.invalid').token;
     const loginRes = await call('login', { token: otherToken });
     assert.equal(loginRes.data.ok, true);
     assert.equal(loginRes.data.data.owner, 'demo-member-other');

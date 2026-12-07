@@ -9,7 +9,7 @@ const envRecipients = (process.env.SHAS_ALLOWED_RECIPIENTS || process.env.SHAS_P
 const APPROVED_PILOT_RECIPIENTS = new Set(
   envRecipients.length > 0
     ? envRecipients
-    : ['shas.karlin@gmail.com', 'b3218461@gmail.com']
+    : ['demo@example.invalid', 'pilot2@example.invalid']
 );
 
 function message({ email, token, baseUrl, sender }) {
