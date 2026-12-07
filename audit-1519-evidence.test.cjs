@@ -119,7 +119,7 @@ test('Audit 1521 Evidence 3: Desired Target State (LWW) and ABA scenario for boo
 test('Audit 1521 Evidence 4: DOM mutation points in preview.html have isStale guards before and inside retry', () => {
   const html = fs.readFileSync(path.join(__dirname, 'preview.html'), 'utf8');
   // Audit 1525: Updated isStale definition to safe check for generation 0 or missing parameter
-  assert.ok(html.includes("const isStale = (gen) => typeof gen === 'number' ? gen !== currentNavGeneration : false;"));
+  assert.ok(html.includes("const isStale = (gen) => typeof gen !== 'number' || gen !== currentNavGeneration;"));
   assert.ok(html.includes('mutationPayload = { ...q, communityId: actionComm'));
   assert.ok(html.includes('if (isStale(actionGen) || currentCommunity !== actionComm) return;'));
   // Verify retry block has guards

@@ -178,7 +178,10 @@ let catalog = [], filteredCatalog = [], selection = null, consent = null, busy =
 let currentCommunity = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_community')) || 'demo';
 let currentPeriod = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_period')) || 'demo';
 
-function setSaveStatus(st) {
+let currentOwner = null;
+
+function setSaveStatus(st, gen = currentNavGeneration) {
+  if (isStale(gen)) return;
   const badge = $('saveBadge');
   if (!badge) return;
   badge.className = 'save-badge ' + (st === 'SAVING' ? 'status-saving' : st === 'OFFLINE' ? 'status-offline' : 'status-saved');
@@ -186,7 +189,8 @@ function setSaveStatus(st) {
 }
 
 async function api(action, input = {}) {
-  setSaveStatus('SAVING');
+  const apiGen = currentNavGeneration;
+  setSaveStatus('SAVING', apiGen);
   try {
     const payload = (action === 'requestLogin') ? { ...input, communityId: input.communityId || currentCommunity } : { ...input, communityId: input.communityId !== undefined ? input.communityId : currentCommunity, periodId: input.periodId !== undefined ? input.periodId : currentPeriod };
     const r = await fetch('/api', {
@@ -196,10 +200,10 @@ async function api(action, input = {}) {
     });
     const j = await r.json();
     if (!j.ok) throw Error(j.error);
-    setSaveStatus('SAVED');
+    setSaveStatus('SAVED', apiGen);
     return j.data;
   } catch (err) {
-    setSaveStatus('OFFLINE');
+    setSaveStatus('OFFLINE', apiGen);
     throw err;
   }
 }
@@ -310,11 +314,24 @@ async function loadCommunities(expectedGen) {
       if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
     }
     $('periodSelect').replaceChildren(...periods.map(p => new Option(p.periodId + ' (' + p.status + ')', p.periodId, p.periodId === currentPeriod, p.periodId === currentPeriod)));
-  } catch {}
+  } catch (err) {
+    if (isStale(expectedGen)) return;
+    catalog = [];
+    filteredCatalog = [];
+    selection = null;
+    consent = null;
+    $('items').replaceChildren();
+    $('choice').textContent = '';
+    $('rows').replaceChildren();
+    $('own').replaceChildren();
+    if ($('commit')) $('commit').disabled = true;
+    if ($('msg')) $('msg').textContent = 'שגיאה: ' + err.message;
+    throw err;
+  }
 }
 
 let currentNavGeneration = 0;
-const isStale = (gen) => typeof gen === 'number' ? gen !== currentNavGeneration : false;
+const isStale = (gen) => typeof gen !== 'number' || gen !== currentNavGeneration;
 
 $('commSelect').onchange = async () => {
   const thisGen = ++currentNavGeneration;
@@ -333,21 +350,34 @@ $('commSelect').onchange = async () => {
   if ($('stats')) $('stats').textContent = '';
   if ($('ownStats')) $('ownStats').textContent = '';
   if ($('accountStatus')) $('accountStatus').textContent = '';
+  let loadSucceeded = false;
 
   try {
     await loadCommunities(thisGen);
-    if (thisGen !== currentNavGeneration) return;
+    if (isStale(thisGen)) return;
     currentPeriod = $('periodSelect').value || 'demo';
     if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
     await load(thisGen);
     if (isStale(thisGen)) return;
     await refresh(thisGen);
+    if (isStale(thisGen)) return;
+    loadSucceeded = true;
+  } catch (e) {
+    if (isStale(thisGen)) return;
+    catalog = [];
+    filteredCatalog = [];
+    selection = null;
+    consent = null;
+    $('items').replaceChildren();
+    $('choice').textContent = '';
+    if ($('commit')) $('commit').disabled = true;
+    if ($('msg')) $('msg').textContent = 'שגיאה: ' + e.message;
   } finally {
-    if (thisGen === currentNavGeneration) {
+    if (!isStale(thisGen)) {
       $('commSelect').disabled = false;
       $('periodSelect').disabled = false;
       if ($('admin')) $('admin').disabled = false;
-      if ($('commit')) $('commit').disabled = !selection;
+      if ($('commit')) $('commit').disabled = !loadSucceeded || !currentOwner || !selection;
     }
   }
 };
@@ -368,17 +398,30 @@ $('periodSelect').onchange = async () => {
   if ($('stats')) $('stats').textContent = '';
   if ($('ownStats')) $('ownStats').textContent = '';
   if ($('accountStatus')) $('accountStatus').textContent = '';
+  let loadSucceeded = false;
 
   try {
     await load(thisGen);
-    if (thisGen !== currentNavGeneration) return;
+    if (isStale(thisGen)) return;
     await refresh(thisGen);
+    if (isStale(thisGen)) return;
+    loadSucceeded = true;
+  } catch (e) {
+    if (isStale(thisGen)) return;
+    catalog = [];
+    filteredCatalog = [];
+    selection = null;
+    consent = null;
+    $('items').replaceChildren();
+    $('choice').textContent = '';
+    if ($('commit')) $('commit').disabled = true;
+    if ($('msg')) $('msg').textContent = 'שגיאה: ' + e.message;
   } finally {
-    if (thisGen === currentNavGeneration) {
+    if (!isStale(thisGen)) {
       $('commSelect').disabled = false;
       $('periodSelect').disabled = false;
       if ($('admin')) $('admin').disabled = false;
-      if ($('commit')) $('commit').disabled = !selection;
+      if ($('commit')) $('commit').disabled = !loadSucceeded || !currentOwner || !selection;
     }
   }
 };
@@ -390,6 +433,7 @@ async function refresh(expectedGen) {
   $('stats').textContent = st.participants + ' משתתפים | ' + st.commitments + ' התחייבויות | ' + st.completed + ' השלמות';
   const status = await api('status');
   if (isStale(expectedGen)) return;
+  currentOwner = status.owner || null;
   if (status.communityId && status.communityId !== currentCommunity) {
     currentCommunity = status.communityId;
     if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
@@ -398,12 +442,12 @@ async function refresh(expectedGen) {
   }
   if (isStale(expectedGen)) return;
   $('adminPanel').hidden = !status.admin;
-  $('commit').disabled = !status.owner;
+  $('commit').disabled = !status.owner || !selection;
   $('own').replaceChildren();
 
   // P1 requirement 1511: automatically load and render admin list for current community
   if (status.admin && $('admin')) {
-    await renderAdmin(expectedGen, currentCommunity);
+    await renderAdmin(expectedGen, currentCommunity, currentPeriod);
     if (isStale(expectedGen)) return;
   }
 
@@ -507,11 +551,12 @@ async function refresh(expectedGen) {
 $('items').onchange = select;
 
 $('commit').onclick = async () => {
-  if (busy || !selection) return;
+  if (busy || !selection || !currentOwner) return;
   busy = true;
   $('commit').disabled = true;
   const thisGen = currentNavGeneration;
   const thisComm = currentCommunity;
+  const thisPeriod = currentPeriod;
   $('msg').textContent = 'שומר התחייבות...';
   try {
     const r = await api('create', { ...selection, consentedCycle: consent, communityId: thisComm });
@@ -531,15 +576,28 @@ $('commit').onclick = async () => {
     $('msg').textContent = 'לא נשמר: ' + e.message;
   } finally {
     busy = false;
-    $('commit').disabled = !selection;
+    $('commit').disabled = !selection || !currentOwner;
   }
 };
 
 async function load(expectedGen) {
-  const cat = await api('catalog');
-  if (isStale(expectedGen)) return;
-  catalog = cat;
-  renderCatalogOptions();
+  try {
+    const cat = await api('catalog');
+    if (isStale(expectedGen)) return;
+    catalog = cat;
+    renderCatalogOptions();
+  } catch (err) {
+    if (isStale(expectedGen)) return;
+    catalog = [];
+    filteredCatalog = [];
+    selection = null;
+    consent = null;
+    $('items').replaceChildren();
+    $('choice').textContent = '';
+    if ($('commit')) $('commit').disabled = true;
+    if ($('msg')) $('msg').textContent = 'שגיאה: ' + err.message;
+    throw err;
+  }
 }
 
 $('selfRegister').onclick = async () => {
@@ -599,6 +657,14 @@ $('loginWithToken').onclick = async () => {
     return;
   }
   const thisGen = ++currentNavGeneration;
+  currentOwner = null;
+  selection = null;
+  consent = null;
+  catalog = [];
+  filteredCatalog = [];
+  $('items').replaceChildren();
+  $('choice').textContent = '';
+  if ($('commit')) $('commit').disabled = true;
   try {
     const res = await api('login', { token, adminPassword });
     if (isStale(thisGen)) return;
@@ -622,6 +688,14 @@ $('loginWithToken').onclick = async () => {
 
 $('logout').onclick = async () => {
   const thisGen = ++currentNavGeneration;
+  currentOwner = null;
+  selection = null;
+  consent = null;
+  catalog = [];
+  filteredCatalog = [];
+  $('items').replaceChildren();
+  $('choice').textContent = '';
+  if ($('commit')) $('commit').disabled = true;
   await api('logout');
   if (isStale(thisGen)) return;
   $('accountStatus').textContent = 'התנתקת מהמערכת';
@@ -679,17 +753,18 @@ $('managedCommit').onclick = async () => {
     if (isStale(thisGen) || currentCommunity !== thisComm) return;
     await refresh(thisGen);
     if (isStale(thisGen) || currentCommunity !== thisComm) return;
-    await renderAdmin(thisGen, thisComm);
+    await renderAdmin(thisGen, thisComm, thisPeriod);
   } catch (e) {
     if (isStale(thisGen) || currentCommunity !== thisComm) return;
     $('msg').textContent = e.message;
   }
 };
 
-async function renderAdmin(expectedGen, expectedComm) {
+async function renderAdmin(expectedGen, expectedComm, expectedPeriod) {
   const targetComm = expectedComm || currentCommunity;
-  const rows = await api('adminList', { communityId: targetComm });
-  if (isStale(expectedGen) || (expectedComm && currentCommunity !== expectedComm)) return;
+  const targetPeriod = expectedPeriod || currentPeriod;
+  const rows = await api('adminList', { communityId: targetComm, periodId: targetPeriod });
+  if (isStale(expectedGen) || (expectedComm && currentCommunity !== expectedComm) || (expectedPeriod && currentPeriod !== expectedPeriod)) return;
   $('rows').replaceChildren();
 
   const participants = new Set(rows.map(r => r.actorId).filter(Boolean));
@@ -713,10 +788,12 @@ async function renderAdmin(expectedGen, expectedComm) {
       button(el, 'אישור ביטול', async () => {
         const actionGen = currentNavGeneration;
         const actionComm = currentCommunity;
+        const actionPeriod = currentPeriod;
         await api('approve', { itemId: r.itemId, cycle: r.cycleNumber, owner: r.actorId, communityId: actionComm });
         if (isStale(actionGen) || currentCommunity !== actionComm) return;
+        if (actionPeriod && currentPeriod !== actionPeriod) return;
         el.remove();
-        await renderAdmin(actionGen, actionComm);
+        await renderAdmin(actionGen, actionComm, actionPeriod);
       });
     }
     const q = { itemId: r.itemId, cycle: r.cycleNumber, owner: r.actorId, revision: r.revision };
@@ -730,7 +807,8 @@ async function renderAdmin(expectedGen, expectedComm) {
       for (const marked of [true, false]) {
         const b = button(el, marked ? 'סימון יחידה' : 'ביטול יחידה', async () => {
           const actionGen = currentNavGeneration;
-          const actionComm = currentCommunity;
+        const actionComm = currentCommunity;
+        const actionPeriod = currentPeriod;
           const targetUnit = Number(n.value);
           const mutationPayload = { ...q, communityId: actionComm, from: targetUnit, to: targetUnit, marked };
           try {
@@ -738,18 +816,22 @@ async function renderAdmin(expectedGen, expectedComm) {
           } catch (err) {
             if (err.message === 'REVISION_CONFLICT') {
               if (isStale(actionGen) || currentCommunity !== actionComm) return;
-              const freshList = await api('adminList', { communityId: actionComm });
+              if (actionPeriod && currentPeriod !== actionPeriod) return;
+              const freshList = await api('adminList', { communityId: actionComm, periodId: actionPeriod });
               const freshRow = freshList.find(x => x.itemId === r.itemId && x.cycleNumber === r.cycleNumber && x.actorId === r.actorId);
               if (isStale(actionGen) || currentCommunity !== actionComm) return;
+              if (actionPeriod && currentPeriod !== actionPeriod) return;
               if (freshRow) {
                 const freshHasUnit = freshRow.progress && freshRow.progress.includes(targetUnit);
                 if (freshHasUnit === marked) {
                   if (isStale(actionGen) || currentCommunity !== actionComm) return;
-                  await renderAdmin(actionGen, actionComm);
+              if (actionPeriod && currentPeriod !== actionPeriod) return;
+                  await renderAdmin(actionGen, actionComm, actionPeriod);
                   return; // State already satisfied by parallel action (idempotent target state reached)
                 }
                 // Desired target state policy (LWW): re-apply actor's desired state with fresh revision
                 if (isStale(actionGen) || currentCommunity !== actionComm) return;
+              if (actionPeriod && currentPeriod !== actionPeriod) return;
                 await api('adminProgress', { ...mutationPayload, revision: freshRow.revision });
               } else {
                 throw err;
@@ -759,7 +841,8 @@ async function renderAdmin(expectedGen, expectedComm) {
             }
           }
           if (isStale(actionGen) || currentCommunity !== actionComm) return;
-          await renderAdmin(actionGen, actionComm);
+              if (actionPeriod && currentPeriod !== actionPeriod) return;
+          await renderAdmin(actionGen, actionComm, actionPeriod);
         });
         b.setAttribute('aria-label', (marked ? 'סימון יחידה במסכת ' : 'ביטול יחידה במסכת ') + r.itemId + ' עבור ' + r.actorId);
       }
@@ -768,23 +851,27 @@ async function renderAdmin(expectedGen, expectedComm) {
       button(el, 'פתיחת השלמה מחדש', async () => {
         const actionGen = currentNavGeneration;
         const actionComm = currentCommunity;
+        const actionPeriod = currentPeriod;
         if (confirm('לפתוח מחדש את ההשלמה?')) {
           await api('adminReopen', { ...q, communityId: actionComm, confirmed: true });
         }
         if (isStale(actionGen) || currentCommunity !== actionComm) return;
-        await renderAdmin(actionGen, actionComm);
+              if (actionPeriod && currentPeriod !== actionPeriod) return;
+        await renderAdmin(actionGen, actionComm, actionPeriod);
       });
     }
     if (managedOwner && r.actorId !== managedOwner && ['COMMITTED', 'COMPLETED'].includes(r.status)) {
       for (const keep of [true, false]) {
         const tb = button(el, keep ? 'העברה עם התקדמות' : 'העברה ואיפוס', async () => {
           const actionGen = currentNavGeneration;
-          const actionComm = currentCommunity;
+        const actionComm = currentCommunity;
+        const actionPeriod = currentPeriod;
           if (confirm('לאשר העברה למשתתף המדומה?')) {
             await api('adminTransfer', { ...q, communityId: actionComm, target: managedOwner, keep });
           }
           if (isStale(actionGen) || currentCommunity !== actionComm) return;
-          await renderAdmin(actionGen, actionComm);
+              if (actionPeriod && currentPeriod !== actionPeriod) return;
+          await renderAdmin(actionGen, actionComm, actionPeriod);
         });
         tb.setAttribute('aria-label', (keep ? 'העברה עם התקדמות של מסכת ' : 'העברה ואיפוס של מסכת ') + r.itemId + ' עבור ' + r.actorId);
       }
@@ -797,7 +884,7 @@ $('admin').onclick = async (ev) => {
   const gen = typeof ev === 'number' ? ev : currentNavGeneration;
   const comm = currentCommunity;
   try {
-    await renderAdmin(gen, comm);
+    await renderAdmin(gen, comm, currentPeriod);
   } catch (e) {
     if (isStale(gen)) return;
     if ($('msg')) $('msg').textContent = 'שגיאה: ' + e.message;
@@ -914,6 +1001,7 @@ $('submitTicket').onclick = async () => {
 
 
 async function handleUrlLoginToken() {
+  let thisGen = currentNavGeneration;
   try {
     const hash = window.location.hash || "";
     if (!hash.startsWith("#login=")) return;
@@ -929,7 +1017,15 @@ async function handleUrlLoginToken() {
 
     if (!rawToken) return;
 
-    const thisGen = ++currentNavGeneration;
+    thisGen = ++currentNavGeneration;
+    currentOwner = null;
+    selection = null;
+    consent = null;
+    catalog = [];
+    filteredCatalog = [];
+    $('items').replaceChildren();
+    $('choice').textContent = '';
+    if ($('commit')) $('commit').disabled = true;
     $("accountStatus").textContent = "מאמת קישור כניסה...";
     const res = await api("login", { token: rawToken });
     if (isStale(thisGen)) return;

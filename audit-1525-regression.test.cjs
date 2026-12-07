@@ -133,7 +133,7 @@ test('Audit 1525: Point 1 - api wrapper preserves explicit communityId and perio
   assert.equal(capturedPayload.foo, 'baz');
 });
 
-test('Audit 1525: Point 2 - isStale safe check for generation 0, missing parameter, and event objects', () => {
+test('Audit 1529: Point 1 & 5 - isStale strict check treating undefined, non-numbers or wrong gen as stale', () => {
   const env = createEnv();
 
   // Initial generation is 0
@@ -141,12 +141,12 @@ test('Audit 1525: Point 2 - isStale safe check for generation 0, missing paramet
   assert.equal(env.evalIn('isStale(0)'), false);
   assert.equal(env.evalIn('isStale(1)'), true);
 
-  // Missing or non-number parameters must not be falsely treated as stale
-  assert.equal(env.evalIn('isStale()'), false);
-  assert.equal(env.evalIn('isStale(undefined)'), false);
-  assert.equal(env.evalIn('isStale(null)'), false);
-  assert.equal(env.evalIn('isStale({ type: "click" })'), false);
-  assert.equal(env.evalIn('isStale("0")'), false);
+  // Audit 1529: If gen is not a valid number, it must be treated as stale/invalid by default
+  assert.equal(env.evalIn('isStale()'), true);
+  assert.equal(env.evalIn('isStale(undefined)'), true);
+  assert.equal(env.evalIn('isStale(null)'), true);
+  assert.equal(env.evalIn('isStale({ type: "click" })'), true);
+  assert.equal(env.evalIn('isStale("0")'), true);
 
   // When generation advances to 3
   env.evalIn('currentNavGeneration = 3');
@@ -154,8 +154,8 @@ test('Audit 1525: Point 2 - isStale safe check for generation 0, missing paramet
   assert.equal(env.evalIn('isStale(2)'), true);
   assert.equal(env.evalIn('isStale(3)'), false);
   assert.equal(env.evalIn('isStale(4)'), true);
-  assert.equal(env.evalIn('isStale(undefined)'), false);
-  assert.equal(env.evalIn('isStale({ type: "click" })'), false);
+  assert.equal(env.evalIn('isStale(undefined)'), true);
+  assert.equal(env.evalIn('isStale({ type: "click" })'), true);
 });
 
 test('Audit 1525: Point 3 & 8 - periodSelect.onchange passes generation and disables controls', async () => {
@@ -355,4 +355,132 @@ test('Audit 1525: Point 9 - Network failure handled gracefully without throwing 
   // Call admin onclick with failing network - should be caught and status reported
   await env.$('admin').onclick();
   assert.ok(env.$('msg').textContent.includes('שגיאה'));
+});
+
+test('Audit 1529: Load failure with old selection and no owner keeps commit disabled and clears selection', async () => {
+  let failCatalog = false;
+  const env = createEnv(async (url, opts) => {
+    const body = JSON.parse(opts.body);
+    if (body.action === 'status') {
+      return { ok: true, json: async () => ({ ok: true, data: { owner: null, admin: false } }) };
+    }
+    if (body.action === 'catalog') {
+      if (failCatalog) {
+        return { ok: false, error: 'CATALOG_FETCH_ERROR' };
+      }
+      return { ok: true, json: async () => ({ ok: true, data: [{ itemId: 'ברכות', units: 64, cycle: 1 }] }) };
+    }
+    if (body.action === 'listCommunities') return { ok: true, json: async () => ({ ok: true, data: ['demo'] }) };
+    if (body.action === 'listPeriods') return { ok: true, json: async () => ({ ok: true, data: [{ periodId: 'demo', status: 'ACTIVE' }] }) };
+    if (body.action === 'stats') return { ok: true, json: async () => ({ ok: true, data: { participants: 0, commitments: 0, completed: 0 } }) };
+    return { ok: true, json: async () => ({ ok: true, data: [] }) };
+  });
+
+  // Step 1: Initial successful load and setup of a selection
+  await env.evalIn('load(currentNavGeneration)');
+  env.$('items').value = 'ברכות';
+  env.evalIn('select()');
+  assert.ok(env.evalIn('selection') !== null);
+
+  // But user is not logged in / not owner, so commit must remain disabled or gated
+  await env.evalIn('refresh(currentNavGeneration)');
+  assert.equal(env.$('commit').disabled, true);
+  assert.equal(env.evalIn('currentOwner'), null);
+
+  // Step 2: Now simulate a period change where catalog load fails
+  failCatalog = true;
+  env.$('periodSelect').value = 'period-fail';
+  await env.$('periodSelect').onchange();
+
+  // Commit must stay disabled, selection must be cleared, msg must display error
+  assert.equal(env.$('commit').disabled, true);
+  assert.equal(env.evalIn('selection'), null);
+  assert.equal(env.evalIn('catalog').length, 0);
+  assert.ok(env.$('msg').textContent.includes('שגיאה'));
+});
+
+test('Audit 1529: Mid-flight period switch discards late network responses', async () => {
+  let resolveSlowReq = null;
+  const slowReqPromise = new Promise(res => { resolveSlowReq = res; });
+
+  const env = createEnv(async (url, opts) => {
+    const body = JSON.parse(opts.body);
+    if (body.action === 'catalog') {
+      if (body.input.periodId === 'slow-period') {
+        await slowReqPromise;
+        return { ok: true, json: async () => ({ ok: true, data: [{ itemId: 'מסכת-ישנה', units: 10, cycle: 1 }] }) };
+      }
+      return { ok: true, json: async () => ({ ok: true, data: [{ itemId: 'מסכת-חדשה', units: 20, cycle: 1 }] }) };
+    }
+    if (body.action === 'listCommunities') return { ok: true, json: async () => ({ ok: true, data: ['demo'] }) };
+    if (body.action === 'listPeriods') return { ok: true, json: async () => ({ ok: true, data: [{ periodId: 'demo', status: 'ACTIVE' }, { periodId: 'slow-period', status: 'ACTIVE' }, { periodId: 'fast-period', status: 'ACTIVE' }] }) };
+    if (body.action === 'stats') return { ok: true, json: async () => ({ ok: true, data: { participants: 0, commitments: 0, completed: 0 } }) };
+    if (body.action === 'status') return { ok: true, json: async () => ({ ok: true, data: { owner: 'user1', admin: false } }) };
+    return { ok: true, json: async () => ({ ok: true, data: [] }) };
+  });
+
+  // Start slow period switch (Gen 1)
+  env.$('periodSelect').value = 'slow-period';
+  const slowChange = env.$('periodSelect').onchange();
+
+  // Start fast period switch immediately (Gen 2)
+  env.$('periodSelect').value = 'fast-period';
+  await env.$('periodSelect').onchange();
+
+  assert.equal(env.evalIn('currentPeriod'), 'fast-period');
+  assert.equal(env.evalIn('catalog')[0]?.itemId, 'מסכת-חדשה');
+
+  // Now resolve slow request from Gen 1
+  resolveSlowReq();
+  await slowChange;
+
+  // Stale catalog response from Gen 1 must NOT overwrite Gen 2 catalog
+  assert.equal(env.evalIn('currentPeriod'), 'fast-period');
+  assert.equal(env.evalIn('catalog')[0]?.itemId, 'מסכת-חדשה');
+});
+
+test('Audit 1529: Mid-flight account logout/switch discards pending requests and resets session', async () => {
+  let resolvePending = null;
+  const pendingPromise = new Promise(res => { resolvePending = res; });
+
+  const env = createEnv(async (url, opts) => {
+    const body = JSON.parse(opts.body);
+    if (body.action === 'status') {
+      if (body.input.communityId === 'pre-logout') {
+        await pendingPromise;
+        return { ok: true, json: async () => ({ ok: true, data: { owner: 'stale-user', admin: true } }) };
+      }
+      return { ok: true, json: async () => ({ ok: true, data: { owner: null, admin: false } }) };
+    }
+    if (body.action === 'logout') {
+      return { ok: true, json: async () => ({ ok: true, data: {} }) };
+    }
+    if (body.action === 'listCommunities') return { ok: true, json: async () => ({ ok: true, data: ['demo'] }) };
+    if (body.action === 'listPeriods') return { ok: true, json: async () => ({ ok: true, data: [{ periodId: 'demo', status: 'ACTIVE' }] }) };
+    if (body.action === 'catalog') return { ok: true, json: async () => ({ ok: true, data: [] }) };
+    if (body.action === 'stats') return { ok: true, json: async () => ({ ok: true, data: { participants: 0, commitments: 0, completed: 0 } }) };
+    return { ok: true, json: async () => ({ ok: true, data: [] }) };
+  });
+
+  // Initial logged-in state simulation
+  env.evalIn('currentOwner = "stale-user"');
+  env.evalIn('currentCommunity = "pre-logout"');
+  const gen1 = env.evalIn('++currentNavGeneration');
+  const pendingRefresh = env.evalIn('refresh(' + gen1 + ')');
+
+  // User logs out mid-flight
+  await env.$('logout').onclick();
+
+  // State cleared immediately
+  assert.equal(env.evalIn('currentOwner'), null);
+  assert.equal(env.evalIn('selection'), null);
+  assert.equal(env.$('commit').disabled, true);
+
+  // Now resolve the stale pending refresh
+  resolvePending();
+  await pendingRefresh;
+
+  // Stale user must not have been restored
+  assert.equal(env.evalIn('currentOwner'), null);
+  assert.equal(env.$('commit').disabled, true);
 });
