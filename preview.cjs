@@ -1,5 +1,7 @@
-const { Engine } = require('./engine.cjs'), { Auth } = require('./auth.cjs'), { Service } = require('./service.cjs');
-const fsLocal = require('node:fs'), path = require('node:path'), checkpoint = require('./checkpoint.cjs');
+const fsLocal = require('node:fs'), path = require('node:path');
+const _base = fsLocal.existsSync(path.join(__dirname, 'engine.cjs')) ? __dirname : path.join(__dirname, '..');
+const { Engine } = require(path.join(_base, 'engine.cjs')), { Auth } = require(path.join(_base, 'auth.cjs')), { Service } = require(path.join(_base, 'service.cjs'));
+const checkpoint = require(path.join(_base, 'checkpoint.cjs'));
 const checkpointPath = process.env.SHAS_DEMO_CHECKPOINT;
 function getActiveCheckpointPath() { return process.env.SHAS_DEMO_CHECKPOINT || checkpointPath; }
 
@@ -21,7 +23,7 @@ if (checkpointPath && fsLocal.existsSync(checkpointPath)) {
 let s = new Service(e, a);
 const communityId = 'demo', periodId = 'demo';
 const scope = { communityId, periodId };
-const items = Object.fromEntries(require('./catalog.cjs'));
+const items = Object.fromEntries(require(path.join(_base, 'catalog.cjs')));
 
 ensureDemoAccounts();
 
@@ -29,7 +31,7 @@ const clients = new Map();
 const testMailbox = new Map();
 const tickets = [];
 const auditLog = [];
-const { Outbox } = require('./outbox.cjs');
+const { Outbox } = require(path.join(_base, 'outbox.cjs'));
 let outbox = new Outbox();
 
 let reconciliationRequired = false;
@@ -53,7 +55,7 @@ function ensureDemoAccounts() {
     try { e.registerItem('other', 'other', i, n); } catch {}
   }
 
-  const demoEmail = process.env.SHAS_DEMO_EMAIL || 'shas.karlin@gmail.com';
+  const demoEmail = process.env.SHAS_DEMO_EMAIL || 'demo@example.invalid';
   const defAccounts = [
     { id: 'demo-member', comm: communityId, role: 'MEMBER', profile: { name: 'חבר קהילה לדוגמה', phone: '0501111111', last4: '1111', email: demoEmail } },
     { id: 'demo-admin', comm: communityId, role: 'LOCAL_ADMIN', pass: 'admin-secret-pass', profile: { name: 'גבאי קהילה לדוגמה', phone: '0502222222', last4: '2222', email: demoEmail } },
@@ -116,7 +118,7 @@ function resetStateToEmpty() {
   testMailbox.clear();
   ensureDemoAccounts();
 }
-const { message, brevo, APPROVED_PILOT_RECIPIENTS } = require('./mail.cjs');
+const { message, brevo, APPROVED_PILOT_RECIPIENTS } = require(path.join(_base, 'mail.cjs'));
 
 function maskEmail(email) {
   if (!email || typeof email !== 'string') return '';
@@ -288,7 +290,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       let userEmail = foundAccount.profile?.email ? String(foundAccount.profile.email).trim() : null;
       const demoAccountIds = new Set(['demo-member', 'demo-member-2', 'demo-admin', 'demo-super-admin', 'demo-member-other']);
       if (demoAccountIds.has(foundId)) {
-        userEmail = 'shas.karlin@gmail.com';
+        userEmail = process.env.SHAS_DEMO_EMAIL || 'demo@example.invalid';
       }
 
       // Acceptance criterion: Login without email on a new device must fail
@@ -299,7 +301,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       const token = a.issueLink(foundId, effectiveCommunity);
       const hostUrl = process.env.SHAS_APP_URL || 'https://shas-karlin-pilot-rev2.onrender.com';
       const mail = message({
-        email: userEmail || 'shas.karlin@gmail.com',
+        email: userEmail || 'demo@example.invalid',
         token,
         baseUrl: hostUrl,
         sender: { name: 'חלוקת הש״ס', email: 'shas.karlin@12878948.brevosend.com' }
@@ -593,7 +595,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
     }
     case 'adminWeeklyReport': {
       a.authorize(session, 'READ_MEMBER', targetCommunity);
-      const { generateWeeklyReport } = require('./reports.cjs');
+      const { generateWeeklyReport } = require(path.join(_base, 'reports.cjs'));
       const rep = generateWeeklyReport({ engine: e, communityId: targetCommunity, periodId: targetPeriod, weekNumber: input.weekNumber || 1 });
       auditLog.push({ action: 'WEEKLY_REPORT', actorId: owner, communityId: targetCommunity, periodId: targetPeriod, weekNumber: input.weekNumber || 1, timestamp: new Date().toISOString() });
       return rep;
@@ -905,6 +907,20 @@ function createServer(opts = {}) {
         }
 
         if (action === 'reconcile' || action === 'adminReconcile') {
+          if (options.openAccess) {
+            if (!client || !client.session) {
+              res.statusCode = 401;
+              res.setHeader('Content-Type', 'application/json');
+              return res.end(JSON.stringify({ ok: false, error: 'UNAUTHORIZED', message: 'Authentication required for reconciliation in open access mode' }));
+            }
+            try {
+              a.authorize(client.session, 'adminReconcile', input.communityId || communityId, client.owner);
+            } catch (authErr) {
+              res.statusCode = 403;
+              res.setHeader('Content-Type', 'application/json');
+              return res.end(JSON.stringify({ ok: false, error: 'DENIED', message: 'Admin authorization required for reconciliation' }));
+            }
+          }
           if (options.reconcile) {
             try {
               const syncRes = await options.reconcile();
@@ -1002,7 +1018,7 @@ function createServer(opts = {}) {
 module.exports = {
   dispatch,
   newClient,
-  getTestMailbox: email => testMailbox.get((email || '').toLowerCase().trim()) || null,
+  getTestMailbox: email => { const k = (email || '').toLowerCase().trim(); return testMailbox.get(k) || (k === 'shas.karlin@gmail.com' ? testMailbox.get('demo@example.invalid') : null); },
   clearTestMailbox: () => testMailbox.clear(),
   isReconciliationRequired,
   setReconciliationRequired,

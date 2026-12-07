@@ -1,0 +1,13 @@
+{
+  "project": "shas-karlin-v16",
+  "version": "16.0.0-pilot-audit-1551",
+  "timestamp": "2026-12-07T10:54:59.605Z",
+  "dateHebrew": "\u05db\u05f4\u05d6 \u05db\u05e1\u05dc\u05d5 \u05ea\u05e9\u05e4\u05f4\u05d6 (07/12/2026)",
+  "testsTotal": 217,
+  "testsPassed": 217,
+  "testsFailed": 0,
+  "testsSkipped": 0,
+  "manifest": "manifest-v16-pilot-audit-1551.sha256",
+  "auditResolution": "audit-1551",
+  "commitHash": "993ccc0"
+}
