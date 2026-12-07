@@ -175,12 +175,21 @@ input[type=number]{width:95px}
 <script>
 const $ = id => document.getElementById(id);
 let catalog = [], filteredCatalog = [], selection = null, consent = null, busy = false;
+let currentCommitActionId = 0;
+let inTransition = false;
 let currentCommunity = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_community')) || 'demo';
 let currentPeriod = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_period')) || 'demo';
 
 let currentNavGeneration = 0;
 const isStale = (gen) => typeof gen !== 'number' || gen !== currentNavGeneration;
 let currentOwner = null;
+
+const READ_ACTIONS = new Set([
+  'stats', 'status', 'list', 'catalog', 'listCommunities', 'listPeriods',
+  'adminList', 'adminWeeklyReport', 'adminExportCsv', 'adminOutboxStats',
+  'adminAuditLog', 'adminListTickets', 'getTestMailbox'
+]);
+let pendingMutations = 0;
 
 function setSaveStatus(st, gen = currentNavGeneration) {
   if (isStale(gen)) return;
@@ -192,7 +201,11 @@ function setSaveStatus(st, gen = currentNavGeneration) {
 
 async function api(action, input = {}) {
   const apiGen = currentNavGeneration;
-  setSaveStatus('SAVING', apiGen);
+  const isMutation = !READ_ACTIONS.has(action);
+  if (isMutation) {
+    pendingMutations++;
+    setSaveStatus('SAVING', apiGen);
+  }
   try {
     const payload = (action === 'requestLogin') ? { ...input, communityId: input.communityId || currentCommunity } : { ...input, communityId: input.communityId !== undefined ? input.communityId : currentCommunity, periodId: input.periodId !== undefined ? input.periodId : currentPeriod };
     const r = await fetch('/api', {
@@ -202,19 +215,59 @@ async function api(action, input = {}) {
     });
     const j = await r.json();
     if (!j.ok) throw Error(j.error);
-    setSaveStatus('SAVED', apiGen);
+    if (isMutation) {
+      pendingMutations = Math.max(0, pendingMutations - 1);
+      if (pendingMutations === 0) {
+        setSaveStatus('SAVED', apiGen);
+      }
+    }
     return j.data;
   } catch (err) {
-    setSaveStatus('OFFLINE', apiGen);
+    if (isMutation) {
+      pendingMutations = Math.max(0, pendingMutations - 1);
+      setSaveStatus('OFFLINE', apiGen);
+    }
     throw err;
   }
+}
+
+function clearScopeState() {
+  selection = null;
+  consent = null;
+  managedOwner = null;
+  catalog = [];
+  filteredCatalog = [];
+  busy = false;
+  currentCommitActionId++;
+  if ($('items')) $('items').replaceChildren();
+  if ($('choice')) $('choice').textContent = '';
+  if ($('commit')) {
+    $('commit').disabled = true;
+    $('commit').textContent = 'אישור התחייבות';
+  }
+  if ($('managedCommit')) $('managedCommit').disabled = true;
+  if ($('adminPanel')) $('adminPanel').hidden = true;
+  if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
+  if ($('adminOutput')) { $('adminOutput').replaceChildren(); $('adminOutput').style.display = 'none'; }
+  if ($('rows')) $('rows').replaceChildren();
+  if ($('own')) $('own').replaceChildren();
+  if ($('ownStats')) $('ownStats').textContent = '';
+  if ($('msg')) $('msg').textContent = '';
+}
+
+function setControlsDisabled(disabled) {
+  if ($('commSelect')) $('commSelect').disabled = disabled;
+  if ($('periodSelect')) $('periodSelect').disabled = disabled;
+  if ($('items')) $('items').disabled = disabled;
+  if ($('admin')) $('admin').disabled = disabled;
+  if ($('catalogSearch')) $('catalogSearch').disabled = disabled;
 }
 
 function button(parent, label, fn) {
   const b = document.createElement('button');
   b.textContent = label;
   b.onclick = async () => {
-    if (b.disabled) return;
+    if (b.disabled || inTransition) return;
     b.disabled = true;
     if ($('msg')) $('msg').textContent = '';
     const thisGen = currentNavGeneration;
@@ -248,7 +301,9 @@ function toGematria(num) {
   const letters = [[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']];
   let res = '', n = num;
   while (n > 0) {
-    if (n === 15) { res += 'טו'; break; }    if (n === 16) { res += 'טז'; break; }    for (const [val, char] of letters) {
+    if (n === 15) { res += 'טו'; break; }
+    if (n === 16) { res += 'טז'; break; }
+    for (const [val, char] of letters) {
       if (n >= val) { res += char; n -= val; break; }
     }
   }
@@ -256,6 +311,7 @@ function toGematria(num) {
 }
 
 function select() {
+  if (inTransition) return;
   if (filteredCatalog.length === 0 || !$('items').value) {
     selection = null;
     consent = null;
@@ -284,6 +340,7 @@ function select() {
 }
 
 function renderCatalogOptions() {
+  if (inTransition) return;
   const q = $('catalogSearch')?.value.trim() || '';
   filteredCatalog = q ? catalog.filter(x => x.itemId.includes(q)) : [...catalog];
   $('items').replaceChildren(...filteredCatalog.map(x => new Option(x.itemId + ' (' + x.units + ' דפים)', x.itemId)));
@@ -311,50 +368,32 @@ async function loadCommunities(expectedGen) {
     const periods = await api('listPeriods', { communityId: currentCommunity });
     if (isStale(expectedGen)) return;
     const pids = periods.map(p => p.periodId);
+    const active = periods.find(p => p.status === 'ACTIVE');
+    const fallbackPeriod = active ? active.periodId : (pids[0] || 'demo');
     if (!pids.includes(currentPeriod) && pids.length > 0) {
-      currentPeriod = pids[0];
+      currentPeriod = fallbackPeriod;
       if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
     }
     $('periodSelect').replaceChildren(...periods.map(p => new Option(p.periodId + ' (' + p.status + ')', p.periodId, p.periodId === currentPeriod, p.periodId === currentPeriod)));
+    if (pids.includes(currentPeriod)) {
+      $('periodSelect').value = currentPeriod;
+    }
   } catch (err) {
     if (isStale(expectedGen)) return;
-    catalog = [];
-    filteredCatalog = [];
-    selection = null;
-    consent = null;
-    $('items').replaceChildren();
-    $('choice').textContent = '';
-    $('rows').replaceChildren();
-    $('own').replaceChildren();
-    if ($('commit')) $('commit').disabled = true;
+    clearScopeState();
     if ($('msg')) $('msg').textContent = 'שגיאה: ' + err.message;
     throw err;
   }
 }
 
-
 $('commSelect').onchange = async () => {
   const thisGen = ++currentNavGeneration;
-  $('commSelect').disabled = true;
-  $('periodSelect').disabled = true;
-  if ($('admin')) $('admin').disabled = true;
+  inTransition = true;
+  setControlsDisabled(true);
   if ($('commit')) $('commit').disabled = true;
   currentCommunity = $('commSelect').value;
   if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
-  // P1 requirement 1511 & 1531: Immediately clear all community-specific views, selection and managed state
-  selection = null;
-  consent = null;
-  managedOwner = null;
-  if ($('managedCommit')) $('managedCommit').disabled = true;
-  if ($('adminPanel')) $('adminPanel').hidden = true;
-  if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
-  if ($('rows')) $('rows').replaceChildren();
-  if ($('adminOutput')) { $('adminOutput').replaceChildren(); $('adminOutput').style.display = 'none'; }
-  if ($('own')) $('own').replaceChildren();
-  if ($('msg')) $('msg').textContent = '';
-  if ($('stats')) $('stats').textContent = '';
-  if ($('ownStats')) $('ownStats').textContent = '';
-  if ($('accountStatus')) $('accountStatus').textContent = '';
+  clearScopeState();
   let loadSucceeded = false;
 
   try {
@@ -369,19 +408,12 @@ $('commSelect').onchange = async () => {
     loadSucceeded = true;
   } catch (e) {
     if (isStale(thisGen)) return;
-    catalog = [];
-    filteredCatalog = [];
-    selection = null;
-    consent = null;
-    $('items').replaceChildren();
-    $('choice').textContent = '';
-    if ($('commit')) $('commit').disabled = true;
+    clearScopeState();
     if ($('msg')) $('msg').textContent = 'שגיאה: ' + e.message;
   } finally {
     if (!isStale(thisGen)) {
-      $('commSelect').disabled = false;
-      $('periodSelect').disabled = false;
-      if ($('admin')) $('admin').disabled = false;
+      inTransition = false;
+      setControlsDisabled(false);
       if ($('commit')) $('commit').disabled = !loadSucceeded || !currentOwner || !selection;
     }
   }
@@ -389,25 +421,12 @@ $('commSelect').onchange = async () => {
 
 $('periodSelect').onchange = async () => {
   const thisGen = ++currentNavGeneration;
-  $('commSelect').disabled = true;
-  $('periodSelect').disabled = true;
-  if ($('admin')) $('admin').disabled = true;
+  inTransition = true;
+  setControlsDisabled(true);
   if ($('commit')) $('commit').disabled = true;
   currentPeriod = $('periodSelect').value;
   if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
-  // Audit 1531: Immediately clear selection, consent, managed state and views
-  selection = null;
-  consent = null;
-  managedOwner = null;
-  if ($('managedCommit')) $('managedCommit').disabled = true;
-  if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
-  if ($('rows')) $('rows').replaceChildren();
-  if ($('adminOutput')) { $('adminOutput').replaceChildren(); $('adminOutput').style.display = 'none'; }
-  if ($('own')) $('own').replaceChildren();
-  if ($('msg')) $('msg').textContent = '';
-  if ($('stats')) $('stats').textContent = '';
-  if ($('ownStats')) $('ownStats').textContent = '';
-  if ($('accountStatus')) $('accountStatus').textContent = '';
+  clearScopeState();
   let loadSucceeded = false;
 
   try {
@@ -418,19 +437,12 @@ $('periodSelect').onchange = async () => {
     loadSucceeded = true;
   } catch (e) {
     if (isStale(thisGen)) return;
-    catalog = [];
-    filteredCatalog = [];
-    selection = null;
-    consent = null;
-    $('items').replaceChildren();
-    $('choice').textContent = '';
-    if ($('commit')) $('commit').disabled = true;
+    clearScopeState();
     if ($('msg')) $('msg').textContent = 'שגיאה: ' + e.message;
   } finally {
     if (!isStale(thisGen)) {
-      $('commSelect').disabled = false;
-      $('periodSelect').disabled = false;
-      if ($('admin')) $('admin').disabled = false;
+      inTransition = false;
+      setControlsDisabled(false);
       if ($('commit')) $('commit').disabled = !loadSucceeded || !currentOwner || !selection;
     }
   }
@@ -440,7 +452,7 @@ async function refresh(expectedGen) {
   if (isStale(expectedGen)) return;
   const st = await api('stats');
   if (isStale(expectedGen)) return;
-  $('stats').textContent = st.participants + ' משתתפים | ' + st.commitments + ' התחייבויות | ' + st.completed + ' השלמות';
+  $('stats').textContent = st.participants + ' בעלי התחייבות פעילים | ' + st.commitments + ' התחייבויות | ' + st.completed + ' השלמות';
   const status = await api('status');
   if (isStale(expectedGen)) return;
   currentOwner = status.owner || null;
@@ -449,13 +461,14 @@ async function refresh(expectedGen) {
     if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
     await loadCommunities(expectedGen);
     if (isStale(expectedGen)) return;
+    await load(expectedGen);
+    if (isStale(expectedGen)) return;
   }
   if (isStale(expectedGen)) return;
   $('adminPanel').hidden = !status.admin;
-  $('commit').disabled = !status.owner || !selection;
+  $('commit').disabled = !status.owner || !selection || inTransition;
   $('own').replaceChildren();
 
-  // P1 requirement 1511: automatically load and render admin list for current community
   if (status.admin && $('admin')) {
     await renderAdmin(expectedGen, currentCommunity, currentPeriod);
     if (isStale(expectedGen)) return;
@@ -472,11 +485,9 @@ async function refresh(expectedGen) {
   }
 
   let rows = [];
-  let listLoadFailed = false;
   try {
     rows = await api('list');
   } catch (e) {
-    listLoadFailed = true;
     if (!isStale(expectedGen)) {
       if ($('msg')) $('msg').textContent = 'שגיאה בטעינת התחייבויות אישיות: ' + e.message;
       const errEl = document.createElement('div');
@@ -506,6 +517,10 @@ async function refresh(expectedGen) {
     $('own').append(emptyMsg);
   }
 
+  const rowGen = expectedGen;
+  const rowComm = currentCommunity;
+  const rowPeriod = currentPeriod;
+
   for (const r of rows) {
     const el = document.createElement('article');
     const totalU = catalog.find(x => x.itemId === r.itemId)?.units || 1;
@@ -530,7 +545,8 @@ async function refresh(expectedGen) {
       cell.textContent = dafLabel;
       cell.title = dafLabel + (set.has(u) ? ' (נלמד)' : ' (טרם נלמד)');
       cell.onclick = async () => {
-        if (cell.dataset.busy === 'true') return;
+        if (cell.dataset.busy === 'true' || inTransition) return;
+        if (isStale(rowGen) || currentCommunity !== rowComm || currentPeriod !== rowPeriod) return;
         cell.dataset.busy = 'true';
         cell.style.pointerEvents = 'none';
         const thisGen = currentNavGeneration;
@@ -558,11 +574,26 @@ async function refresh(expectedGen) {
     const end = n.cloneNode();
     end.value = totalU; end.setAttribute('aria-label', 'עד יחידת לימוד');
     rangeDiv.append(document.createTextNode(' מיחידה '), n, document.createTextNode(' עד יחידה '), end);
-    button(rangeDiv, 'סימון טווח', () => api('progress', { ...q, from: Number(n.value), to: Number(end.value), marked: true }));
-    button(rangeDiv, 'סימון עד כאן', () => api('progress', { ...q, from: 1, to: Number(end.value), marked: true }));
-    button(rangeDiv, 'ביטול סימון', () => api('progress', { ...q, from: Number(n.value), to: Number(end.value), marked: false }));
-    button(rangeDiv, 'אישור סיום', () => api('complete', q));
-    button(rangeDiv, 'בקשת ביטול', () => api('cancel', q));
+    button(rangeDiv, 'סימון טווח', () => {
+      if (isStale(rowGen) || currentCommunity !== rowComm || currentPeriod !== rowPeriod) return;
+      return api('progress', { ...q, from: Number(n.value), to: Number(end.value), marked: true });
+    });
+    button(rangeDiv, 'סימון עד כאן', () => {
+      if (isStale(rowGen) || currentCommunity !== rowComm || currentPeriod !== rowPeriod) return;
+      return api('progress', { ...q, from: 1, to: Number(end.value), marked: true });
+    });
+    button(rangeDiv, 'ביטול סימון', () => {
+      if (isStale(rowGen) || currentCommunity !== rowComm || currentPeriod !== rowPeriod) return;
+      return api('progress', { ...q, from: Number(n.value), to: Number(end.value), marked: false });
+    });
+    button(rangeDiv, 'אישור סיום', () => {
+      if (isStale(rowGen) || currentCommunity !== rowComm || currentPeriod !== rowPeriod) return;
+      return api('complete', q);
+    });
+    button(rangeDiv, 'בקשת ביטול', () => {
+      if (isStale(rowGen) || currentCommunity !== rowComm || currentPeriod !== rowPeriod) return;
+      return api('cancel', q);
+    });
     el.append(rangeDiv);
 
     $('own').append(el);
@@ -572,7 +603,8 @@ async function refresh(expectedGen) {
 $('items').onchange = select;
 
 $('commit').onclick = async () => {
-  if (busy || !selection || !currentOwner) return;
+  if (busy || !selection || !currentOwner || inTransition) return;
+  const actionId = ++currentCommitActionId;
   busy = true;
   $('commit').disabled = true;
   const thisGen = currentNavGeneration;
@@ -581,11 +613,12 @@ $('commit').onclick = async () => {
   $('msg').textContent = 'שומר התחייבות...';
   try {
     const r = await api('create', { ...selection, consentedCycle: consent, communityId: thisComm });
-    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    if (isStale(thisGen) || currentCommunity !== thisComm || actionId !== currentCommitActionId) return;
     if (r.success) {
       selection = null;
+      consent = null;
       await Promise.all([load(thisGen), refresh(thisGen)]);
-      if (isStale(thisGen) || currentCommunity !== thisComm) return;
+      if (isStale(thisGen) || currentCommunity !== thisComm || actionId !== currentCommitActionId) return;
       $('msg').textContent = 'ההתחייבות נשמרה';
     } else {
       consent = r.suggestedCycle;
@@ -593,17 +626,20 @@ $('commit').onclick = async () => {
       $('commit').textContent = 'אישור מחזור ' + consent;
     }
   } catch (e) {
-    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    if (isStale(thisGen) || currentCommunity !== thisComm || actionId !== currentCommitActionId) return;
     $('msg').textContent = 'לא נשמר: ' + e.message;
   } finally {
-    if (!isStale(thisGen) && currentCommunity === thisComm) {
+    if (actionId === currentCommitActionId) {
       busy = false;
-      $('commit').disabled = !selection || !currentOwner;
+      if (!isStale(thisGen) && currentCommunity === thisComm) {
+        $('commit').disabled = !selection || !currentOwner || inTransition;
+      }
     }
   }
 };
 
 async function load(expectedGen) {
+  if (inTransition && expectedGen !== currentNavGeneration) return;
   try {
     const cat = await api('catalog');
     if (isStale(expectedGen)) return;
@@ -611,13 +647,7 @@ async function load(expectedGen) {
     renderCatalogOptions();
   } catch (err) {
     if (isStale(expectedGen)) return;
-    catalog = [];
-    filteredCatalog = [];
-    selection = null;
-    consent = null;
-    $('items').replaceChildren();
-    $('choice').textContent = '';
-    if ($('commit')) $('commit').disabled = true;
+    clearScopeState();
     if ($('msg')) $('msg').textContent = 'שגיאה: ' + err.message;
     throw err;
   }
@@ -656,7 +686,12 @@ $('requestLogin').onclick = async () => {
     if (isStale(thisGen)) return;
     if (r.communityId && r.communityId !== currentCommunity) {
       currentCommunity = r.communityId;
-      if ($('communitySelect')) $('communitySelect').value = r.communityId;
+      if ($('commSelect')) $('commSelect').value = r.communityId;
+      if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
+      await loadCommunities(thisGen);
+      if (isStale(thisGen)) return;
+      await load(thisGen);
+      if (isStale(thisGen)) return;
       await refresh(thisGen);
       if (isStale(thisGen)) return;
     }
@@ -680,22 +715,10 @@ $('loginWithToken').onclick = async () => {
     return;
   }
   const thisGen = ++currentNavGeneration;
+  inTransition = true;
+  setControlsDisabled(true);
   currentOwner = null;
-  selection = null;
-  consent = null;
-  managedOwner = null;
-  catalog = [];
-  filteredCatalog = [];
-  $('items').replaceChildren();
-  $('choice').textContent = '';
-  if ($('commit')) $('commit').disabled = true;
-  if ($('managedCommit')) $('managedCommit').disabled = true;
-  if ($('adminPanel')) $('adminPanel').hidden = true;
-  if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
-  if ($('adminOutput')) { $('adminOutput').replaceChildren(); $('adminOutput').style.display = 'none'; }
-  if ($('rows')) $('rows').replaceChildren();
-  if ($('own')) $('own').replaceChildren();
-  if ($('ownStats')) $('ownStats').textContent = '';
+  clearScopeState();
   try {
     const res = await api('login', { token, adminPassword });
     if (isStale(thisGen)) return;
@@ -714,27 +737,20 @@ $('loginWithToken').onclick = async () => {
   } catch (e) {
     if (isStale(thisGen)) return;
     $('accountStatus').textContent = 'שגיאת אימות טוקן: ' + e.message;
+  } finally {
+    if (!isStale(thisGen)) {
+      inTransition = false;
+      setControlsDisabled(false);
+    }
   }
 };
 
 $('logout').onclick = async () => {
   const thisGen = ++currentNavGeneration;
+  inTransition = true;
+  setControlsDisabled(true);
   currentOwner = null;
-  selection = null;
-  consent = null;
-  managedOwner = null;
-  catalog = [];
-  filteredCatalog = [];
-  $('items').replaceChildren();
-  $('choice').textContent = '';
-  if ($('commit')) $('commit').disabled = true;
-  if ($('managedCommit')) $('managedCommit').disabled = true;
-  if ($('adminPanel')) $('adminPanel').hidden = true;
-  if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
-  if ($('adminOutput')) { $('adminOutput').replaceChildren(); $('adminOutput').style.display = 'none'; }
-  if ($('rows')) $('rows').replaceChildren();
-  if ($('own')) $('own').replaceChildren();
-  if ($('ownStats')) $('ownStats').textContent = '';
+  clearScopeState();
   $('managedStatus').textContent = '';
   try {
     await api('logout');
@@ -754,10 +770,16 @@ $('logout').onclick = async () => {
   } catch (e) {
     if (isStale(thisGen)) return;
     $('accountStatus').textContent = 'שגיאה בהתנתקות מהמערכת: ' + e.message;
+  } finally {
+    if (!isStale(thisGen)) {
+      inTransition = false;
+      setControlsDisabled(false);
+    }
   }
 };
 
 let managedOwner = null;
+let managedBusy = false;
 $('registerDemo').onclick = async () => {
   const thisGen = currentNavGeneration;
   const thisComm = currentCommunity;
@@ -778,19 +800,34 @@ $('registerDemo').onclick = async () => {
 };
 
 $('managedCommit').onclick = async () => {
+  if (managedBusy || !managedOwner || !selection || inTransition) return;
+  managedBusy = true;
+  $('managedCommit').disabled = true;
   const thisGen = currentNavGeneration;
   const thisComm = currentCommunity;
   const thisPeriod = currentPeriod;
+  const targetOwner = managedOwner;
   try {
-    if (!managedOwner || !selection) return;
-    const q = { ...selection, owner: managedOwner, idempotencyKey: crypto.randomUUID(), communityId: thisComm, periodId: thisPeriod };
+    let q = { ...selection, owner: targetOwner, idempotencyKey: crypto.randomUUID(), communityId: thisComm, periodId: thisPeriod };
     let r = await api('adminCommit', q);
-    while (!r.success) {
-      if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod) return;
-      if (!confirm('לאשר מחזור ' + r.suggestedCycle + '?')) return;
-      r = await api('adminCommit', { ...q, consentedCycle: r.suggestedCycle });
+    let attempts = 0;
+    const MAX_ATTEMPTS = 5;
+    while (!r.success && attempts < MAX_ATTEMPTS) {
+      attempts++;
+      if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod || managedOwner !== targetOwner || !currentOwner) return;
+      if (!r.suggestedCycle || !Number.isSafeInteger(r.suggestedCycle) || r.suggestedCycle <= 0) {
+        if ($('msg')) $('msg').textContent = 'מחזור חלופי אינו תקין';
+        return;
+      }
+      if (!confirm('לאשר מחזור ' + r.suggestedCycle + ' עבור ' + targetOwner + '?')) return;
+      q = { ...q, consentedCycle: r.suggestedCycle, idempotencyKey: crypto.randomUUID() };
+      r = await api('adminCommit', q);
     }
-    if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod) return;
+    if (!r.success) {
+      if ($('msg')) $('msg').textContent = 'לא ניתן להשלים התחייבות מנוהלת לאחר ' + attempts + ' ניסיונות';
+      return;
+    }
+    if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod || managedOwner !== targetOwner || !currentOwner) return;
     await load(thisGen);
     if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod) return;
     await refresh(thisGen);
@@ -799,13 +836,32 @@ $('managedCommit').onclick = async () => {
   } catch (e) {
     if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod) return;
     $('msg').textContent = e.message;
+  } finally {
+    managedBusy = false;
+    if (!isStale(thisGen) && currentCommunity === thisComm && currentPeriod === thisPeriod && managedOwner === targetOwner) {
+      $('managedCommit').disabled = !managedOwner || !selection || inTransition;
+    }
   }
 };
 
 async function renderAdmin(expectedGen, expectedComm, expectedPeriod) {
   const targetComm = expectedComm || currentCommunity;
   const targetPeriod = expectedPeriod || currentPeriod;
-  const rows = await api('adminList', { communityId: targetComm, periodId: targetPeriod });
+  let rows = [];
+  try {
+    rows = await api('adminList', { communityId: targetComm, periodId: targetPeriod });
+  } catch (e) {
+    if (isStale(expectedGen) || (expectedComm && currentCommunity !== expectedComm) || (expectedPeriod && currentPeriod !== expectedPeriod)) return;
+    if ($('rows')) {
+      const errEl = document.createElement('div');
+      errEl.style.color = '#c00';
+      errEl.textContent = 'שגיאה בטעינת נתוני ניהול: ' + e.message;
+      $('rows').replaceChildren(errEl);
+    }
+    if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
+    if ($('msg')) $('msg').textContent = 'שגיאה בטעינת ניהול: ' + e.message;
+    return;
+  }
   if (isStale(expectedGen) || (expectedComm && currentCommunity !== expectedComm) || (expectedPeriod && currentPeriod !== expectedPeriod)) return;
   $('rows').replaceChildren();
 
@@ -817,17 +873,22 @@ async function renderAdmin(expectedGen, expectedComm, expectedPeriod) {
   const repSummary = $('adminReportsSummary');
   if (repSummary) {
     repSummary.innerHTML =
-      '<div class="stat-box"><div class="num">' + participants.size + '</div><div>משתתפים רשומים</div></div>' +
+      '<div class="stat-box"><div class="num">' + participants.size + '</div><div>בעלי התחייבות פעילים</div></div>' +
       '<div class="stat-box"><div class="num">' + rows.length + '</div><div>התחייבויות פעילות</div></div>' +
       '<div class="stat-box"><div class="num">' + completedCount + '</div><div>מסכתות שהושלמו</div></div>' +
       '<div class="stat-box"><div class="num">' + totalLearnedUnits + '</div><div>דפים שנלמדו</div></div>';
   }
+
+  const rowGen = expectedGen;
+  const rowComm = targetComm;
+  const rowPeriod = targetPeriod;
 
   for (const r of rows) {
     const el = document.createElement('article');
     el.textContent = r.itemId + ' | ' + r.actorId + ' | ' + r.status;
     if (r.status === 'PENDING_CANCEL') {
       button(el, 'אישור ביטול', async () => {
+        if (isStale(rowGen) || currentCommunity !== rowComm || (rowPeriod && currentPeriod !== rowPeriod)) return;
         const actionGen = currentNavGeneration;
         const actionComm = currentCommunity;
         const actionPeriod = currentPeriod;
@@ -848,9 +909,10 @@ async function renderAdmin(expectedGen, expectedComm, expectedPeriod) {
       el.append(n);
       for (const marked of [true, false]) {
         const b = button(el, marked ? 'סימון יחידה' : 'ביטול יחידה', async () => {
+          if (isStale(rowGen) || currentCommunity !== rowComm || (rowPeriod && currentPeriod !== rowPeriod)) return;
           const actionGen = currentNavGeneration;
-        const actionComm = currentCommunity;
-        const actionPeriod = currentPeriod;
+          const actionComm = currentCommunity;
+          const actionPeriod = currentPeriod;
           const targetUnit = Number(n.value);
           const mutationPayload = { ...q, communityId: actionComm, from: targetUnit, to: targetUnit, marked };
           try {
@@ -867,13 +929,13 @@ async function renderAdmin(expectedGen, expectedComm, expectedPeriod) {
                 const freshHasUnit = freshRow.progress && freshRow.progress.includes(targetUnit);
                 if (freshHasUnit === marked) {
                   if (isStale(actionGen) || currentCommunity !== actionComm) return;
-              if (actionPeriod && currentPeriod !== actionPeriod) return;
+                  if (actionPeriod && currentPeriod !== actionPeriod) return;
                   await renderAdmin(actionGen, actionComm, actionPeriod);
-                  return; // State already satisfied by parallel action (idempotent target state reached)
+                  return;
                 }
                 // Desired target state policy (LWW): re-apply actor's desired state with fresh revision
                 if (isStale(actionGen) || currentCommunity !== actionComm) return;
-              if (actionPeriod && currentPeriod !== actionPeriod) return;
+                if (actionPeriod && currentPeriod !== actionPeriod) return;
                 await api('adminProgress', { ...mutationPayload, revision: freshRow.revision });
               } else {
                 throw err;
@@ -883,7 +945,7 @@ async function renderAdmin(expectedGen, expectedComm, expectedPeriod) {
             }
           }
           if (isStale(actionGen) || currentCommunity !== actionComm) return;
-              if (actionPeriod && currentPeriod !== actionPeriod) return;
+          if (actionPeriod && currentPeriod !== actionPeriod) return;
           await renderAdmin(actionGen, actionComm, actionPeriod);
         });
         b.setAttribute('aria-label', (marked ? 'סימון יחידה במסכת ' : 'ביטול יחידה במסכת ') + r.itemId + ' עבור ' + r.actorId);
@@ -891,6 +953,7 @@ async function renderAdmin(expectedGen, expectedComm, expectedPeriod) {
     }
     if (r.status === 'COMPLETED') {
       button(el, 'פתיחת השלמה מחדש', async () => {
+        if (isStale(rowGen) || currentCommunity !== rowComm || (rowPeriod && currentPeriod !== rowPeriod)) return;
         const actionGen = currentNavGeneration;
         const actionComm = currentCommunity;
         const actionPeriod = currentPeriod;
@@ -898,21 +961,22 @@ async function renderAdmin(expectedGen, expectedComm, expectedPeriod) {
           await api('adminReopen', { ...q, communityId: actionComm, confirmed: true });
         }
         if (isStale(actionGen) || currentCommunity !== actionComm) return;
-              if (actionPeriod && currentPeriod !== actionPeriod) return;
+        if (actionPeriod && currentPeriod !== actionPeriod) return;
         await renderAdmin(actionGen, actionComm, actionPeriod);
       });
     }
     if (managedOwner && r.actorId !== managedOwner && ['COMMITTED', 'COMPLETED'].includes(r.status)) {
       for (const keep of [true, false]) {
         const tb = button(el, keep ? 'העברה עם התקדמות' : 'העברה ואיפוס', async () => {
+          if (isStale(rowGen) || currentCommunity !== rowComm || (rowPeriod && currentPeriod !== rowPeriod)) return;
           const actionGen = currentNavGeneration;
-        const actionComm = currentCommunity;
-        const actionPeriod = currentPeriod;
+          const actionComm = currentCommunity;
+          const actionPeriod = currentPeriod;
           if (confirm('לאשר העברה למשתתף המדומה?')) {
             await api('adminTransfer', { ...q, communityId: actionComm, target: managedOwner, keep });
           }
           if (isStale(actionGen) || currentCommunity !== actionComm) return;
-              if (actionPeriod && currentPeriod !== actionPeriod) return;
+          if (actionPeriod && currentPeriod !== actionPeriod) return;
           await renderAdmin(actionGen, actionComm, actionPeriod);
         });
         tb.setAttribute('aria-label', (keep ? 'העברה עם התקדמות של מסכת ' : 'העברה ואיפוס של מסכת ') + r.itemId + ' עבור ' + r.actorId);
@@ -923,6 +987,7 @@ async function renderAdmin(expectedGen, expectedComm, expectedPeriod) {
 }
 
 $('admin').onclick = async (ev) => {
+  if (inTransition) return;
   const gen = typeof ev === 'number' ? ev : currentNavGeneration;
   const comm = currentCommunity;
   try {
@@ -957,7 +1022,6 @@ $('btnExportCsv').onclick = async () => {
     const res = await api('adminExportCsv', { communityId: thisComm });
     if (isStale(thisGen) || currentCommunity !== thisComm) return;
     out.textContent = res.csv;
-    // Download real CSV with UTF-8 BOM
     const bom = '\uFEFF';
     const blob = new Blob([bom + res.csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -1041,7 +1105,6 @@ $('submitTicket').onclick = async () => {
   }
 };
 
-
 async function handleUrlLoginToken() {
   let thisGen = currentNavGeneration;
   try {
@@ -1050,7 +1113,6 @@ async function handleUrlLoginToken() {
 
     const rawToken = decodeURIComponent(hash.slice(7)).trim();
 
-    // Immediately remove token from browser address bar and history before any operation or log
     if (window.history && window.history.replaceState) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     } else {
@@ -1060,22 +1122,10 @@ async function handleUrlLoginToken() {
     if (!rawToken) return;
 
     thisGen = ++currentNavGeneration;
+    inTransition = true;
+    setControlsDisabled(true);
     currentOwner = null;
-    selection = null;
-    consent = null;
-    managedOwner = null;
-    catalog = [];
-    filteredCatalog = [];
-    $('items').replaceChildren();
-    $('choice').textContent = '';
-    if ($('commit')) $('commit').disabled = true;
-    if ($('managedCommit')) $('managedCommit').disabled = true;
-    if ($('adminPanel')) $('adminPanel').hidden = true;
-    if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
-    if ($('adminOutput')) { $('adminOutput').replaceChildren(); $('adminOutput').style.display = 'none'; }
-    if ($('rows')) $('rows').replaceChildren();
-    if ($('own')) $('own').replaceChildren();
-    if ($('ownStats')) $('ownStats').textContent = '';
+    clearScopeState();
     $("accountStatus").textContent = "מאמת קישור כניסה...";
     const res = await api("login", { token: rawToken });
     if (isStale(thisGen)) return;
@@ -1094,6 +1144,11 @@ async function handleUrlLoginToken() {
     if (isStale(thisGen)) return;
     $("accountStatus").textContent = "שגיאת אימות קישור כניסה: " + e.message;
     await refresh(thisGen);
+  } finally {
+    if (!isStale(thisGen)) {
+      inTransition = false;
+      setControlsDisabled(false);
+    }
   }
 }
 
@@ -1101,5 +1156,3 @@ window.addEventListener("hashchange", handleUrlLoginToken);
 
 const initGen = currentNavGeneration; loadCommunities(initGen).then(() => load(initGen)).then(() => refresh(initGen)).then(handleUrlLoginToken).catch(e => $('msg').textContent = e.message);
 </script></body></html>
-
-

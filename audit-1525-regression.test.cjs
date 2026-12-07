@@ -642,3 +642,143 @@ test('Audit 1531: refresh handles list failure gracefully without showing zero a
   // ownStats should be cleared
   assert.equal(env.$('ownStats').textContent, '');
 });
+
+test('Audit 1533: inTransition blocks select() and disables controls during community/period switch', async () => {
+  const env = createEnv(async (url, opts) => {
+    return { ok: true, json: async () => ({ ok: true, data: [] }) };
+  });
+
+  env.evalIn('inTransition = true');
+  env.evalIn('catalog = [{ itemId: "ברכות", units: 10, cycle: 1 }]');
+  env.evalIn('filteredCatalog = [{ itemId: "ברכות", units: 10, cycle: 1 }]');
+  env.$('items').value = 'ברכות';
+
+  // select() while inTransition must return early without setting selection
+  env.evalIn('select()');
+  assert.equal(env.evalIn('selection'), null);
+});
+
+test('Audit 1533: READ_ACTIONS do not trigger SAVING badge, mutations trigger SAVING/SAVED', async () => {
+  const env = createEnv(async (url, opts) => {
+    return { ok: true, json: async () => ({ ok: true, data: {} }) };
+  });
+
+  // Call stats (read action)
+  env.evalIn('badge = $("saveBadge"); badge.textContent = "init";');
+  await env.evalIn('api("stats")');
+  assert.equal(env.$('saveBadge').textContent, 'init');
+
+  // Call create (mutation action)
+  const p = env.evalIn('api("create", { itemId: "ברכות" })');
+  // Badge immediately sets to saving
+  assert.equal(env.$('saveBadge').textContent, 'שומר...');
+  await p;
+  assert.equal(env.$('saveBadge').textContent, 'נשמר');
+});
+
+test('Audit 1533: commit busy tracking resets safely when generation changes mid-flight', async () => {
+  let resolveCreate = null;
+  const slowCreate = new Promise(res => { resolveCreate = res; });
+
+  const env = createEnv(async (url, opts) => {
+    const body = JSON.parse(opts.body);
+    if (body.action === 'create') {
+      await slowCreate;
+      return { ok: true, json: async () => ({ ok: true, data: { success: true } }) };
+    }
+    return { ok: true, json: async () => ({ ok: true, data: {} }) };
+  });
+
+  env.evalIn('currentOwner = "user1"');
+  env.evalIn('selection = { itemId: "ברכות", requestedCycle: 1, idempotencyKey: "key-1" }');
+  env.$('commit').disabled = false;
+
+  const commitPromise = env.$('commit').onclick();
+  assert.equal(env.evalIn('busy'), true);
+  assert.equal(env.$('commit').disabled, true);
+
+  // User switches community/period mid-flight -> bumps generation and clears scope
+  env.evalIn('++currentNavGeneration');
+  env.evalIn('clearScopeState()');
+
+  assert.equal(env.evalIn('busy'), false);
+  assert.equal(env.evalIn('selection'), null);
+
+  // Now slow create completes
+  resolveCreate();
+  await commitPromise;
+
+  // Stale completion must not set msg to "ההתחייבות נשמרה"
+  assert.notEqual(env.$('msg').textContent, 'ההתחייבות נשמרה');
+  assert.equal(env.evalIn('busy'), false);
+});
+
+test('Audit 1533: inTransition blocks select() and disables controls during community/period switch', async () => {
+  const env = createEnv(async (url, opts) => {
+    return { ok: true, json: async () => ({ ok: true, data: [] }) };
+  });
+
+  env.evalIn('inTransition = true');
+  env.evalIn('catalog = [{ itemId: "ברכות", units: 10, cycle: 1 }]');
+  env.evalIn('filteredCatalog = [{ itemId: "ברכות", units: 10, cycle: 1 }]');
+  env.$('items').value = 'ברכות';
+
+  // select() while inTransition must return early without setting selection
+  env.evalIn('select()');
+  assert.equal(env.evalIn('selection'), null);
+});
+
+test('Audit 1533: READ_ACTIONS do not trigger SAVING badge, mutations trigger SAVING/SAVED', async () => {
+  const env = createEnv(async (url, opts) => {
+    return { ok: true, json: async () => ({ ok: true, data: {} }) };
+  });
+
+  // Call stats (read action)
+  env.evalIn('badge = $("saveBadge"); badge.textContent = "init";');
+  await env.evalIn('api("stats")');
+  assert.equal(env.$('saveBadge').textContent, 'init');
+
+  // Call create (mutation action)
+  const p = env.evalIn('api("create", { itemId: "ברכות" })');
+  // Badge immediately sets to saving
+  assert.equal(env.$('saveBadge').textContent, 'שומר...');
+  await p;
+  assert.equal(env.$('saveBadge').textContent, 'נשמר');
+});
+
+test('Audit 1533: commit busy tracking resets safely when generation changes mid-flight', async () => {
+  let resolveCreate = null;
+  const slowCreate = new Promise(res => { resolveCreate = res; });
+
+  const env = createEnv(async (url, opts) => {
+    const body = JSON.parse(opts.body);
+    if (body.action === 'create') {
+      await slowCreate;
+      return { ok: true, json: async () => ({ ok: true, data: { success: true } }) };
+    }
+    return { ok: true, json: async () => ({ ok: true, data: {} }) };
+  });
+
+  env.evalIn('currentOwner = "user1"');
+  env.evalIn('selection = { itemId: "ברכות", requestedCycle: 1, idempotencyKey: "key-1" }');
+  env.$('commit').disabled = false;
+
+  const commitPromise = env.$('commit').onclick();
+  assert.equal(env.evalIn('busy'), true);
+  assert.equal(env.$('commit').disabled, true);
+
+  // User switches community/period mid-flight -> bumps generation and clears scope
+  env.evalIn('++currentNavGeneration');
+  env.evalIn('clearScopeState()');
+
+  assert.equal(env.evalIn('busy'), false);
+  assert.equal(env.evalIn('selection'), null);
+
+  // Now slow create completes
+  resolveCreate();
+  await commitPromise;
+
+  // Stale completion must not set msg to "ההתחייבות נשמרה"
+  assert.notEqual(env.$('msg').textContent, 'ההתחייבות נשמרה');
+  assert.equal(env.evalIn('busy'), false);
+});
