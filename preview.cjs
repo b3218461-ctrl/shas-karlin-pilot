@@ -53,12 +53,13 @@ function ensureDemoAccounts() {
     try { e.registerItem('other', 'other', i, n); } catch {}
   }
 
+  const demoEmail = process.env.SHAS_DEMO_EMAIL || 'shas.karlin@gmail.com';
   const defAccounts = [
-    { id: 'demo-member', comm: communityId, role: 'MEMBER', profile: { name: 'חבר קהילה לדוגמה', phone: '0501111111', last4: '1111', email: 'shas.karlin@gmail.com' } },
-    { id: 'demo-admin', comm: communityId, role: 'LOCAL_ADMIN', pass: 'admin-secret-pass', profile: { name: 'גבאי קהילה לדוגמה', phone: '0502222222', last4: '2222', email: 'shas.karlin@gmail.com' } },
-    { id: 'demo-member-2', comm: communityId, role: 'MEMBER', profile: { name: 'חבר קהילה שני לדוגמה', phone: '0501111112', last4: '1112', email: 'shas.karlin@gmail.com' } },
-    { id: 'demo-member-other', comm: 'other', role: 'MEMBER', profile: { name: 'חבר קהילה אחרת לדוגמה', phone: '0504111111', last4: '4111', email: 'shas.karlin@gmail.com' } },
-    { id: 'demo-super-admin', comm: communityId, role: 'HEAD_ADMIN', pass: 'super-secret-pass', profile: { name: 'מנהל מערכת ראשי', phone: '0503333333', last4: '3333', email: 'shas.karlin@gmail.com' } }
+    { id: 'demo-member', comm: communityId, role: 'MEMBER', profile: { name: 'חבר קהילה לדוגמה', phone: '0501111111', last4: '1111', email: demoEmail } },
+    { id: 'demo-admin', comm: communityId, role: 'LOCAL_ADMIN', pass: 'admin-secret-pass', profile: { name: 'גבאי קהילה לדוגמה', phone: '0502222222', last4: '2222', email: demoEmail } },
+    { id: 'demo-member-2', comm: communityId, role: 'MEMBER', profile: { name: 'חבר קהילה שני לדוגמה', phone: '0501111112', last4: '1112', email: demoEmail } },
+    { id: 'demo-member-other', comm: 'other', role: 'MEMBER', profile: { name: 'חבר קהילה אחרת לדוגמה', phone: '0504111111', last4: '4111', email: demoEmail } },
+    { id: 'demo-super-admin', comm: communityId, role: 'HEAD_ADMIN', pass: 'super-secret-pass', profile: { name: 'מנהל מערכת ראשי', phone: '0503333333', last4: '3333', email: demoEmail } }
   ];
 
   for (const acc of defAccounts) {
@@ -856,6 +857,10 @@ function createServer(opts = {}) {
     if ((req.method === 'GET' || req.method === 'HEAD') && parsedPathname === '/') {
       await serializeMutation(async () => {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Content-Security-Policy', "default-src 'self' 'unsafe-inline'; frame-ancestors 'none';");
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('X-Frame-Options', 'DENY');
+        res.setHeader('Referrer-Policy', 'no-referrer');
         if (req.method === 'HEAD') {
           return res.end();
         }
@@ -878,7 +883,7 @@ function createServer(opts = {}) {
       if (!clients.has(key)) {
         key = crypto.randomBytes(32).toString('hex');
         clients.set(key, newClient());
-        res.setHeader('Set-Cookie', 'demo_client=' + key + '; HttpOnly; SameSite=Strict; Path=/');
+        res.setHeader('Set-Cookie', 'demo_client=' + key + '; HttpOnly; SameSite=Strict; Path=/; Secure');
       }
       const client = clients.get(key);
 

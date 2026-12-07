@@ -219,8 +219,14 @@ async function api(action, input = {}) {
     if (!j.ok) throw Error(j.error);
     if (isMutation) {
       pendingMutations = Math.max(0, pendingMutations - 1);
-      if (pendingMutations === 0) {
-        setSaveStatus(lastMutationFailed ? 'OFFLINE' : 'SAVED', apiGen);
+      if (j.data && j.data.success === false) {
+        lastMutationFailed = true;
+        setSaveStatus('OFFLINE', apiGen);
+      } else {
+        lastMutationFailed = false;
+        if (pendingMutations === 0) {
+          setSaveStatus('SAVED', apiGen);
+        }
       }
     }
     return j.data;
@@ -835,7 +841,7 @@ $('managedCommit').onclick = async () => {
         return;
       }
       if (!confirm('לאשר מחזור ' + r.suggestedCycle + ' עבור ' + targetOwner + '?')) return;
-      q = { ...q, consentedCycle: r.suggestedCycle, idempotencyKey: crypto.randomUUID() };
+      q = { ...q, consentedCycle: r.suggestedCycle };
       r = await api('adminCommit', q);
     }
     if (!r.success) {
@@ -1044,7 +1050,7 @@ $('btnExportCsv').onclick = async () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    const dateStr = new Date().toISOString().slice(0, 10);
+    const dateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     a.download = 'commitments-' + currentCommunity + '-' + currentPeriod + '-' + dateStr + '.csv';
     document.body.appendChild(a);
     a.click();

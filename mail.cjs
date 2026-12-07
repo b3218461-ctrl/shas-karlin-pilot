@@ -1,10 +1,16 @@
 // Isolated adapter: no network unless an explicitly injected transport is used.
 const escape = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const APPROVED_PILOT_RECIPIENTS = new Set([
-  'shas.karlin@gmail.com',
-  'b3218461@gmail.com'
-]);
+const envRecipients = (process.env.SHAS_ALLOWED_RECIPIENTS || process.env.SHAS_PILOT_ALLOWED_EMAILS || '')
+  .split(',')
+  .map(e => e.trim().toLowerCase())
+  .filter(Boolean);
+
+const APPROVED_PILOT_RECIPIENTS = new Set(
+  envRecipients.length > 0
+    ? envRecipients
+    : ['shas.karlin@gmail.com', 'b3218461@gmail.com']
+);
 
 function message({ email, token, baseUrl, sender }) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^[a-f0-9]{64}$/.test(token)) throw Error('INVALID_MAIL');

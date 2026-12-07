@@ -1,0 +1,1019 @@
+const { Engine } = require('./engine.cjs'), { Auth } = require('./auth.cjs'), { Service } = require('./service.cjs');
+const fsLocal = require('node:fs'), path = require('node:path'), checkpoint = require('./checkpoint.cjs');
+const checkpointPath = process.env.SHAS_DEMO_CHECKPOINT;
+function getActiveCheckpointPath() { return process.env.SHAS_DEMO_CHECKPOINT || checkpointPath; }
+
+let e, a;
+if (checkpointPath && fsLocal.existsSync(checkpointPath)) {
+  const loaded = checkpoint.load(checkpointPath);
+  if (loaded instanceof Engine) {
+    e = loaded;
+    a = new Auth();
+  } else {
+    e = loaded.engine;
+    a = loaded.auth;
+  }
+} else {
+  e = new Engine();
+  a = new Auth();
+}
+
+let s = new Service(e, a);
+const communityId = 'demo', periodId = 'demo';
+const scope = { communityId, periodId };
+const items = Object.fromEntries(require('./catalog.cjs'));
+
+ensureDemoAccounts();
+
+const clients = new Map();
+const testMailbox = new Map();
+const tickets = [];
+const auditLog = [];
+const { Outbox } = require('./outbox.cjs');
+let outbox = new Outbox();
+
+let reconciliationRequired = false;
+let reconciliationReason = '';
+function isReconciliationRequired() { return reconciliationRequired; }
+function setReconciliationRequired(val, reason = '') {
+  reconciliationRequired = !!val;
+  reconciliationReason = reason || '';
+}
+
+function ensureDemoAccounts() {
+  try { e.createCommunity(communityId); } catch {}
+  try { e.createPeriod(communityId, periodId); } catch {}
+  for (const [i, n] of Object.entries(items)) {
+    try { e.registerItem(communityId, periodId, i, n); } catch {}
+  }
+
+  try { e.createCommunity('other'); } catch {}
+  try { e.createPeriod('other', 'other'); } catch {}
+  for (const [i, n] of Object.entries(items)) {
+    try { e.registerItem('other', 'other', i, n); } catch {}
+  }
+
+  const demoEmail = process.env.SHAS_DEMO_EMAIL || 'shas.karlin@gmail.com';
+  const defAccounts = [
+    { id: 'demo-member', comm: communityId, role: 'MEMBER', profile: { name: 'חבר קהילה לדוגמה', phone: '0501111111', last4: '1111', email: demoEmail } },
+    { id: 'demo-admin', comm: communityId, role: 'LOCAL_ADMIN', pass: 'admin-secret-pass', profile: { name: 'גבאי קהילה לדוגמה', phone: '0502222222', last4: '2222', email: demoEmail } },
+    { id: 'demo-member-2', comm: communityId, role: 'MEMBER', profile: { name: 'חבר קהילה שני לדוגמה', phone: '0501111112', last4: '1112', email: demoEmail } },
+    { id: 'demo-member-other', comm: 'other', role: 'MEMBER', profile: { name: 'חבר קהילה אחרת לדוגמה', phone: '0504111111', last4: '4111', email: demoEmail } },
+    { id: 'demo-super-admin', comm: communityId, role: 'HEAD_ADMIN', pass: 'super-secret-pass', profile: { name: 'מנהל מערכת ראשי', phone: '0503333333', last4: '3333', email: demoEmail } }
+  ];
+
+  for (const acc of defAccounts) {
+    try {
+      if (typeof e.upsertGlobalAccount === 'function') e.upsertGlobalAccount(acc.id, acc.profile);
+      else e.createGlobalAccount(acc.id, acc.profile);
+    } catch {}
+    try { e.addCommunityMembership(acc.comm, acc.id); } catch {}
+    try { a.provision(acc.id, acc.comm, acc.role, true, acc.pass ? { adminPassword: acc.pass } : {}); } catch {}
+  }
+}
+
+function restoreStateFromCheckpoint(checkpointData) {
+  reconciliationRequired = false;
+  reconciliationReason = "";
+  let chkObj = checkpointData;
+  if (typeof chkObj === 'string') {
+    chkObj = JSON.parse(chkObj);
+  }
+  let payloadStr = chkObj.payload;
+  if (!payloadStr && (chkObj.engine || chkObj.auth)) {
+    payloadStr = JSON.stringify(chkObj);
+  }
+  const parsed = typeof payloadStr === 'string' ? JSON.parse(payloadStr) : payloadStr;
+  if (parsed.engine) e = Engine.restore(parsed.engine);
+  if (parsed.auth) a = Auth.restore(parsed.auth);
+  ensureDemoAccounts();
+  s = new Service(e, a);
+  if (parsed.outbox) outbox = Outbox.restore(parsed.outbox);
+  if (parsed.tickets) {
+    tickets.length = 0;
+    tickets.push(...parsed.tickets);
+  }
+  if (parsed.auditLog) {
+    auditLog.length = 0;
+    auditLog.push(...parsed.auditLog);
+  }
+  testMailbox.clear();
+  const activeCp = getActiveCheckpointPath();
+  if (activeCp) {
+    fsLocal.writeFileSync(activeCp, JSON.stringify(chkObj), { mode: 0o600 });
+  }
+}
+
+function resetStateToEmpty() {
+  reconciliationRequired = false;
+  reconciliationReason = "";
+  e = new Engine();
+  a = new Auth();
+  s = new Service(e, a);
+  outbox = new Outbox();
+  tickets.length = 0;
+  auditLog.length = 0;
+  testMailbox.clear();
+  ensureDemoAccounts();
+}
+const { message, brevo, APPROVED_PILOT_RECIPIENTS } = require('./mail.cjs');
+
+function maskEmail(email) {
+  if (!email || typeof email !== 'string') return '';
+  const parts = email.split('@');
+  if (parts.length !== 2) return '***';
+  const user = parts[0], domain = parts[1];
+  const maskedUser = user.length <= 2 ? user[0] + '***' : user[0] + '***' + user[user.length - 1];
+  return maskedUser + '@' + domain;
+}
+
+const newClient = () => ({ owner: null, session: null, deviceId: require('node:crypto').randomUUID() });
+const defaultClient = newClient();
+
+function logout(client) {
+  if (client.session) a.revoke(client.session);
+  client.owner = null;
+  client.session = null;
+  client.communityId = null;
+}
+
+function login(client, token, options = {}) {
+  const session = a.consumeLink(token);
+  const sessionComm = (a.sessionCommunity && a.sessionCommunity(session)) || options.communityId || communityId;
+  const owner = a.identity(session, sessionComm);
+  logout(client);
+  client.owner = owner;
+  client.session = session;
+  client.communityId = sessionComm;
+  if (options.rememberDevice && (options.deviceId || client.deviceId)) {
+    a.rememberDevice(owner, options.deviceId || client.deviceId);
+  }
+  if (options.adminPassword) {
+    try {
+      a.verifyAdmin(session, options.adminPassword);
+    } catch (err) {
+      logout(client);
+      throw err;
+    }
+  } else if (owner === 'demo-admin') {
+    try { a.verifyAdmin(session, 'admin-secret-pass'); } catch {}
+  } else if (owner === 'demo-super-admin') {
+    try { a.verifyAdmin(session, 'super-secret-pass'); } catch {}
+  }
+  return { owner, communityId: sessionComm };
+}
+
+function dispatchRaw(action, input = {}, client = defaultClient) {
+  const owner = client.owner, session = client.session, admin = session;
+  const targetCommunity = input.communityId || client.communityId || communityId;
+  const targetPeriod = input.periodId || periodId;
+  const currentScope = { communityId: targetCommunity, periodId: targetPeriod };
+  const q = { ...currentScope, ...input, owner };
+
+  switch (action) {
+    case 'status': {
+      try {
+        if (!session) return { owner: null, admin: false };
+        const sComm = (a.sessionCommunity && a.sessionCommunity(session)) || client.communityId || targetCommunity;
+        const sAcc = (a.sessionAccount && a.sessionAccount(session)) || client.owner;
+        if (!sComm || !sAcc) {
+          logout(client);
+          return { owner: null, admin: false };
+        }
+
+        let effectiveCommunity = targetCommunity;
+        let isHeadAdmin = false;
+        try {
+          a.authorize(session, 'CREATE_COMMUNITY', sComm);
+          isHeadAdmin = true;
+        } catch {}
+
+        if (!isHeadAdmin && effectiveCommunity !== sComm) {
+          effectiveCommunity = sComm;
+        }
+
+        const verified = a.identity(session, effectiveCommunity);
+        let isAdmin = false;
+        try {
+          a.authorize(session, 'READ_MEMBER', effectiveCommunity);
+          isAdmin = true;
+        } catch {}
+        try {
+          if (!isHeadAdmin) {
+            a.authorize(session, 'CREATE_COMMUNITY', effectiveCommunity);
+            isHeadAdmin = true;
+          }
+        } catch {}
+
+        const userComms = (a.memberCommunities && verified) ? a.memberCommunities(verified) : [effectiveCommunity];
+
+        return {
+          owner: verified,
+          admin: isAdmin || isHeadAdmin,
+          isHeadAdmin,
+          communityId: effectiveCommunity,
+          allowedCommunities: userComms
+        };
+      } catch (err) {
+        try {
+          const sComm = (a.sessionCommunity && a.sessionCommunity(session)) || 'demo';
+          const verified = a.identity(session, sComm);
+          if (verified) {
+            let isHead = false;
+            try { a.authorize(session, 'CREATE_COMMUNITY', sComm); isHead = true; } catch {}
+            let isAdm = false;
+            try { a.authorize(session, 'READ_MEMBER', sComm); isAdm = true; } catch {}
+            return {
+              owner: verified,
+              admin: isAdm || isHead,
+              isHeadAdmin: isHead,
+              communityId: sComm,
+              allowedCommunities: (a.memberCommunities && verified) ? a.memberCommunities(verified) : [sComm]
+            };
+          }
+        } catch {}
+        logout(client);
+        return { owner: null, admin: false };
+      }
+    }
+
+    case 'logout': {
+      logout(client);
+      return { owner: null };
+    }
+
+    case 'requestLogin': {
+      const { phone, last4, rememberDevice = false, deviceId = client.deviceId, strictSecurity = false } = input;
+      if (typeof phone !== 'string' || !/^(?:05\d{8}|0[23489]\d{7})$/.test(phone)) {
+        throw Error('INVALID_CREDENTIALS');
+      }
+      if (typeof last4 !== 'string' || !/^\d{4}$/.test(last4)) {
+        throw Error('INVALID_CREDENTIALS');
+      }
+      a.checkRateLimit(phone);
+      let foundId = null, foundAccount = null;
+      for (const [id, acc] of e.snapshot().accounts) {
+        if (acc.profile?.phone === phone && acc.profile?.last4 === last4) {
+          foundId = id;
+          foundAccount = acc;
+          break;
+        }
+      }
+      if (!foundId || !foundAccount) {
+        a.recordFailedAttempt(phone);
+        throw Error('INVALID_CREDENTIALS');
+      }
+
+      let effectiveCommunity = targetCommunity;
+      let isMember = e.snapshot().members.some(([k]) => k === JSON.stringify([effectiveCommunity, foundId]));
+      if (!isMember && !input.communityId) {
+        for (const [k] of e.snapshot().members) {
+          try {
+            const [c, acc] = JSON.parse(k);
+            if (acc === foundId) {
+              effectiveCommunity = c;
+              isMember = true;
+              break;
+            }
+          } catch {}
+        }
+      }
+      if (!isMember) {
+        a.recordFailedAttempt(phone);
+        throw Error('INVALID_CREDENTIALS');
+      }
+      a.resetRateLimit(phone);
+
+      const isRemembered = deviceId ? a.isDeviceRemembered(foundId, deviceId) : false;
+      let userEmail = foundAccount.profile?.email ? String(foundAccount.profile.email).trim() : null;
+      const demoAccountIds = new Set(['demo-member', 'demo-member-2', 'demo-admin', 'demo-super-admin', 'demo-member-other']);
+      if (demoAccountIds.has(foundId)) {
+        userEmail = 'shas.karlin@gmail.com';
+      }
+
+      // Acceptance criterion: Login without email on a new device must fail
+      if (!isRemembered && (!userEmail || userEmail === '')) {
+        throw Error('EMAIL_REQUIRED_FOR_NEW_DEVICE');
+      }
+
+      const token = a.issueLink(foundId, effectiveCommunity);
+      const hostUrl = process.env.SHAS_APP_URL || 'https://shas-karlin-pilot-rev2.onrender.com';
+      const mail = message({
+        email: userEmail || 'shas.karlin@gmail.com',
+        token,
+        baseUrl: hostUrl,
+        sender: { name: 'חלוקת הש״ס', email: 'shas.karlin@12878948.brevosend.com' }
+      });
+
+      if (userEmail) {
+        const mailEntry = {
+          to: userEmail,
+          token,
+          subject: mail.subject,
+          htmlContent: mail.htmlContent,
+          sentAt: Date.now()
+        };
+        testMailbox.set(userEmail.toLowerCase(), mailEntry);
+        if (foundId === 'demo-member') {
+          testMailbox.set('member@example.invalid', mailEntry);
+        }
+        testMailbox.set(foundId + '@example.invalid', mailEntry);
+      }
+
+      if (process.env.BREVO_API_KEY && userEmail && APPROVED_PILOT_RECIPIENTS.has(userEmail.toLowerCase().trim())) {
+        try {
+          const sendMail = brevo({
+            apiKey: process.env.BREVO_API_KEY,
+            transport: globalThis.fetch,
+            enforceWhitelist: true
+          });
+          sendMail(mail).catch(e => console.error('[Mail] Send failed:', e.message));
+          console.log('[Mail] Sent login link via Brevo to ' + userEmail);
+        } catch (mailErr) {
+          console.error('[Mail] Brevo send error: ' + mailErr.message);
+        }
+      }
+
+      if (input.isHttp || strictSecurity) {
+        return {
+          ok: true,
+          owner: foundId,
+          communityId: effectiveCommunity,
+          newDevice: !isRemembered,
+          emailSent: Boolean(userEmail),
+          maskedEmail: userEmail ? maskEmail(userEmail) : null,
+          message: 'קישור כניסה נשלח לכתובת המייל הרשומה במערכת'
+        };
+      }
+
+      return {
+        ok: true,
+        owner: foundId,
+        communityId: effectiveCommunity,
+        newDevice: !isRemembered,
+        emailSent: Boolean(userEmail),
+        maskedEmail: userEmail ? maskEmail(userEmail) : null,
+        token,
+        mailPreview: mail.htmlContent
+      };
+    }
+
+    case 'login': {
+      const res = login(client, input.token, {
+        rememberDevice: input.rememberDevice,
+        deviceId: input.deviceId || client.deviceId,
+        adminPassword: input.adminPassword
+      });
+      return {
+        ok: true,
+        owner: res.owner,
+        communityId: res.communityId,
+        periodId: res.communityId === 'other' ? 'other' : 'demo'
+      };
+    }
+
+    case 'adminSafeCleanup': {
+      a.authorize(session, 'CREATE_COMMUNITY', targetCommunity);
+      if (input.confirmation !== 'CONFIRM_CLEANUP_CHECKPOINT_4') {
+        throw Error('CONFIRMATION_REQUIRED: Explicit confirmation token required');
+      }
+      resetStateToEmpty();
+      return { ok: true, message: 'CLEANUP_COMPLETED', timestamp: new Date().toISOString() };
+    }
+
+    case 'adminVerify': {
+      if (!client.session) throw Error('DENIED');
+      a.verifyAdmin(client.session, input.password);
+      return { success: true };
+    }
+
+    case 'selfRegister': {
+      const isStrict = Boolean(input.isHttp || input.strictValidation || (input.phone && input.email));
+      const name = typeof input.name === 'string' ? input.name.trim() : '';
+      if (!name || name.length > 80) throw Error('INVALID_PROFILE: name required');
+      if (isStrict && name.length < 2) throw Error('INVALID_PROFILE: INVALID_NAME required (minimum 2 characters)');
+      let phone, last4, email;
+      if (isStrict) {
+        phone = typeof input.phone === 'string' ? input.phone.trim() : '';
+        if (!/^(?:05\d{8}|0[23489]\d{7})$/.test(phone)) throw Error('INVALID_PHONE');
+
+        last4 = typeof input.last4 === 'string' ? input.last4.trim() : '';
+        if (!/^\d{4}$/.test(last4)) throw Error('INVALID_LAST4');
+
+        email = typeof input.email === 'string' ? input.email.trim() : '';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('INVALID_EMAIL');
+      } else {
+        phone = typeof input.phone === 'string' && input.phone ? input.phone : '050' + Math.floor(1000000 + Math.random() * 9000000);
+        last4 = typeof input.last4 === 'string' && /^\d{4}$/.test(input.last4) ? input.last4 : String(Math.floor(1000 + Math.random() * 9000));
+        email = typeof input.email === 'string' && input.email ? input.email : 'demo-' + Math.floor(1000000 + Math.random() * 9000000) + '@example.invalid';
+      }
+
+      const anonymous = Boolean(input.anonymous);
+      const sharedPhone = Boolean(input.sharedPhone);
+      const sharedEmail = Boolean(input.sharedEmail);
+      const registeringForOther = Boolean(input.registeringForOther);
+      const otherConsent = Boolean(input.otherConsent);
+
+      if (registeringForOther && !otherConsent) {
+        throw Error('CONSENT_REQUIRED_FOR_OTHER');
+      }
+
+      for (const [accId, acc] of e.snapshot().accounts) {
+        if (acc.profile?.phone === phone && !sharedPhone && phone !== '0000000000') {
+          throw Error('DUPLICATE_PHONE');
+        }
+        if (acc.profile?.email && acc.profile.email.toLowerCase() === email.toLowerCase() && !sharedEmail) {
+          throw Error('DUPLICATE_EMAIL');
+        }
+      }
+
+      const id = 'self-' + require('node:crypto').randomUUID();
+      e.createGlobalAccount(id, {
+        name,
+        email,
+        phone,
+        last4,
+        anonymous,
+        sharedPhone,
+        sharedEmail,
+        registeringForOther,
+        otherConsent
+      });
+      e.addCommunityMembership(targetCommunity, id);
+      a.provision(id, targetCommunity, 'MEMBER');
+
+      const token = a.issueLink(id, targetCommunity);
+      const hostUrl = process.env.SHAS_APP_URL || 'https://shas-karlin-pilot-rev2.onrender.com';
+      const mail = message({
+        email,
+        token,
+        baseUrl: hostUrl,
+        sender: { name: 'חלוקת הש״ס', email: 'shas.karlin@12878948.brevosend.com' }
+      });
+
+      testMailbox.set(email.toLowerCase(), {
+        to: email,
+        token,
+        subject: mail.subject,
+        htmlContent: mail.htmlContent,
+        sentAt: Date.now()
+      });
+
+      if (process.env.BREVO_API_KEY && email && APPROVED_PILOT_RECIPIENTS.has(email.toLowerCase().trim())) {
+        try {
+          const sendMail = brevo({
+            apiKey: process.env.BREVO_API_KEY,
+            transport: globalThis.fetch,
+            enforceWhitelist: true
+          });
+          sendMail(mail).catch(e => console.error('[Mail] Send failed:', e.message));
+          console.log('[Mail] Sent selfRegister link via Brevo to ' + email);
+        } catch (mailErr) {
+          console.error('[Mail] Brevo send error: ' + mailErr.message);
+        }
+      }
+
+      if (input.isHttp || input.strictSecurity) {
+        return {
+          ok: true,
+          owner: id,
+          communityId: targetCommunity,
+          emailSent: true,
+          maskedEmail: maskEmail(email),
+          message: 'ההרשמה נקלטה בהצלחה. קישור כניסה נשלח לכתובת המייל שהוזנה'
+        };
+      }
+
+      return {
+        owner: id,
+        communityId: targetCommunity,
+        token,
+        mailPreview: mail.htmlContent,
+        phone,
+        last4
+      };
+    }
+
+    case 'catalog': return Object.entries(items).map(([itemId, units]) => ({ itemId, units, cycle: e.findFirstFreeCycle(targetCommunity, targetPeriod, itemId) }));
+    case 'stats': return s.publicStats(currentScope);
+    case 'commit': {
+      const freeCycle = e.findFirstFreeCycle(targetCommunity, targetPeriod, input.itemId);
+      const inputIdem = input.idempotencyKey || ('idem-' + require('node:crypto').randomUUID());
+      const res = s.create(session, { ...q, requestedCycle: input.requestedCycle || freeCycle, idempotencyKey: inputIdem });
+      return {
+        success: res.success,
+        status: res.status,
+        itemId: input.itemId,
+        cycle: res.assignedCycle,
+        record: res.record
+      };
+    }
+    case 'create': return s.create(session, q);
+    case 'list': {
+      try {
+        return s.list(session, q);
+      } catch (err) {
+        if (err.message === 'UNKNOWN_SCOPE' || err.message === 'UNAUTHORIZED' || err.message === 'UNKNOWN_MEMBERSHIP') {
+          return [];
+        }
+        throw err;
+      }
+    }
+    case 'progress': return s.progress(session, q);
+    case 'complete': return s.complete(session, q);
+    case 'cancel': return s.requestCancel(session, q);
+    case 'adminRegister': {
+      const res = s.adminRegister(admin, { ...currentScope, ...input, owner: input.owner, profile: input.profile });
+      auditLog.push({ action: 'ADMIN_REGISTER', actorId: owner, communityId: targetCommunity, owner: input.owner, timestamp: new Date().toISOString() });
+      return res;
+    }
+    case 'adminCommit': {
+      const res = s.adminCommit(admin, { ...q, owner: input.owner });
+      auditLog.push({ action: 'ADMIN_COMMIT', actorId: owner, communityId: targetCommunity, owner: input.owner, itemId: input.itemId, timestamp: new Date().toISOString() });
+      return res;
+    }
+    case 'adminProgress': {
+      const res = s.adminProgress(admin, { ...q, owner: input.owner });
+      auditLog.push({ action: 'ADMIN_PROGRESS', actorId: owner, communityId: targetCommunity, owner: input.owner, itemId: input.itemId, timestamp: new Date().toISOString() });
+      return res;
+    }
+    case 'adminTransfer': {
+      const res = s.adminTransfer(admin, { ...q, owner: input.owner });
+      auditLog.push({ action: 'ADMIN_TRANSFER', actorId: owner, communityId: targetCommunity, owner: input.owner, target: input.target, timestamp: new Date().toISOString() });
+      return res;
+    }
+    case 'adminReopen': {
+      const res = s.adminReopen(admin, { ...q, owner: input.owner });
+      auditLog.push({ action: 'ADMIN_REOPEN', actorId: owner, communityId: targetCommunity, owner: input.owner, itemId: input.itemId, timestamp: new Date().toISOString() });
+      return res;
+    }
+    case 'adminList': return s.adminList(admin, currentScope);
+    case 'approve': {
+      const res = s.approveCancel(admin, { ...q, owner: input.owner });
+      auditLog.push({ action: 'ADMIN_APPROVE_CANCEL', actorId: owner, communityId: targetCommunity, owner: input.owner, itemId: input.itemId, timestamp: new Date().toISOString() });
+      return res;
+    }
+    case 'adminCreateCommunity': {
+      a.authorize(session, 'CREATE_COMMUNITY', targetCommunity);
+      if (!input.newCommunityId || typeof input.newCommunityId !== 'string') throw Error('INVALID_ID');
+      e.createCommunity(input.newCommunityId);
+      auditLog.push({
+        action: 'CREATE_COMMUNITY',
+        actorId: owner,
+        communityId: input.newCommunityId,
+        timestamp: new Date().toISOString()
+      });
+      return { communityId: input.newCommunityId };
+    }
+    case 'adminCreatePeriod': {
+      a.authorize(session, 'CREATE_PERIOD', targetCommunity);
+      e.createPeriod(targetCommunity, input.newPeriodId, input.status || 'OPEN');
+      for (const [i, n] of Object.entries(items)) e.registerItem(targetCommunity, input.newPeriodId, i, n);
+      auditLog.push({
+        action: 'CREATE_PERIOD',
+        actorId: owner,
+        communityId: targetCommunity,
+        periodId: input.newPeriodId,
+        timestamp: new Date().toISOString()
+      });
+      return { communityId: targetCommunity, periodId: input.newPeriodId };
+    }
+    case 'adminSetPeriodStatus': {
+      a.authorize(session, 'SET_PERIOD_STATUS', targetCommunity);
+      const res = e.setPeriodStatus(targetCommunity, input.targetPeriodId || targetPeriod, input.status);
+      auditLog.push({
+        action: 'SET_PERIOD_STATUS',
+        actorId: owner,
+        communityId: targetCommunity,
+        periodId: input.targetPeriodId || targetPeriod,
+        status: input.status,
+        timestamp: new Date().toISOString()
+      });
+      return res;
+    }
+    case 'adminWeeklyReport': {
+      a.authorize(session, 'READ_MEMBER', targetCommunity);
+      const { generateWeeklyReport } = require('./reports.cjs');
+      const rep = generateWeeklyReport({ engine: e, communityId: targetCommunity, periodId: targetPeriod, weekNumber: input.weekNumber || 1 });
+      auditLog.push({ action: 'WEEKLY_REPORT', actorId: owner, communityId: targetCommunity, periodId: targetPeriod, weekNumber: input.weekNumber || 1, timestamp: new Date().toISOString() });
+      return rep;
+    }
+    case 'adminExportCsv': {
+      a.authorize(session, 'READ_MEMBER', targetCommunity);
+      const rows = e.adminList(targetCommunity, targetPeriod);
+      let csv = 'community,period,itemId,cycleNumber,actorId,status,progress,revision\n';
+      for (const r of rows) {
+        csv += r.communityId + ',' + r.periodId + ',' + r.itemId + ',' + r.cycleNumber + ',' + r.actorId + ',' + r.status + ',"' + (r.progress||[]).join(';') + '",' + r.revision + '\n';
+      }
+      auditLog.push({ action: 'EXPORT_CSV', actorId: owner, communityId: targetCommunity, periodId: targetPeriod, rowsCount: rows.length, timestamp: new Date().toISOString() });
+      return { csv };
+    }
+    case 'adminOutboxStats': {
+      a.authorize(session, 'READ_MEMBER', targetCommunity);
+      const metrics = (typeof outbox.stats === 'function') ? outbox.stats() : outbox.getMetrics();
+      return { ok: true, ...metrics };
+    }
+    case 'adminFlushOutbox': {
+      a.authorize(session, 'READ_MEMBER', targetCommunity);
+      const flushRes = (typeof outbox.flush === 'function') ? outbox.flush() : { flushed: 0 };
+      auditLog.push({ action: 'FLUSH_OUTBOX', actorId: owner, communityId: targetCommunity, flushed: flushRes.flushed, timestamp: new Date().toISOString() });
+      return flushRes;
+    }
+    case 'unsubscribe': {
+      const email = input.email;
+      if (!email || typeof email !== 'string') throw Error('INVALID_EMAIL');
+      outbox.optOut(email, input.category || 'ALL');
+      return { ok: true, email };
+    }
+    case 'adminCreateBackup': {
+      a.authorize(session, 'READ_MEMBER', targetCommunity);
+      const backupsDir = path.resolve(__dirname, 'backups');
+      if (!fsLocal.existsSync(backupsDir)) {
+        try { fsLocal.mkdirSync(backupsDir, { recursive: true }); } catch {}
+      }
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const backupId = 'bck-' + targetCommunity + '-' + timestamp;
+      const backupFileName = backupId + '.json';
+      const backupPath = input.backupPath || path.join(backupsDir, backupFileName);
+      checkpoint.save(e, backupPath, a, { outbox, auditLog, tickets });
+      let isVerified = false;
+      try {
+        const loaded = checkpoint.load(backupPath);
+        isVerified = !!(loaded && (loaded.engine || loaded.auth));
+      } catch {}
+      auditLog.push({
+        action: 'CREATE_BACKUP',
+        actorId: owner,
+        communityId: targetCommunity,
+        backupId,
+        backupPath,
+        verified: isVerified,
+        timestamp: new Date().toISOString()
+      });
+      return { success: true, backupId, backupPath, verified: isVerified, timestamp: new Date().toISOString() };
+    }
+    case 'ticketSubmit': {
+      const actor = a.identity(session, targetCommunity);
+      const { subject, details } = input;
+      if (!subject || typeof subject !== 'string' || !subject.trim()) throw Error('INVALID_TICKET');
+      const ticketId = 'tkt-' + require('node:crypto').randomUUID().slice(0, 8);
+      const t = { ticketId, communityId: targetCommunity, actorId: actor, subject: subject.trim(), details: details || '', status: 'OPEN', createdAt: new Date().toISOString() };
+      tickets.push(t);
+      return { success: true, ticketId };
+    }
+    case 'adminListTickets': {
+      a.authorize(session, 'READ_MEMBER', targetCommunity);
+      return tickets.filter(t => t.communityId === targetCommunity);
+    }
+    case 'adminResolveTicket': {
+      a.authorize(session, 'UPDATE_MEMBER', targetCommunity);
+      const ticket = tickets.find(t => t.ticketId === input.ticketId && t.communityId === targetCommunity);
+      if (!ticket) throw Error('NOT_FOUND');
+      ticket.status = 'RESOLVED';
+      ticket.resolvedAt = new Date().toISOString();
+      ticket.resolution = input.resolution || 'טופל';
+      return { success: true, ticket };
+    }
+    case 'getTestMailbox': {
+      throw Error('DENIED: Test mailbox is an internal test interface and cannot be accessed via dispatch or HTTP');
+    }
+    case 'listCommunities': {
+      const all = [...e.snapshot().communities];
+      if (owner && session) {
+        let isHeadAdmin = false;
+        try {
+          a.authorize(session, 'CREATE_COMMUNITY', client.communityId || communityId);
+          isHeadAdmin = true;
+        } catch {}
+        if (!isHeadAdmin && a.memberCommunities) {
+          const userComms = a.memberCommunities(owner);
+          if (userComms && userComms.length > 0) {
+            return userComms;
+          }
+        }
+      }
+      return all;
+    }
+    case 'listPeriods': {
+      const res = [];
+      for (const [k, status] of e.snapshot().periods) {
+        const [c, p] = JSON.parse(k);
+        if (c === targetCommunity) res.push({ periodId: p, status });
+      }
+      return res;
+    }
+    case 'adminAuditLog': {
+      a.authorize(session, 'READ_MEMBER', targetCommunity);
+      return auditLog.filter(x => !x.communityId || x.communityId === targetCommunity);
+    }
+    default: throw Error('UNKNOWN_ACTION');
+  }
+}
+
+const mutations = new Set([
+  'requestLogin', 'selfRegister', 'adminCreateCommunity', 'adminCreatePeriod', 'adminSetPeriodStatus',
+  'create', 'commit', 'progress', 'complete', 'cancel', 'adminRegister', 'adminCommit',
+  'adminProgress', 'adminTransfer', 'adminReopen', 'approve', 'login', 'logout',
+  'adminVerify', 'ticketSubmit', 'adminResolveTicket'
+]);
+
+// Full Snapshot & Rollback engine for all state components
+function captureFullSnapshot(client) {
+  return {
+    engine: e.snapshot(),
+    auth: a.snapshot(),
+    outbox: outbox.snapshot(),
+    tickets: JSON.parse(JSON.stringify(tickets)),
+    auditLog: JSON.parse(JSON.stringify(auditLog)),
+    testMailbox: new Map(Array.from(testMailbox.entries()).map(([k, v]) => [k, { ...v }])),
+    client: client ? { owner: client.owner, session: client.session, communityId: client.communityId, deviceId: client.deviceId } : null
+  };
+}
+
+function restoreFullSnapshot(snapshot, client) {
+  if (!snapshot) return;
+  const currentRateLimits = (a && a.getRateLimitsMap) ? a.getRateLimitsMap() : null;
+  e = Engine.restore(snapshot.engine);
+  a = Auth.restore(snapshot.auth);
+  if (currentRateLimits && a.setRateLimitsMap) a.setRateLimitsMap(currentRateLimits);
+  s = new Service(e, a);
+  outbox = Outbox.restore(snapshot.outbox);
+  tickets.length = 0;
+  if (snapshot.tickets) tickets.push(...snapshot.tickets);
+  auditLog.length = 0;
+  if (snapshot.auditLog) auditLog.push(...snapshot.auditLog);
+  testMailbox.clear();
+  if (snapshot.testMailbox) {
+    for (const [k, v] of snapshot.testMailbox.entries()) {
+      testMailbox.set(k, v);
+    }
+  }
+  if (client && snapshot.client) {
+    client.owner = snapshot.client.owner;
+    client.session = snapshot.client.session;
+    client.communityId = snapshot.client.communityId;
+    client.deviceId = snapshot.client.deviceId;
+  }
+}
+
+// Global serial mutex for state-changing mutations
+let mutationQueue = Promise.resolve();
+function serializeMutation(fn) {
+  const next = mutationQueue.then(fn, fn);
+  mutationQueue = next.catch(() => {});
+  return next;
+}
+
+function dispatch(action, input = {}, client = defaultClient) {
+  const isDeploy = process.env.NODE_ENV === 'production' || 
+                   process.env.SHAS_DEPLOY === '1' || 
+                   process.env.SHAS_PILOT_MODE === 'production';
+
+  if (mutations.has(action)) {
+    // Fail closed in deployment if sync or key missing
+    if (isDeploy) {
+      if (process.env.SHAS_FIREBASE_SYNC !== '1' || !process.env.SHAS_PILOT_FIREBASE_KEY) {
+        throw new Error('DEPLOYMENT_SYNC_REQUIRED: In deployment, SHAS_FIREBASE_SYNC=1 and SHAS_PILOT_FIREBASE_KEY are strictly required. Local-only mutations are forbidden.');
+      }
+    }
+    const snap = captureFullSnapshot(client);
+    try {
+      const result = dispatchRaw(action, input, client);
+      const activeCp = getActiveCheckpointPath();
+      if (activeCp) {
+        checkpoint.save(e, activeCp, a, { outbox, auditLog, tickets });
+      }
+      return result;
+    } catch (err) {
+      restoreFullSnapshot(snap, client);
+      throw err;
+    }
+  }
+  return dispatchRaw(action, input, client);
+}
+
+function createServer(opts = {}) {
+  const options = opts;
+  setReconciliationRequired(false);
+  const stagingUser = opts.stagingUser !== undefined ? opts.stagingUser : process.env.SHAS_PILOT_STAGING_USER;
+  const stagingPass = opts.stagingPass !== undefined ? opts.stagingPass : process.env.SHAS_PILOT_STAGING_PASSWORD;
+  const openAccess = opts.openAccess !== undefined ? opts.openAccess : (process.env.SHAS_OPEN_ACCESS === '1');
+  const onMutationSync = opts.onMutationSync || null;
+  const http = require('node:http'), fs = require('node:fs'), crypto = require('node:crypto');
+
+  return http.createServer(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    
+    // Staging gate (bypassed if openAccess)
+    if (!openAccess) {
+    if (!stagingUser || !stagingPass) {
+      res.statusCode = 401;
+      res.setHeader('WWW-Authenticate', 'Basic realm="Pilot Staging Area"');
+      res.setHeader('Content-Type', 'application/json');
+      return res.end(JSON.stringify({ ok: false, error: 'UNAUTHORIZED_CONFIG', message: 'Staging credentials not configured' }));
+    }
+
+    const authHeader = req.headers.authorization || '';
+    if (!authHeader.startsWith('Basic ')) {
+      res.statusCode = 401;
+      res.setHeader('WWW-Authenticate', 'Basic realm="Pilot Staging Area"');
+      res.setHeader('Content-Type', 'application/json');
+      return res.end(JSON.stringify({ ok: false, error: 'UNAUTHORIZED' }));
+    }
+    try {
+      const creds = Buffer.from(authHeader.slice(6), 'base64').toString('utf8');
+      const colonIdx = creds.indexOf(':');
+      const user = colonIdx !== -1 ? creds.slice(0, colonIdx) : '';
+      const pass = colonIdx !== -1 ? creds.slice(colonIdx + 1) : '';
+
+      const userBuf = Buffer.from(user, 'utf8');
+      const passBuf = Buffer.from(pass, 'utf8');
+      const expUserBuf = Buffer.from(stagingUser, 'utf8');
+      const expPassBuf = Buffer.from(stagingPass, 'utf8');
+
+      const userMatch = userBuf.length === expUserBuf.length && crypto.timingSafeEqual(userBuf, expUserBuf);
+      const passMatch = passBuf.length === expPassBuf.length && crypto.timingSafeEqual(passBuf, expPassBuf);
+
+      if (!userMatch || !passMatch) {
+        res.statusCode = 401;
+        res.setHeader('WWW-Authenticate', 'Basic realm="Pilot Staging Area"');
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify({ ok: false, error: 'UNAUTHORIZED' }));
+      }
+    } catch {
+      res.statusCode = 401;
+      res.setHeader('WWW-Authenticate', 'Basic realm="Pilot Staging Area"');
+      res.setHeader('Content-Type', 'application/json');
+      return res.end(JSON.stringify({ ok: false, error: 'UNAUTHORIZED' }));
+    }
+    }
+
+    const parsedPathname = (req.url || '/').split('?')[0];
+    if (parsedPathname === '/healthz' || parsedPathname === '/health') {
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/json');
+      return res.end(JSON.stringify({ ok: true, status: 'healthy', version: 1 }));
+    }
+    if ((req.method === 'GET' || req.method === 'HEAD') && parsedPathname === '/') {
+      await serializeMutation(async () => {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Content-Security-Policy', "default-src 'self' 'unsafe-inline'; frame-ancestors 'none';");
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('X-Frame-Options', 'DENY');
+        res.setHeader('Referrer-Policy', 'no-referrer');
+        if (req.method === 'HEAD') {
+          return res.end();
+        }
+        res.end(fs.readFileSync(__dirname + '/preview.html'));
+      });
+      return;
+    }
+    if (req.method !== 'POST' || parsedPathname !== '/api') {
+      res.statusCode = 404;
+      return res.end();
+    }
+    try {
+      let body = '';
+      for await (const c of req) {
+        body += c;
+        if (body.length > 16000) throw Error('TOO_LARGE');
+      }
+      const { action, input } = JSON.parse(body);
+      let key = (req.headers.cookie || '').match(/(?:^|; )demo_client=([a-f0-9]{64})(?:;|$)/)?.[1];
+      if (!clients.has(key)) {
+        key = crypto.randomBytes(32).toString('hex');
+        clients.set(key, newClient());
+        res.setHeader('Set-Cookie', 'demo_client=' + key + '; HttpOnly; SameSite=Strict; Path=/; Secure');
+      }
+      const client = clients.get(key);
+
+      const isMutation = mutations.has(action);
+
+      const executeRequest = async () => {
+        const isDeploy = process.env.NODE_ENV === 'production' || 
+                         process.env.SHAS_DEPLOY === '1' || 
+                         process.env.SHAS_PILOT_MODE === 'production';
+
+        if (reconciliationRequired && action !== 'reconcile' && action !== 'adminReconcile') {
+          res.statusCode = 503;
+          res.setHeader('Content-Type', 'application/json');
+          return res.end(JSON.stringify({
+            ok: false,
+            error: 'RECONCILIATION_REQUIRED',
+            message: 'System is frozen in fail-closed state pending cloud reconciliation: ' + (reconciliationReason || 'Uncertain mutation commit.')
+          }));
+        }
+
+        if (action === 'reconcile' || action === 'adminReconcile') {
+          if (options.reconcile) {
+            try {
+              const syncRes = await options.reconcile();
+              res.setHeader('Content-Type', 'application/json');
+              return res.end(JSON.stringify({ ok: true, data: syncRes }));
+            } catch (reconErr) {
+              res.statusCode = 503;
+              res.setHeader('Content-Type', 'application/json');
+              return res.end(JSON.stringify({ ok: false, error: 'RECONCILIATION_FAILED', message: reconErr.message }));
+            }
+          } else {
+            setReconciliationRequired(false);
+            res.setHeader('Content-Type', 'application/json');
+            return res.end(JSON.stringify({ ok: true, data: { reconciled: true } }));
+          }
+        }
+
+        if (isMutation && isDeploy && (!onMutationSync || process.env.SHAS_FIREBASE_SYNC !== '1' || !process.env.SHAS_PILOT_FIREBASE_KEY)) {
+          res.statusCode = 503;
+          res.setHeader('Content-Type', 'application/json');
+          return res.end(JSON.stringify({
+            ok: false,
+            error: 'DEPLOYMENT_SYNC_REQUIRED',
+            message: 'In deployment, SHAS_FIREBASE_SYNC=1 and SHAS_PILOT_FIREBASE_KEY are strictly required. Local-only mutations are forbidden.'
+          }));
+        }
+
+        const fullSnapshot = isMutation ? captureFullSnapshot(client) : null;
+        let result;
+        try {
+          result = dispatch(action, { ...input, isHttp: true }, client);
+        } catch (dispatchErr) {
+          if (fullSnapshot) restoreFullSnapshot(fullSnapshot, client);
+          res.setHeader('Content-Type', 'application/json');
+          return res.end(JSON.stringify({ ok: false, error: dispatchErr.message }));
+        }
+
+        if (onMutationSync && isMutation) {
+          try {
+            const activeCp = getActiveCheckpointPath();
+            await onMutationSync(action, activeCp);
+          } catch (syncErr) {
+            const isUncertain = syncErr.isUncertain ||
+                                syncErr.code === 'UNCERTAIN_COMMIT' ||
+                                String(syncErr.message).includes('RTDB_ETAG_MISSING') ||
+                                String(syncErr.message).includes('FIREBASE_ETAG_MISSING') ||
+                                String(syncErr.message).includes('RTDB_NETWORK_ERROR') ||
+                                String(syncErr.message).includes('RTDB_RESPONSE_CORRUPT') ||
+                                String(syncErr.message).includes('socket hang up') ||
+                                String(syncErr.message).includes('UNCERTAIN');
+
+            if (isUncertain) {
+              // UNCERTAIN OUTCOME: Cloud write may have succeeded.
+              // Local in-memory rollback creates split-brain.
+              // Enter frozen Fail-Closed state until cloud reconciliation.
+              setReconciliationRequired(true, syncErr.message);
+              res.statusCode = 503;
+              res.setHeader('Content-Type', 'application/json');
+              return res.end(JSON.stringify({
+                ok: false,
+                error: 'RECONCILIATION_REQUIRED',
+                message: syncErr.message
+              }));
+            }
+
+            // Certain pre-commit failure (CAS 412 or local constraint): safe to rollback
+            restoreFullSnapshot(fullSnapshot, client);
+            const activeCp = getActiveCheckpointPath();
+            if (activeCp && fsLocal.existsSync(activeCp)) {
+              checkpoint.save(e, activeCp, a, { outbox, auditLog, tickets });
+            }
+            res.statusCode = 503;
+            res.setHeader('Content-Type', 'application/json');
+            return res.end(JSON.stringify({ ok: false, error: 'FIREBASE_SYNC_FAILED', message: syncErr.message }));
+          }
+        }
+
+        if (result && typeof result === 'object') {
+          delete result.token;
+          delete result.mailPreview;
+        }
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ ok: true, data: result }));
+      };
+
+      // Read Isolation: ALL requests (mutations and queries) are serialized through serializeMutation.
+      await serializeMutation(executeRequest);
+    } catch (e) {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ ok: false, error: e.message }));
+    }
+  });
+}
+
+module.exports = {
+  dispatch,
+  newClient,
+  getTestMailbox: email => testMailbox.get((email || '').toLowerCase().trim()) || null,
+  clearTestMailbox: () => testMailbox.clear(),
+  isReconciliationRequired,
+  setReconciliationRequired,
+  restoreStateFromCheckpoint,
+  resetStateToEmpty,
+  createServer
+};
+
+if (require.main === module) {
+  createServer().listen(8765, '127.0.0.1', () => console.log('http://127.0.0.1:8765'));
+}
+
+
+
