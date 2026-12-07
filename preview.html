@@ -190,6 +190,8 @@ const READ_ACTIONS = new Set([
   'adminAuditLog', 'adminListTickets', 'getTestMailbox'
 ]);
 let pendingMutations = 0;
+let lastMutationFailed = false;
+let currentManagedCommitActionId = 0;
 
 function setSaveStatus(st, gen = currentNavGeneration) {
   if (isStale(gen)) return;
@@ -218,13 +220,14 @@ async function api(action, input = {}) {
     if (isMutation) {
       pendingMutations = Math.max(0, pendingMutations - 1);
       if (pendingMutations === 0) {
-        setSaveStatus('SAVED', apiGen);
+        setSaveStatus(lastMutationFailed ? 'OFFLINE' : 'SAVED', apiGen);
       }
     }
     return j.data;
   } catch (err) {
     if (isMutation) {
       pendingMutations = Math.max(0, pendingMutations - 1);
+      lastMutationFailed = true;
       setSaveStatus('OFFLINE', apiGen);
     }
     throw err;
@@ -239,6 +242,10 @@ function clearScopeState() {
   filteredCatalog = [];
   busy = false;
   currentCommitActionId++;
+  currentManagedCommitActionId++;
+  managedBusy = false;
+  pendingMutations = 0;
+  lastMutationFailed = false;
   if ($('items')) $('items').replaceChildren();
   if ($('choice')) $('choice').textContent = '';
   if ($('commit')) {
@@ -339,8 +346,8 @@ function select() {
   if ($('managedCommit') && typeof managedOwner !== 'undefined' && managedOwner) $('managedCommit').disabled = false;
 }
 
-function renderCatalogOptions() {
-  if (inTransition) return;
+function renderCatalogOptions(force = false) {
+  if (inTransition && !force) return;
   const q = $('catalogSearch')?.value.trim() || '';
   filteredCatalog = q ? catalog.filter(x => x.itemId.includes(q)) : [...catalog];
   $('items').replaceChildren(...filteredCatalog.map(x => new Option(x.itemId + ' (' + x.units + ' דפים)', x.itemId)));
@@ -403,9 +410,9 @@ $('commSelect').onchange = async () => {
     if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
     await load(thisGen);
     if (isStale(thisGen)) return;
-    await refresh(thisGen);
+    const refOk = await refresh(thisGen);
     if (isStale(thisGen)) return;
-    loadSucceeded = true;
+    if (refOk !== false) loadSucceeded = true;
   } catch (e) {
     if (isStale(thisGen)) return;
     clearScopeState();
@@ -414,6 +421,7 @@ $('commSelect').onchange = async () => {
     if (!isStale(thisGen)) {
       inTransition = false;
       setControlsDisabled(false);
+      if (catalog && catalog.length > 0 && (!filteredCatalog || filteredCatalog.length === 0)) renderCatalogOptions(true);
       if ($('commit')) $('commit').disabled = !loadSucceeded || !currentOwner || !selection;
     }
   }
@@ -432,9 +440,9 @@ $('periodSelect').onchange = async () => {
   try {
     await load(thisGen);
     if (isStale(thisGen)) return;
-    await refresh(thisGen);
+    const refOk = await refresh(thisGen);
     if (isStale(thisGen)) return;
-    loadSucceeded = true;
+    if (refOk !== false) loadSucceeded = true;
   } catch (e) {
     if (isStale(thisGen)) return;
     clearScopeState();
@@ -443,6 +451,7 @@ $('periodSelect').onchange = async () => {
     if (!isStale(thisGen)) {
       inTransition = false;
       setControlsDisabled(false);
+      if (catalog && catalog.length > 0 && (!filteredCatalog || filteredCatalog.length === 0)) renderCatalogOptions(true);
       if ($('commit')) $('commit').disabled = !loadSucceeded || !currentOwner || !selection;
     }
   }
@@ -450,9 +459,6 @@ $('periodSelect').onchange = async () => {
 
 async function refresh(expectedGen) {
   if (isStale(expectedGen)) return;
-  const st = await api('stats');
-  if (isStale(expectedGen)) return;
-  $('stats').textContent = st.participants + ' בעלי התחייבות פעילים | ' + st.commitments + ' התחייבויות | ' + st.completed + ' השלמות';
   const status = await api('status');
   if (isStale(expectedGen)) return;
   currentOwner = status.owner || null;
@@ -464,6 +470,9 @@ async function refresh(expectedGen) {
     await load(expectedGen);
     if (isStale(expectedGen)) return;
   }
+  const st = await api('stats');
+  if (isStale(expectedGen)) return;
+  $('stats').textContent = st.participants + ' בעלי התחייבות פעילים | ' + st.commitments + ' התחייבויות | ' + st.completed + ' השלמות';
   if (isStale(expectedGen)) return;
   $('adminPanel').hidden = !status.admin;
   $('commit').disabled = !status.owner || !selection || inTransition;
@@ -497,7 +506,7 @@ async function refresh(expectedGen) {
       $('own').replaceChildren(errEl);
       if ($('ownStats')) $('ownStats').textContent = '';
     }
-    return;
+    return false;
   }
   if (isStale(expectedGen)) return;
   let totalCommitted = rows.length, completedCount = 0, totalLearned = 0;
@@ -644,7 +653,7 @@ async function load(expectedGen) {
     const cat = await api('catalog');
     if (isStale(expectedGen)) return;
     catalog = cat;
-    renderCatalogOptions();
+    renderCatalogOptions(true);
   } catch (err) {
     if (isStale(expectedGen)) return;
     clearScopeState();
@@ -725,7 +734,10 @@ $('loginWithToken').onclick = async () => {
     if (res && res.communityId) {
       currentCommunity = res.communityId;
       if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
-      if (res.periodId && typeof localStorage !== 'undefined') localStorage.setItem('shas_period', res.periodId);
+      if (res.periodId) {
+        currentPeriod = res.periodId;
+        if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
+      }
     }
     $('accountStatus').textContent = 'התחברת בהצלחה בתור: ' + res.owner;
     $('tokenInput').value = '';
@@ -741,6 +753,7 @@ $('loginWithToken').onclick = async () => {
     if (!isStale(thisGen)) {
       inTransition = false;
       setControlsDisabled(false);
+      if (catalog && catalog.length > 0 && (!filteredCatalog || filteredCatalog.length === 0)) renderCatalogOptions(true);
     }
   }
 };
@@ -774,6 +787,7 @@ $('logout').onclick = async () => {
     if (!isStale(thisGen)) {
       inTransition = false;
       setControlsDisabled(false);
+      if (catalog && catalog.length > 0 && (!filteredCatalog || filteredCatalog.length === 0)) renderCatalogOptions(true);
     }
   }
 };
@@ -801,6 +815,7 @@ $('registerDemo').onclick = async () => {
 
 $('managedCommit').onclick = async () => {
   if (managedBusy || !managedOwner || !selection || inTransition) return;
+  const actionId = ++currentManagedCommitActionId;
   managedBusy = true;
   $('managedCommit').disabled = true;
   const thisGen = currentNavGeneration;
@@ -837,9 +852,11 @@ $('managedCommit').onclick = async () => {
     if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod) return;
     $('msg').textContent = e.message;
   } finally {
-    managedBusy = false;
-    if (!isStale(thisGen) && currentCommunity === thisComm && currentPeriod === thisPeriod && managedOwner === targetOwner) {
-      $('managedCommit').disabled = !managedOwner || !selection || inTransition;
+    if (actionId === currentManagedCommitActionId) {
+      managedBusy = false;
+      if (!isStale(thisGen) && currentCommunity === thisComm && currentPeriod === thisPeriod && managedOwner === targetOwner) {
+        $('managedCommit').disabled = !managedOwner || !selection || inTransition;
+      }
     }
   }
 };
@@ -1132,7 +1149,11 @@ async function handleUrlLoginToken() {
     if (res && res.communityId) {
       currentCommunity = res.communityId;
       if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
-      if (res.periodId && typeof localStorage !== 'undefined') localStorage.setItem('shas_period', res.periodId);
+    }
+    if (res && res.periodId) {
+      currentPeriod = res.periodId;
+      if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
+      if ($('periodSelect')) $('periodSelect').value = currentPeriod;
     }
     $("accountStatus").textContent = "התחברת בהצלחה בתור: " + (res.owner || "חבר קהילה");
     await loadCommunities(thisGen);
@@ -1148,6 +1169,7 @@ async function handleUrlLoginToken() {
     if (!isStale(thisGen)) {
       inTransition = false;
       setControlsDisabled(false);
+      if (catalog && catalog.length > 0 && (!filteredCatalog || filteredCatalog.length === 0)) renderCatalogOptions(true);
     }
   }
 }

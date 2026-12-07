@@ -713,72 +713,53 @@ test('Audit 1533: commit busy tracking resets safely when generation changes mid
   assert.equal(env.evalIn('busy'), false);
 });
 
-test('Audit 1533: inTransition blocks select() and disables controls during community/period switch', async () => {
+test('Audit 1538: renderCatalogOptions populates items after transition ends', async () => {
   const env = createEnv(async (url, opts) => {
-    return { ok: true, json: async () => ({ ok: true, data: [] }) };
+    return { ok: true, json: async () => ({ ok: true, data: [{ itemId: 'ברכות', units: 10, cycle: 1 }] }) };
   });
 
   env.evalIn('inTransition = true');
-  env.evalIn('catalog = [{ itemId: "ברכות", units: 10, cycle: 1 }]');
-  env.evalIn('filteredCatalog = [{ itemId: "ברכות", units: 10, cycle: 1 }]');
-  env.$('items').value = 'ברכות';
-
-  // select() while inTransition must return early without setting selection
-  env.evalIn('select()');
-  assert.equal(env.evalIn('selection'), null);
+  await env.evalIn('load(currentNavGeneration)');
+  // Even if load finished, inTransition=false finally must render catalog
+  env.evalIn('inTransition = false; setControlsDisabled(false); if (catalog && catalog.length > 0 && (!filteredCatalog || filteredCatalog.length === 0)) renderCatalogOptions(true);');
+  assert.equal(env.$('items').children.length, 1);
+  assert.equal(env.$('items').value, 'ברכות');
 });
 
-test('Audit 1533: READ_ACTIONS do not trigger SAVING badge, mutations trigger SAVING/SAVED', async () => {
-  const env = createEnv(async (url, opts) => {
-    return { ok: true, json: async () => ({ ok: true, data: {} }) };
-  });
-
-  // Call stats (read action)
-  env.evalIn('badge = $("saveBadge"); badge.textContent = "init";');
-  await env.evalIn('api("stats")');
-  assert.equal(env.$('saveBadge').textContent, 'init');
-
-  // Call create (mutation action)
-  const p = env.evalIn('api("create", { itemId: "ברכות" })');
-  // Badge immediately sets to saving
-  assert.equal(env.$('saveBadge').textContent, 'שומר...');
-  await p;
-  assert.equal(env.$('saveBadge').textContent, 'נשמר');
-});
-
-test('Audit 1533: commit busy tracking resets safely when generation changes mid-flight', async () => {
-  let resolveCreate = null;
-  const slowCreate = new Promise(res => { resolveCreate = res; });
-
+test('Audit 1538: mutation failure leaves OFFLINE badge without being masked by subsequent read', async () => {
   const env = createEnv(async (url, opts) => {
     const body = JSON.parse(opts.body);
     if (body.action === 'create') {
-      await slowCreate;
-      return { ok: true, json: async () => ({ ok: true, data: { success: true } }) };
+      return { ok: false, json: async () => ({ ok: false, error: 'Network Error' }) };
     }
     return { ok: true, json: async () => ({ ok: true, data: {} }) };
   });
 
-  env.evalIn('currentOwner = "user1"');
-  env.evalIn('selection = { itemId: "ברכות", requestedCycle: 1, idempotencyKey: "key-1" }');
-  env.$('commit').disabled = false;
+  try {
+    await env.evalIn('api("create", { itemId: "ברכות" })');
+  } catch (e) {}
 
-  const commitPromise = env.$('commit').onclick();
-  assert.equal(env.evalIn('busy'), true);
-  assert.equal(env.$('commit').disabled, true);
+  assert.equal(env.$('saveBadge').textContent, 'ממתין לחיבור / לא נשמר');
+  // Subsequent read action must not change OFFLINE to SAVED
+  await env.evalIn('api("stats")');
+  assert.equal(env.$('saveBadge').textContent, 'ממתין לחיבור / לא נשמר');
+});
 
-  // User switches community/period mid-flight -> bumps generation and clears scope
-  env.evalIn('++currentNavGeneration');
-  env.evalIn('clearScopeState()');
+test('Audit 1538: handleUrlLoginToken sets currentPeriod directly', async () => {
+  const env = createEnv(async (url, opts) => {
+    const body = JSON.parse(opts.body);
+    if (body.action === 'login') {
+      return { ok: true, json: async () => ({ ok: true, data: { owner: 'user1', communityId: 'comm-2', periodId: 'period-2' } }) };
+    }
+    if (body.action === 'listCommunities') return { ok: true, json: async () => ({ ok: true, data: ['comm-2'] }) };
+    if (body.action === 'listPeriods') return { ok: true, json: async () => ({ ok: true, data: [{ periodId: 'period-2', status: 'ACTIVE' }] }) };
+    if (body.action === 'status') return { ok: true, json: async () => ({ ok: true, data: { owner: 'user1', communityId: 'comm-2' } }) };
+    if (body.action === 'stats') return { ok: true, json: async () => ({ ok: true, data: { participants: 1, commitments: 1, completed: 0 } }) };
+    return { ok: true, json: async () => ({ ok: true, data: [] }) };
+  });
 
-  assert.equal(env.evalIn('busy'), false);
-  assert.equal(env.evalIn('selection'), null);
-
-  // Now slow create completes
-  resolveCreate();
-  await commitPromise;
-
-  // Stale completion must not set msg to "ההתחייבות נשמרה"
-  assert.notEqual(env.$('msg').textContent, 'ההתחייבות נשמרה');
-  assert.equal(env.evalIn('busy'), false);
+  env.evalIn('window.location.hash = "#login=token123"');
+  await env.evalIn('handleUrlLoginToken()');
+  assert.equal(env.evalIn('currentCommunity'), 'comm-2');
+  assert.equal(env.evalIn('currentPeriod'), 'period-2');
 });
