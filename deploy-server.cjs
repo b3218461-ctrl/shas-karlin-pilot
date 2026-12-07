@@ -9,15 +9,15 @@ async function launchDeployServer(options = {}) {
   const openAccess = options.openAccess !== undefined ? options.openAccess : (process.env.SHAS_OPEN_ACCESS === '1');
   const sync = process.env.SHAS_FIREBASE_SYNC;
   const key = process.env.SHAS_PILOT_FIREBASE_KEY;
-  const stagingUser = options.stagingUser !== undefined ? options.stagingUser : process.env.SHAS_PILOT_STAGING_USER;
-  const stagingPass = options.stagingPass !== undefined ? options.stagingPass : process.env.SHAS_PILOT_STAGING_PASSWORD;
+  const stagingUser = options.stagingUser !== undefined ? options.stagingUser : (process.env.STAGING_AUTH_USER || process.env.SHAS_PILOT_STAGING_USER);
+  const stagingPass = options.stagingPass !== undefined ? options.stagingPass : (process.env.STAGING_AUTH_PASS || process.env.SHAS_PILOT_STAGING_PASSWORD);
 
   // Hard enforcement before any listening:
   if (!options.fbClient && (sync !== '1' || !key)) {
     throw new Error('DEPLOY_FATAL: Mandatory deployment requires SHAS_FIREBASE_SYNC=1 and SHAS_PILOT_FIREBASE_KEY');
   }
   if (!openAccess && (!stagingUser || !stagingPass)) {
-    throw new Error('DEPLOY_FATAL: Mandatory deployment requires staging credentials (SHAS_PILOT_STAGING_USER and SHAS_PILOT_STAGING_PASSWORD)');
+    throw new Error('DEPLOY_FATAL: Mandatory deployment requires staging credentials (SHAS_PILOT_STAGING_USER / STAGING_AUTH_USER and SHAS_PILOT_STAGING_PASSWORD / STAGING_AUTH_PASS)');
   }
 
   // Create server in deployment mode (test routes permanently disabled)
@@ -35,10 +35,10 @@ async function launchDeployServer(options = {}) {
 
 if (require.main === module) {
   const port = parseInt(process.env.PORT || '8765', 10);
-  if (!process.env.SHAS_PILOT_STAGING_USER) process.env.SHAS_PILOT_STAGING_USER = 'shas-pilot';
-  if (!process.env.SHAS_PILOT_STAGING_PASSWORD) process.env.SHAS_PILOT_STAGING_PASSWORD = 'pilot-karlin-secure-2026';
   delete process.env.SHAS_OPEN_ACCESS;
-  launchDeployServer({ openAccess: false, stagingUser: 'shas-pilot', stagingPass: 'pilot-karlin-secure-2026' })
+  const stagingUser = process.env.STAGING_AUTH_USER || process.env.SHAS_PILOT_STAGING_USER;
+  const stagingPass = process.env.STAGING_AUTH_PASS || process.env.SHAS_PILOT_STAGING_PASSWORD;
+  launchDeployServer({ openAccess: false, stagingUser, stagingPass })
     .then(({ server }) => {
       const host = process.env.HOST || '0.0.0.0';
       server.listen(port, host, () => {

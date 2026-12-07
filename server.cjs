@@ -52,8 +52,8 @@ async function createServerWithSync(options = {}) {
                    process.env.SHAS_PILOT_MODE === 'production' ||
                    options.isDeploy === true;
 
-  const stagingUser = options.stagingUser !== undefined ? options.stagingUser : process.env.SHAS_PILOT_STAGING_USER;
-  const stagingPass = options.stagingPass !== undefined ? options.stagingPass : process.env.SHAS_PILOT_STAGING_PASSWORD;
+  const stagingUser = options.stagingUser !== undefined ? options.stagingUser : (process.env.STAGING_AUTH_USER || process.env.SHAS_PILOT_STAGING_USER);
+  const stagingPass = options.stagingPass !== undefined ? options.stagingPass : (process.env.STAGING_AUTH_PASS || process.env.SHAS_PILOT_STAGING_PASSWORD);
 
   // Startup Fail-Closed: in deployment mode, sync, key AND staging credentials are strictly required at startup!
   if (isDeploy) {
