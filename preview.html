@@ -178,6 +178,8 @@ let catalog = [], filteredCatalog = [], selection = null, consent = null, busy =
 let currentCommunity = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_community')) || 'demo';
 let currentPeriod = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_period')) || 'demo';
 
+let currentNavGeneration = 0;
+const isStale = (gen) => typeof gen !== 'number' || gen !== currentNavGeneration;
 let currentOwner = null;
 
 function setSaveStatus(st, gen = currentNavGeneration) {
@@ -276,7 +278,7 @@ function select() {
   selection = { itemId: x.itemId, requestedCycle: x.cycle, idempotencyKey: crypto.randomUUID() };
   consent = null;
   $('choice').textContent = 'מחזור ' + x.cycle + ' (' + x.units + ' דפים)';
-  $('commit').disabled = false;
+  $('commit').disabled = !currentOwner;
   $('commit').textContent = 'אישור התחייבות';
   if ($('managedCommit') && typeof managedOwner !== 'undefined' && managedOwner) $('managedCommit').disabled = false;
 }
@@ -330,8 +332,6 @@ async function loadCommunities(expectedGen) {
   }
 }
 
-let currentNavGeneration = 0;
-const isStale = (gen) => typeof gen !== 'number' || gen !== currentNavGeneration;
 
 $('commSelect').onchange = async () => {
   const thisGen = ++currentNavGeneration;
@@ -341,7 +341,12 @@ $('commSelect').onchange = async () => {
   if ($('commit')) $('commit').disabled = true;
   currentCommunity = $('commSelect').value;
   if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
-  // P1 requirement 1511: Immediately clear all community-specific views before any network calls
+  // P1 requirement 1511 & 1531: Immediately clear all community-specific views, selection and managed state
+  selection = null;
+  consent = null;
+  managedOwner = null;
+  if ($('managedCommit')) $('managedCommit').disabled = true;
+  if ($('adminPanel')) $('adminPanel').hidden = true;
   if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
   if ($('rows')) $('rows').replaceChildren();
   if ($('adminOutput')) { $('adminOutput').replaceChildren(); $('adminOutput').style.display = 'none'; }
@@ -390,6 +395,11 @@ $('periodSelect').onchange = async () => {
   if ($('commit')) $('commit').disabled = true;
   currentPeriod = $('periodSelect').value;
   if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
+  // Audit 1531: Immediately clear selection, consent, managed state and views
+  selection = null;
+  consent = null;
+  managedOwner = null;
+  if ($('managedCommit')) $('managedCommit').disabled = true;
   if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
   if ($('rows')) $('rows').replaceChildren();
   if ($('adminOutput')) { $('adminOutput').replaceChildren(); $('adminOutput').style.display = 'none'; }
@@ -462,10 +472,21 @@ async function refresh(expectedGen) {
   }
 
   let rows = [];
+  let listLoadFailed = false;
   try {
     rows = await api('list');
   } catch (e) {
-    rows = [];
+    listLoadFailed = true;
+    if (!isStale(expectedGen)) {
+      if ($('msg')) $('msg').textContent = 'שגיאה בטעינת התחייבויות אישיות: ' + e.message;
+      const errEl = document.createElement('div');
+      errEl.style.color = '#c00';
+      errEl.style.padding = '8px 0';
+      errEl.textContent = 'שגיאה בטעינת נתונים: ' + e.message;
+      $('own').replaceChildren(errEl);
+      if ($('ownStats')) $('ownStats').textContent = '';
+    }
+    return;
   }
   if (isStale(expectedGen)) return;
   let totalCommitted = rows.length, completedCount = 0, totalLearned = 0;
@@ -575,8 +596,10 @@ $('commit').onclick = async () => {
     if (isStale(thisGen) || currentCommunity !== thisComm) return;
     $('msg').textContent = 'לא נשמר: ' + e.message;
   } finally {
-    busy = false;
-    $('commit').disabled = !selection || !currentOwner;
+    if (!isStale(thisGen) && currentCommunity === thisComm) {
+      busy = false;
+      $('commit').disabled = !selection || !currentOwner;
+    }
   }
 };
 
@@ -660,11 +683,19 @@ $('loginWithToken').onclick = async () => {
   currentOwner = null;
   selection = null;
   consent = null;
+  managedOwner = null;
   catalog = [];
   filteredCatalog = [];
   $('items').replaceChildren();
   $('choice').textContent = '';
   if ($('commit')) $('commit').disabled = true;
+  if ($('managedCommit')) $('managedCommit').disabled = true;
+  if ($('adminPanel')) $('adminPanel').hidden = true;
+  if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
+  if ($('adminOutput')) { $('adminOutput').replaceChildren(); $('adminOutput').style.display = 'none'; }
+  if ($('rows')) $('rows').replaceChildren();
+  if ($('own')) $('own').replaceChildren();
+  if ($('ownStats')) $('ownStats').textContent = '';
   try {
     const res = await api('login', { token, adminPassword });
     if (isStale(thisGen)) return;
@@ -691,29 +722,39 @@ $('logout').onclick = async () => {
   currentOwner = null;
   selection = null;
   consent = null;
+  managedOwner = null;
   catalog = [];
   filteredCatalog = [];
   $('items').replaceChildren();
   $('choice').textContent = '';
   if ($('commit')) $('commit').disabled = true;
-  await api('logout');
-  if (isStale(thisGen)) return;
-  $('accountStatus').textContent = 'התנתקת מהמערכת';
-  $('rows').replaceChildren();
-  managedOwner = null;
-  $('managedCommit').disabled = true;
+  if ($('managedCommit')) $('managedCommit').disabled = true;
+  if ($('adminPanel')) $('adminPanel').hidden = true;
+  if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
+  if ($('adminOutput')) { $('adminOutput').replaceChildren(); $('adminOutput').style.display = 'none'; }
+  if ($('rows')) $('rows').replaceChildren();
+  if ($('own')) $('own').replaceChildren();
+  if ($('ownStats')) $('ownStats').textContent = '';
   $('managedStatus').textContent = '';
-  currentCommunity = 'demo';
-  currentPeriod = 'demo';
-  if (typeof localStorage !== 'undefined') {
-    localStorage.removeItem('shas_community');
-    localStorage.removeItem('shas_period');
+  try {
+    await api('logout');
+    if (isStale(thisGen)) return;
+    $('accountStatus').textContent = 'התנתקת מהמערכת';
+    currentCommunity = 'demo';
+    currentPeriod = 'demo';
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem('shas_community');
+      localStorage.removeItem('shas_period');
+    }
+    await loadCommunities(thisGen);
+    if (isStale(thisGen)) return;
+    await load(thisGen);
+    if (isStale(thisGen)) return;
+    await refresh(thisGen);
+  } catch (e) {
+    if (isStale(thisGen)) return;
+    $('accountStatus').textContent = 'שגיאה בהתנתקות מהמערכת: ' + e.message;
   }
-  await loadCommunities(thisGen);
-  if (isStale(thisGen)) return;
-  await load(thisGen);
-  if (isStale(thisGen)) return;
-  await refresh(thisGen);
 };
 
 let managedOwner = null;
@@ -739,23 +780,24 @@ $('registerDemo').onclick = async () => {
 $('managedCommit').onclick = async () => {
   const thisGen = currentNavGeneration;
   const thisComm = currentCommunity;
+  const thisPeriod = currentPeriod;
   try {
     if (!managedOwner || !selection) return;
-    const q = { ...selection, owner: managedOwner, idempotencyKey: crypto.randomUUID(), communityId: thisComm };
+    const q = { ...selection, owner: managedOwner, idempotencyKey: crypto.randomUUID(), communityId: thisComm, periodId: thisPeriod };
     let r = await api('adminCommit', q);
     while (!r.success) {
-      if (isStale(thisGen) || currentCommunity !== thisComm) return;
+      if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod) return;
       if (!confirm('לאשר מחזור ' + r.suggestedCycle + '?')) return;
       r = await api('adminCommit', { ...q, consentedCycle: r.suggestedCycle });
     }
-    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod) return;
     await load(thisGen);
-    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod) return;
     await refresh(thisGen);
-    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod) return;
     await renderAdmin(thisGen, thisComm, thisPeriod);
   } catch (e) {
-    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod) return;
     $('msg').textContent = e.message;
   }
 };
@@ -789,14 +831,14 @@ async function renderAdmin(expectedGen, expectedComm, expectedPeriod) {
         const actionGen = currentNavGeneration;
         const actionComm = currentCommunity;
         const actionPeriod = currentPeriod;
-        await api('approve', { itemId: r.itemId, cycle: r.cycleNumber, owner: r.actorId, communityId: actionComm });
+        await api('approve', { itemId: r.itemId, cycle: r.cycleNumber, owner: r.actorId, communityId: actionComm, periodId: actionPeriod });
         if (isStale(actionGen) || currentCommunity !== actionComm) return;
         if (actionPeriod && currentPeriod !== actionPeriod) return;
         el.remove();
         await renderAdmin(actionGen, actionComm, actionPeriod);
       });
     }
-    const q = { itemId: r.itemId, cycle: r.cycleNumber, owner: r.actorId, revision: r.revision };
+    const q = { itemId: r.itemId, cycle: r.cycleNumber, owner: r.actorId, revision: r.revision, periodId: targetPeriod };
     if (r.status === 'COMMITTED') {
       const n = document.createElement('input');
       n.type = 'number'; n.min = 1;
@@ -1021,11 +1063,19 @@ async function handleUrlLoginToken() {
     currentOwner = null;
     selection = null;
     consent = null;
+    managedOwner = null;
     catalog = [];
     filteredCatalog = [];
     $('items').replaceChildren();
     $('choice').textContent = '';
     if ($('commit')) $('commit').disabled = true;
+    if ($('managedCommit')) $('managedCommit').disabled = true;
+    if ($('adminPanel')) $('adminPanel').hidden = true;
+    if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
+    if ($('adminOutput')) { $('adminOutput').replaceChildren(); $('adminOutput').style.display = 'none'; }
+    if ($('rows')) $('rows').replaceChildren();
+    if ($('own')) $('own').replaceChildren();
+    if ($('ownStats')) $('ownStats').textContent = '';
     $("accountStatus").textContent = "מאמת קישור כניסה...";
     const res = await api("login", { token: rawToken });
     if (isStale(thisGen)) return;

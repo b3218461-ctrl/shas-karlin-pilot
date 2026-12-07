@@ -36,6 +36,7 @@ function createEnv(fetchHandler) {
       setAttribute(k, v) { this[k] = v; },
       getAttribute(k) { return this[k]; },
       focus() {},
+      cloneNode(deep) { const c = makeEl(this.id); c.textContent = this.textContent; return c; },
       click() { if (this.onclick) this.onclick(); }
     };
   }
@@ -47,6 +48,7 @@ function createEnv(fetchHandler) {
   const document = {
     getElementById: $,
     createElement(tag) { return makeEl(tag); },
+    createTextNode(text) { const el = makeEl('text'); el.textContent = text; return el; },
     body: makeEl('body')
   };
 
@@ -221,21 +223,31 @@ test('Audit 1525: Point 5 - admin.onclick handles manual click with Event object
 test('Audit 1525: Point 4 & 9 - Inverted out-of-order network responses discarded by generation guard', async () => {
   let resolveReq1 = null;
   const req1Promise = new Promise(res => { resolveReq1 = res; });
+  let postedMutations = [];
 
   const env = createEnv(async (url, opts) => {
     const body = JSON.parse(opts.body);
+    if (body.action === 'adminProgress' || body.action === 'commit' || body.action === 'approve') {
+      postedMutations.push(body.action);
+    }
+    if (body.action === 'status') {
+      return { ok: true, json: async () => ({ ok: true, data: { owner: 'user1', admin: false } }) };
+    }
+    if (body.action === 'stats') {
+      return { ok: true, json: async () => ({ ok: true, data: { participants: 1, commitments: 1, completed: 0 } }) };
+    }
     if (body.action === 'list') {
       if (body.input.communityId === 'slow-comm') {
         await req1Promise;
-        return { ok: true, json: async () => ({ ok: true, data: [{ id: 'stale-unit', title: 'ישן' }] }) };
+        return { ok: true, json: async () => ({ ok: true, data: [{ itemId: 'stale-unit', cycleNumber: 1, units: 10, completedUnits: 0, progress: [] }] }) };
       }
-      return { ok: true, json: async () => ({ ok: true, data: [{ id: 'fresh-unit', title: 'חדש' }] }) };
+      return { ok: true, json: async () => ({ ok: true, data: [{ itemId: 'fresh-unit', cycleNumber: 1, units: 10, completedUnits: 0, progress: [] }] }) };
     }
     return {
       ok: true,
       json: async () => {
         if (body.action === 'catalog') return { ok: true, data: [] };
-        if (body.action === 'listCommunities') return { ok: true, data: ['demo'] };
+        if (body.action === 'listCommunities') return { ok: true, data: ['demo', 'slow-comm', 'fast-comm'] };
         if (body.action === 'listPeriods') return { ok: true, data: [{ periodId: 'demo', status: 'ACTIVE' }] };
         return { ok: true, data: [] };
       }
@@ -256,29 +268,44 @@ test('Audit 1525: Point 4 & 9 - Inverted out-of-order network responses discarde
   resolveReq1();
   await refresh1Promise;
 
-  // Stale response must not have overwritten currentCommunity
+  // Stale response must not have overwritten currentCommunity or rendered into DOM
   assert.equal(env.evalIn('currentCommunity'), 'fast-comm');
+  // Ensure DOM for own commitments reflects fast-comm, not stale-comm
+  assert.equal(env.$('own').children.length > 0, true);
+  const ownText = JSON.stringify(env.$('own').children);
+  assert.ok(ownText.includes('fresh-unit'));
+  assert.ok(!ownText.includes('stale-unit'));
+  // And no forbidden mutations were executed
+  assert.equal(postedMutations.length, 0);
 });
 
 test('Audit 1525: Point 6 & 7 - Community switch during retry suppresses stale DOM writes', async () => {
-  let retryTriggered = false;
+  let progressCalls = 0;
+  let adminListCalls = 0;
+  let resolveAdminList = null;
+  let slowAdminListPromise = null;
+
   const env = createEnv(async (url, opts) => {
     const body = JSON.parse(opts.body);
     if (body.action === 'adminList') {
+      adminListCalls++;
+      if (slowAdminListPromise) {
+        await slowAdminListPromise;
+      }
       return {
         ok: true,
         json: async () => ({
           ok: true,
           data: [
-            { itemId: 'שבת', actorId: 'user1', cycleNumber: 1, unitId: 1, status: 'COMMITTED', progress: [1], revision: 1 }
+            { itemId: 'שבת', actorId: 'user1', cycleNumber: 1, unitId: 1, status: 'COMMITTED', progress: [1], revision: 2 }
           ]
         })
       };
     }
     if (body.action === 'adminProgress') {
-      if (!retryTriggered) {
-        retryTriggered = true;
-        // Simulate REVISION_CONFLICT
+      progressCalls++;
+      if (progressCalls === 1) {
+        // First attempt triggers REVISION_CONFLICT
         return { ok: false, status: 409, json: async () => ({ ok: false, error: 'REVISION_CONFLICT', revision: 2 }) };
       }
       return { ok: true, json: async () => ({ ok: true, data: { success: true, revision: 2 } }) };
@@ -286,7 +313,7 @@ test('Audit 1525: Point 6 & 7 - Community switch during retry suppresses stale D
     return {
       ok: true,
       json: async () => {
-        if (body.action === 'catalog') return { ok: true, data: [] };
+        if (body.action === 'catalog') return { ok: true, data: [{ itemId: 'שבת', units: 10, cycle: 1 }] };
         if (body.action === 'listCommunities') return { ok: true, data: ['comm-a', 'comm-b'] };
         if (body.action === 'listPeriods') return { ok: true, data: [{ periodId: 'demo', status: 'ACTIVE' }] };
         return { ok: true, data: [] };
@@ -298,14 +325,32 @@ test('Audit 1525: Point 6 & 7 - Community switch during retry suppresses stale D
   await env.evalIn('renderAdmin(currentNavGeneration, "comm-a")');
   assert.equal(env.$('rows').children.length > 0, true);
 
-  // Now switch community mid-flight
+  // Find the action button created in rows (the progress button created by button(el, 'סימון יחידה', ...))
+  const rowEl = env.$('rows').children[0];
+  const progressBtn = rowEl.children.find(c => c.textContent === 'ביטול יחידה' || c.textContent === 'סימון יחידה');
+  assert.ok(progressBtn, 'Progress button must exist');
+
+  // Set up slowAdminListPromise during retry to simulate community switch while retry is in flight
+  slowAdminListPromise = new Promise(res => { resolveAdminList = res; });
+
+  const clickPromise = progressBtn.click();
+
+  // Wait a microtask for progress to fail with REVISION_CONFLICT and reach adminList
+  await new Promise(res => setTimeout(res, 5));
+
+  // Mid-flight: switch community and advance generation
   env.evalIn('currentCommunity = "comm-b"');
   env.evalIn('currentNavGeneration = 99');
-
-  // Stale renderAdmin on previous generation must not write to DOM
   env.$('rows').children = [];
-  await env.evalIn('renderAdmin(1, "comm-a")');
-  assert.equal(env.$('rows').children.length, 0); // Preserved empty, no stale render
+
+  // Resolve adminList now
+  resolveAdminList();
+  await clickPromise;
+
+  // Stale retry must NOT have written to DOM in comm-b or restored rows
+  assert.equal(env.$('rows').children.length, 0);
+  assert.equal(progressCalls, 1); // Second call suppressed because scope changed
+  assert.equal(adminListCalls, 2); // Initial list + 1 list in retry
 });
 
 test('Audit 1525: Point 8 & 9 - Login and Logout bump generation and isolate session state', async () => {
@@ -483,4 +528,117 @@ test('Audit 1529: Mid-flight account logout/switch discards pending requests and
   // Stale user must not have been restored
   assert.equal(env.evalIn('currentOwner'), null);
   assert.equal(env.$('commit').disabled, true);
+});
+
+test('Audit 1531: Overlapping requests do not leave a wrong SAVED status', async () => {
+  let resolveSlow = null;
+  const slowPromise = new Promise(res => { resolveSlow = res; });
+
+  const env = createEnv(async (url, opts) => {
+    const body = JSON.parse(opts.body);
+    if (body.action === 'slowAction') {
+      await slowPromise;
+      return { ok: true, json: async () => ({ ok: true, data: {} }) };
+    }
+    if (body.action === 'fastAction') {
+      return { ok: false, status: 500, json: async () => ({ ok: false, error: 'SERVER_ERROR' }) };
+    }
+    return { ok: true, json: async () => ({ ok: true, data: {} }) };
+  });
+
+  // Wait for initial page boot promises to settle
+  await new Promise(res => setTimeout(res, 20));
+
+  // Call slowAction in Gen 1
+  const gen1 = env.evalIn('currentNavGeneration');
+  const p1 = env.evalIn('api("slowAction")');
+  assert.equal(env.$('saveBadge').textContent, 'שומר...');
+
+  // User navigates / bumps generation, causing gen 2
+  env.evalIn('++currentNavGeneration');
+  const gen2 = env.evalIn('currentNavGeneration');
+
+  // Gen 2 makes a fast failing call
+  let p2Failed = false;
+  try {
+    await env.evalIn('api("fastAction")');
+  } catch (e) {
+    p2Failed = true;
+  }
+  assert.equal(p2Failed, true);
+  // Status in Gen 2 reflects OFFLINE / not saved
+  assert.equal(env.$('saveBadge').textContent, 'ממתין לחיבור / לא נשמר');
+
+  // Now resolve the stale Gen 1 slow request
+  resolveSlow();
+  await p1;
+
+  // Stale Gen 1 resolution must NOT overwrite badge with 'נשמר' because Gen 1 is stale!
+  assert.notEqual(env.$('saveBadge').textContent, 'נשמר');
+  assert.equal(env.$('saveBadge').textContent, 'ממתין לחיבור / לא נשמר');
+});
+
+test('Audit 1531: commSelect and periodSelect immediately clear selection, consent and managedOwner', async () => {
+  const env = createEnv(async (url, opts) => {
+    const body = JSON.parse(opts.body);
+    if (body.action === 'listCommunities') return { ok: true, json: async () => ({ ok: true, data: ['comm1', 'comm2'] }) };
+    if (body.action === 'listPeriods') return { ok: true, json: async () => ({ ok: true, data: [{ periodId: 'p1', status: 'ACTIVE' }, { periodId: 'p2', status: 'ACTIVE' }] }) };
+    if (body.action === 'catalog') return { ok: true, json: async () => ({ ok: true, data: [{ itemId: 'ברכות', units: 10, cycle: 1 }] }) };
+    if (body.action === 'stats') return { ok: true, json: async () => ({ ok: true, data: { participants: 0, commitments: 0, completed: 0 } }) };
+    if (body.action === 'status') return { ok: true, json: async () => ({ ok: true, data: { owner: 'user1', admin: true } }) };
+    if (body.action === 'list') return { ok: true, json: async () => ({ ok: true, data: [] }) };
+    return { ok: true, json: async () => ({ ok: true, data: {} }) };
+  });
+
+  // Seed selection, consent and managedOwner
+  env.evalIn('selection = { itemId: "ברכות", requestedCycle: 1 }');
+  env.evalIn('consent = 1');
+  env.evalIn('managedOwner = "managed-user-1"');
+  env.$('managedCommit').disabled = false;
+
+  // Change community
+  env.$('commSelect').value = 'comm2';
+  await env.$('commSelect').onchange();
+
+  assert.equal(env.evalIn('selection'), null);
+  assert.equal(env.evalIn('consent'), null);
+  assert.equal(env.evalIn('managedOwner'), null);
+  assert.equal(env.$('managedCommit').disabled, true);
+
+  // Reseed and change period
+  env.evalIn('selection = { itemId: "ברכות", requestedCycle: 1 }');
+  env.evalIn('consent = 1');
+  env.evalIn('managedOwner = "managed-user-1"');
+  env.$('managedCommit').disabled = false;
+
+  env.$('periodSelect').value = 'p2';
+  await env.$('periodSelect').onchange();
+
+  assert.equal(env.evalIn('selection'), null);
+  assert.equal(env.evalIn('consent'), null);
+  assert.equal(env.evalIn('managedOwner'), null);
+  assert.equal(env.$('managedCommit').disabled, true);
+});
+
+test('Audit 1531: refresh handles list failure gracefully without showing zero as commitments', async () => {
+  const env = createEnv(async (url, opts) => {
+    const body = JSON.parse(opts.body);
+    if (body.action === 'status') return { ok: true, json: async () => ({ ok: true, data: { owner: 'user1', admin: false } }) };
+    if (body.action === 'stats') return { ok: true, json: async () => ({ ok: true, data: { participants: 5, commitments: 10, completed: 2 } }) };
+    if (body.action === 'list') {
+      return { ok: false, status: 500, json: async () => ({ ok: false, error: 'DB_READ_ERROR' }) };
+    }
+    return { ok: true, json: async () => ({ ok: true, data: {} }) };
+  });
+
+  env.evalIn('currentOwner = "user1"');
+  await env.evalIn('refresh(currentNavGeneration)');
+
+  // Msg should display error
+  assert.ok(env.$('msg').textContent.includes('שגיאה בטעינת התחייבויות אישיות'));
+  // Own should display error element, not zero commitments
+  assert.equal(env.$('own').children.length, 1);
+  assert.ok(env.$('own').children[0].textContent.includes('שגיאה בטעינת נתונים: DB_READ_ERROR'));
+  // ownStats should be cleared
+  assert.equal(env.$('ownStats').textContent, '');
 });
