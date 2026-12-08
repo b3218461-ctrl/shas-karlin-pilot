@@ -1683,7 +1683,16 @@
 
     async function fetchShasData() {
       try {
-        const list = await api('list', { communityId: currentCommunity, periodId: currentPeriod });
+        const [list, catalogList] = await Promise.all([
+          api(list, { communityId: currentCommunity, periodId: currentPeriod }),
+          api(catalog, { communityId: currentCommunity, periodId: currentPeriod }).catch(() => null)
+        ]);
+        if (Array.isArray(catalogList) && catalogList.length > 0) {
+          catalogList.forEach(catItem => {
+            const existing = masechtotBase.find(m => m.name === catItem.itemId);
+            if (existing) existing.units = catItem.units;
+          });
+        }
         currentItemsMap = {};
         if (Array.isArray(list)) {
           list.forEach(item => {
