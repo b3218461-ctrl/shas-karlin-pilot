@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { createServer, getTestMailbox, getEngine, ensureDemoAccounts } = require('./preview.cjs');
 const { chromium } = require('/home/user/.npm/_npx/e41f203b7505f1fb/node_modules/playwright');
 
-test('E2E Playwright: full cycle test covering commit, cycle conflict, personal progress, gabbai, network failure, and privacy', { timeout: 60000 }, async () => {
+test('E2E Playwright: full cycle test covering commit, cycle conflict, personal progress, gabbai, head-admin, mobile viewport, network failure, and privacy', { timeout: 60000 }, async () => {
   ensureDemoAccounts();
   const server = createServer({ openAccess: true });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -26,7 +26,7 @@ test('E2E Playwright: full cycle test covering commit, cycle conflict, personal 
 
   try {
     // -------------------------------------------------------------
-    // 1. Initial Load & Privacy Scan
+    // 1. Initial Load & Privacy Scan (Clean UI, No Leaks)
     // -------------------------------------------------------------
     await page.goto(baseUrl + '/');
     await page.waitForFunction(() => document.querySelectorAll('#items option').length > 0);
@@ -39,6 +39,24 @@ test('E2E Playwright: full cycle test covering commit, cycle conflict, personal 
     assert.ok(htmlContent.includes('058-4218461'), 'Design: must contain Srulik phone');
     assert.ok(htmlContent.includes('srulik-eisenstein.surge.sh'), 'Design: must contain Srulik link');
     assert.ok(htmlContent.includes('אבחון עסקי'), 'Design: must contain diagnosis CTA');
+
+    // Verify Dummy Mailbox is hidden in normal UI
+    const isDummyMailboxHidden = await page.$eval('.helper-box', el => el.hidden || window.getComputedStyle(el).display === 'none');
+    assert.equal(isDummyMailboxHidden, true, 'Dummy Mailbox box must be hidden in normal UI');
+
+    // Verify initial inputs start empty (clean placeholders)
+    const loginPhoneVal = await page.$eval('#loginPhone', el => el.value);
+    const loginLast4Val = await page.$eval('#loginLast4', el => el.value);
+    const regNameVal = await page.$eval('#regName', el => el.value);
+    const regPhoneVal = await page.$eval('#regPhone', el => el.value);
+    const regLast4Val = await page.$eval('#regLast4', el => el.value);
+    const regEmailVal = await page.$eval('#regEmail', el => el.value);
+    assert.equal(loginPhoneVal, '', 'Login phone input must start empty');
+    assert.equal(loginLast4Val, '', 'Login last4 input must start empty');
+    assert.equal(regNameVal, '', 'Registration name must start empty');
+    assert.equal(regPhoneVal, '', 'Registration phone must start empty');
+    assert.equal(regLast4Val, '', 'Registration last4 must start empty');
+    assert.equal(regEmailVal, '', 'Registration email must start empty');
 
     // -------------------------------------------------------------
     // 2. Authentication: Log in as demo-member (0501111111 / 1111)
@@ -118,7 +136,6 @@ test('E2E Playwright: full cycle test covering commit, cycle conflict, personal 
     // -------------------------------------------------------------
     // 5. Second Cycle / Cycle Conflict Handling
     // -------------------------------------------------------------
-    // User selects 'שבת'. In UI, selection holds requestedCycle = 1.
     await page.selectOption('#items', 'שבת');
     await page.waitForFunction(() => {
       const btn = document.getElementById('commit');
@@ -164,7 +181,7 @@ test('E2E Playwright: full cycle test covering commit, cycle conflict, personal 
     assert.ok(ownContentAfterCycle2.includes('שבת | מחזור 2'), 'Must show שבת committed on cycle 2');
 
     // -------------------------------------------------------------
-    // 6. Gabbai (Admin) Panel: Log in as demo-admin (0502222222 / 2222)
+    // 6. Gabbai (Admin) Panel: Log in as demo-admin (LOCAL_ADMIN)
     // -------------------------------------------------------------
     await page.fill('#loginPhone', '0502222222');
     await page.fill('#loginLast4', '2222');
@@ -204,8 +221,110 @@ test('E2E Playwright: full cycle test covering commit, cycle conflict, personal 
       return (summary && summary.textContent.length > 5) || (out && out.textContent.length > 5);
     });
 
+    // Click CSV Export and verify output
+    await page.click('#btnExportCsv');
+    await page.waitForFunction(() => {
+      const out = document.getElementById('adminOutput');
+      return out && out.style.display !== 'none' && (out.textContent.includes('itemId') || out.textContent.includes('community'));
+    });
+    const csvContent = await page.$eval('#adminOutput', el => el.textContent);
+    assert.ok(csvContent.includes('ברכות') || csvContent.includes('שבת'), 'CSV output must include committed tractates');
+
     // -------------------------------------------------------------
-    // 7. Network Failure / Offline Badge Handling
+    // 7. HEAD_ADMIN Permissions Check (demo-super-admin: 0503333333 / 3333)
+    // -------------------------------------------------------------
+    await page.fill('#loginPhone', '0503333333');
+    await page.fill('#loginLast4', '3333');
+    await page.click('#requestLogin');
+
+    await page.waitForFunction(() => {
+      const el = document.getElementById('accountStatus');
+      return el && el.textContent.includes('נשלח אל');
+    });
+
+    const superAdminMail = getTestMailbox('demo-super-admin@example.invalid') || getTestMailbox('demo@example.invalid');
+    assert.ok(superAdminMail && superAdminMail.token, 'Test mailbox must hold login token for demo-super-admin');
+
+    await page.fill('#tokenInput', superAdminMail.token);
+    await page.click('#loginWithToken');
+
+    await page.waitForFunction(() => {
+      const el = document.getElementById('accountStatus');
+      return el && el.textContent.includes('demo-super-admin');
+    });
+
+    // Verify admin panel is visible for HEAD_ADMIN
+    await page.waitForFunction(() => { const p = document.getElementById('adminPanel'); return p && !p.hidden; });
+    const isPanelVisibleForSuper = await page.$eval('#adminPanel', el => !el.hidden);
+    assert.equal(isPanelVisibleForSuper, true, 'Admin panel must be visible for HEAD_ADMIN');
+
+    // Check HEAD_ADMIN weekly report & CSV export
+    await page.click('#btnWeeklyReport');
+    await page.waitForFunction(() => {
+      const out = document.getElementById('adminOutput');
+      return out && out.textContent.length > 5;
+    });
+
+    await page.click('#btnExportCsv');
+    await page.waitForFunction(() => {
+      const out = document.getElementById('adminOutput');
+      return out && (out.textContent.includes('itemId') || out.textContent.includes('community'));
+    });
+
+    // Check HEAD_ADMIN audit log and backup controls
+    await page.click('#btnAudit');
+    await page.waitForFunction(() => {
+      const out = document.getElementById('adminOutput');
+      return out && out.style.display !== 'none';
+    });
+
+    await page.click('#btnBackup');
+    await page.waitForFunction(() => {
+      const out = document.getElementById('adminOutput');
+      return out && (out.textContent.includes('גיבוי') || out.textContent.includes('snapshot') || out.textContent.includes('sha256') || out.textContent.includes('הצלחה') || out.textContent.length > 5);
+    });
+
+    // -------------------------------------------------------------
+    // 8. Mobile Viewport Scenario (375x667) & Tractate Card Grid
+    // -------------------------------------------------------------
+    await page.setViewportSize({ width: 375, height: 667 });
+
+    // Verify tractates card grid is rendered and visible in mobile
+    await page.waitForSelector('#catalogGrid .tractate-card');
+    const cardsCount = await page.$$eval('#catalogGrid .tractate-card', els => els.length);
+    assert.ok(cardsCount >= 40, 'Tractate cards grid must render all catalog tractates (>=40)');
+
+    // Verify two-way synchronization: Click card in grid updates select and selection
+    const targetCardSelector = '#catalogGrid .tractate-card[data-item-id="פסחים"]';
+    await page.waitForSelector(targetCardSelector);
+    await page.click(targetCardSelector);
+
+    // Verify select value changed to 'פסחים'
+    await page.waitForFunction(() => {
+      const sel = document.getElementById('items');
+      return sel && sel.value === 'פסחים';
+    });
+
+    // Verify card has 'selected' class
+    const isPesachimSelected = await page.$eval(targetCardSelector, el => el.classList.contains('selected'));
+    assert.equal(isPesachimSelected, true, 'Clicked tractate card must have selected class');
+
+    // Verify #choice paragraph reflects 'פסחים'
+    const pesachimChoice = await page.$eval('#choice', el => el.textContent);
+    assert.ok(pesachimChoice.includes('דפים'), 'Choice paragraph must show units for selected card');
+
+    // Verify reverse two-way sync: Selecting via dropdown updates grid card selection
+    await page.selectOption('#items', 'יומא');
+    await page.waitForFunction(() => {
+      const card = document.querySelector('#catalogGrid .tractate-card[data-item-id="יומא"]');
+      return card && card.classList.contains('selected');
+    });
+
+    const isOldCardUnselected = await page.$eval(targetCardSelector, el => el.classList.contains('selected'));
+    assert.equal(isOldCardUnselected, false, 'Previous card must no longer be selected');
+
+    // -------------------------------------------------------------
+    // 9. Network Failure / Offline Badge Handling
     // -------------------------------------------------------------
     // Route /api to abort network requests
     await page.route('**/api', route => route.abort('failed'));

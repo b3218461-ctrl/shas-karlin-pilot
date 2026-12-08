@@ -411,6 +411,93 @@
       color: #cbd5e1;
     }
 
+        /* TRACTATE CARDS GRID */
+    .tractates-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+      max-height: 480px;
+      overflow-y: auto;
+      padding: 8px;
+      border: 1px solid var(--gold-border);
+      border-radius: 8px;
+      background: rgba(6, 14, 26, 0.6);
+    }
+    @media (max-width: 600px) {
+      .tractates-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 8px;
+        max-height: 380px;
+      }
+    }
+    .tractate-card {
+      background: var(--bg-card);
+      border: 1px solid var(--gold-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+    }
+    .tractate-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--gold);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.15);
+    }
+    .tractate-card.selected {
+      border: 2px solid var(--gold);
+      background: rgba(212, 175, 55, 0.15);
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.35);
+    }
+    .card-title {
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold-light);
+      margin-bottom: 4px;
+    }
+    .card-pages {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .card-status {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 12px;
+      margin-bottom: 6px;
+      align-self: flex-start;
+    }
+    .status-free {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .status-cycle2 {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+    .status-cycleN {
+      background: rgba(147, 51, 234, 0.2);
+      color: #c084fc;
+      border: 1px solid rgba(147, 51, 234, 0.4);
+    }
+    .card-learner {
+      font-size: 12px;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .helper-box {
       background: rgba(13, 30, 51, 0.6);
       border: 1px dashed var(--gold);
@@ -582,9 +669,9 @@
       <p>הזדהות באמצעות טלפון ו-4 ספרות אחרונות של ת.ז. הקישור נשלח אך ורק בדוא״ל המשתמש.</p>
       <div class="form-row">
         <label for="loginPhone">טלפון:</label>
-        <input id="loginPhone" value="0501111111" placeholder="מספר טלפון">
+        <input id="loginPhone" placeholder="מספר טלפון">
         <label for="loginLast4">4 ספרות ת.ז:</label>
-        <input id="loginLast4" value="1111" maxlength="4" style="width:70px">
+        <input id="loginLast4" placeholder="1234" maxlength="4" style="width:70px">
         <label for="adminPass">סיסמת גבאי:</label>
         <input id="adminPass" type="password" placeholder="אופציונלי">
         <button id="requestLogin">בקשת קישור כניסה</button>
@@ -596,10 +683,10 @@
         <button id="loginWithToken">התחברות באמצעות הטוקן</button>
       </div>
 
-      <div class="helper-box">
+      <div class="helper-box" style="display:none" hidden>
         <strong style="color:var(--gold-light)">סביבת בדיקה מקומית (Dummy Mailbox):</strong>
         <p style="margin:4px 0">השרת אינו מחזיר טוקן בתגובה, אלא מעביר אותו לשירות המייל המבודד. לבדיקה מקומית מהירה, ניתן למשוך את המייל מתיבת הדמה:</p>
-        <input id="testEmailInput" placeholder="כתובת מייל לבדיקה" aria-label="כתובת מייל לבדיקה" value="demo@example.invalid" style="width:240px">
+        <input id="testEmailInput" placeholder="כתובת מייל לבדיקה" aria-label="כתובת מייל לבדיקה" value="" style="width:240px">
         <button id="fetchTestMail">משיכת טוקן מתיבת הדמה</button>
         <span id="testMailStatus" style="font-size:14px;margin-inline-start:8px"></span>
       </div>
@@ -611,13 +698,13 @@
       <h3>הרשמה עצמית מלאה (טופס מאומת צד-שרת)</h3>
       <div class="form-row">
         <label for="regName">שם מלא:</label>
-        <input id="regName" value="לומד חדש" maxlength="80">
+        <input id="regName" placeholder="שם מלא" maxlength="80">
         <label for="regPhone">טלפון:</label>
-        <input id="regPhone" value="0507777777" placeholder="050...">
+        <input id="regPhone" placeholder="050...">
         <label for="regLast4">4 ספרות ת.ז:</label>
-        <input id="regLast4" value="7777" maxlength="4" style="width:70px">
+        <input id="regLast4" placeholder="1234" maxlength="4" style="width:70px">
         <label for="regEmail">דוא״ל:</label>
-        <input id="regEmail" value="newuser@example.invalid" placeholder="user@example.invalid">
+        <input id="regEmail" placeholder="user@example.invalid">
       </div>
       <div class="checkbox-row">
         <input type="checkbox" id="regAnon">
@@ -650,6 +737,7 @@
       <p id="choice"></p>
       <button id="commit">אישור התחייבות</button>
       <p id="msg" role="status"></p>
+      <div id="catalogGrid" class="tractates-grid" role="region" aria-label="לוח כרטיסי מסכתות"></div>
     </section>
 
     <!-- SECTION 4: PERSONAL AREA -->
@@ -835,6 +923,7 @@ function clearScopeState() {
   batchFailures.clear();
   lastMutationFailed = false;
   if ($('items')) $('items').replaceChildren();
+  if ($('catalogGrid')) $('catalogGrid').replaceChildren();
   if ($('choice')) $('choice').textContent = '';
   if ($('commit')) {
     $('commit').disabled = true;
@@ -914,6 +1003,9 @@ function select() {
     $('commit').disabled = true;
     $('commit').textContent = 'אישור התחייבות';
     if ($('managedCommit')) $('managedCommit').disabled = true;
+    if ($('catalogGrid')) {
+      $('catalogGrid').querySelectorAll('.tractate-card').forEach(c => c.classList.remove('selected'));
+    }
     return;
   }
   const x = catalog.find(x => x.itemId === $('items').value);
@@ -924,6 +1016,9 @@ function select() {
     $('commit').disabled = true;
     $('commit').textContent = 'אישור התחייבות';
     if ($('managedCommit')) $('managedCommit').disabled = true;
+    if ($('catalogGrid')) {
+      $('catalogGrid').querySelectorAll('.tractate-card').forEach(c => c.classList.remove('selected'));
+    }
     return;
   }
   selection = { itemId: x.itemId, requestedCycle: x.cycle, idempotencyKey: crypto.randomUUID() };
@@ -932,6 +1027,61 @@ function select() {
   $('commit').disabled = !currentOwner;
   $('commit').textContent = 'אישור התחייבות';
   if ($('managedCommit') && typeof managedOwner !== 'undefined' && managedOwner) $('managedCommit').disabled = false;
+  if ($('catalogGrid')) {
+    const curVal = x.itemId;
+    $('catalogGrid').querySelectorAll('.tractate-card').forEach(c => {
+      if (c.getAttribute('data-item-id') === curVal) {
+        c.classList.add('selected');
+      } else {
+        c.classList.remove('selected');
+      }
+    });
+  }
+}
+
+function renderCatalogCards() {
+  const grid = $('catalogGrid');
+  if (!grid) return;
+  grid.replaceChildren();
+  const currentVal = $('items')?.value;
+  filteredCatalog.forEach(x => {
+    const card = document.createElement('div');
+    card.className = 'tractate-card' + (x.itemId === currentVal ? ' selected' : '');
+    card.setAttribute('data-item-id', x.itemId);
+    card.dataset.itemId = x.itemId;
+
+    const title = document.createElement('div');
+    title.className = 'card-title';
+    title.textContent = x.itemId;
+    card.appendChild(title);
+
+    const pages = document.createElement('div');
+    pages.className = 'card-pages';
+    pages.textContent = x.units + ' דפים';
+    card.appendChild(pages);
+
+    const status = document.createElement('div');
+    status.className = 'card-status ' + (x.cycle === 1 ? 'status-free' : (x.cycle === 2 ? 'status-cycle2' : 'status-cycleN'));
+    status.textContent = x.cycle === 1 ? 'פנוי (מחזור 1)' : ('מחזור ' + x.cycle);
+    card.appendChild(status);
+
+    if (x.cycle > 1 && x.holders && x.holders.length > 0) {
+      const learner = document.createElement('div');
+      learner.className = 'card-learner';
+      learner.textContent = 'נלקח ע״י: ' + x.holders.join(', ');
+      card.appendChild(learner);
+    }
+
+    card.addEventListener('click', () => {
+      if (inTransition) return;
+      if ($('items')) {
+        $('items').value = x.itemId;
+        select();
+      }
+    });
+
+    grid.appendChild(card);
+  });
 }
 
 function renderCatalogOptions(force = false) {
@@ -940,8 +1090,11 @@ function renderCatalogOptions(force = false) {
   filteredCatalog = q ? catalog.filter(x => x.itemId.includes(q)) : [...catalog];
   $('items').replaceChildren(...filteredCatalog.map(x => new Option(x.itemId + ' (' + x.units + ' דפים)', x.itemId)));
   if (filteredCatalog.length > 0) {
-    $('items').value = filteredCatalog[0].itemId;
+    if (!$('items').value || !filteredCatalog.some(x => x.itemId === $('items').value)) {
+      $('items').value = filteredCatalog[0].itemId;
+    }
   }
+  renderCatalogCards();
   select();
 }
 
