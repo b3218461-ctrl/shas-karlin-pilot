@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="he" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>חלוקת הש״ס חיי"ט כסלו תשפ"ז - חיי"ט כסלו תשפ"ח</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ש"ס בבלי - חלוקת הש״ס חיי"ט כסלו תשפ"ז - חיי"ט כסלו תשפ"ח</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&family=Frank+Ruhl+Libre:wght@700;800;900&display=swap" rel="stylesheet">
@@ -12,7 +12,7 @@
       --bg-main: #060e1a;
       --bg-card: #0d1e33;
       --bg-card-hover: #122844;
-      --bg-taken: #081422;
+      --bg-section: #0a1b32;
       --gold: #d4af37;
       --gold-light: #fef08a;
       --gold-dark: #b8860b;
@@ -22,6 +22,7 @@
       --text-muted: #94a3b8;
       --text-body: #e2e8f0;
       --success: #10b981;
+      --danger: #ef4444;
     }
 
     * {
@@ -37,8 +38,12 @@
       overflow-x: hidden;
       background-color: var(--bg-main);
       color: var(--text-body);
-      line-height: 1.5;
+      line-height: 1.6;
       padding-bottom: 50px;
+    }
+
+    h1, h2, h3, .shul-badge, .cta-title {
+      font-family: 'Frank Ruhl Libre', serif;
     }
 
     /* HEADER */
@@ -68,20 +73,29 @@
       transform: translateY(-50%);
       filter: drop-shadow(0 0 12px rgba(254, 240, 138, 0.7));
       animation: flicker 2s infinite alternate ease-in-out;
+      user-select: none;
     }
     .candle-right { right: 10px; }
     .candle-left { left: 10px; }
 
     @keyframes flicker {
-      0% { transform: translateY(-50%) scale(1); opacity: 0.9; }
-      50% { transform: translateY(-50%) scale(1.06); opacity: 1; filter: drop-shadow(0 0 16px rgba(254, 240, 138, 0.95)); }
-      100% { transform: translateY(-50%) scale(0.97); opacity: 0.85; }
+      0%, 100% { transform: translateY(-50%) scale(1); filter: drop-shadow(0 0 12px rgba(254, 240, 138, 0.7)); }
+      50% { transform: translateY(-52%) scale(1.08); filter: drop-shadow(0 0 18px rgba(254, 240, 138, 0.9)); }
     }
 
-    .header-text {
-      width: 100%;
-      max-width: 780px;
-      padding: 0 10px;
+    .header-text h1 {
+      font-size: 32px;
+      color: var(--gold-light);
+      text-shadow: 0 2px 10px rgba(0,0,0,0.7);
+      margin-bottom: 8px;
+    }
+
+    .header-text h2 {
+      font-size: 17px;
+      font-weight: 400;
+      color: #cbd5e1;
+      max-width: 700px;
+      margin: 0 auto;
     }
 
     .shul-badge {
@@ -89,1433 +103,600 @@
       background: rgba(212, 175, 55, 0.15);
       border: 1px solid var(--gold);
       color: var(--gold-light);
-      padding: 4px 18px;
-      border-radius: 999px;
-      font-size: 13.5px;
-      font-weight: 700;
-      margin-bottom: 12px;
-      letter-spacing: 0.5px;
-    }
-
-    .header h1 {
-      font-family: 'Frank Ruhl Libre', serif;
-      font-size: 36px;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      margin-bottom: 6px;
-      color: #ffffff;
-      text-shadow: 0 2px 10px rgba(0,0,0,0.7), 0 0 20px rgba(212, 175, 55, 0.3);
-    }
-
-    .header h2 {
-      font-size: 17px;
-      font-weight: 600;
-      color: #cbd5e1;
-      margin-bottom: 20px;
-      line-height: 1.4;
-    }
-
-    /* TZADDIKIM BOXES */
-    .tzaddikim-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 16px;
-      max-width: 850px;
-      margin: 15px auto 0;
-      text-align: right;
-    }
-
-    .tzaddik-box {
-      background: rgba(13, 30, 51, 0.7);
-      border: 1px solid var(--gold-border);
-      border-radius: 12px;
-      padding: 16px;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-    }
-
-    .tzaddik-box-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-      border-bottom: 1px solid rgba(212, 175, 55, 0.2);
-      padding-bottom: 6px;
-    }
-
-    .tzaddik-title {
-      font-family: 'Frank Ruhl Libre', serif;
-      font-size: 17px;
-      font-weight: 800;
-      color: var(--gold-light);
-    }
-
-    .tzaddik-text {
-      font-size: 13px;
-      color: #cbd5e1;
-      line-height: 1.5;
-    }
-
-    /* STATS CONTAINER */
-    .stats-container {
-      max-width: 900px;
-      margin: -20px auto 25px;
-      background: var(--bg-card);
-      border-radius: 14px;
-      padding: 18px 22px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
-      border: 1px solid var(--gold-border);
-      position: relative;
-      z-index: 10;
-    }
-
-    .stats-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
-    .stats-numbers {
-      display: flex;
-      gap: 18px;
-      font-weight: 700;
-    }
-
-    .stat-pill {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 14.5px;
-      color: #cbd5e1;
-    }
-
-    .stat-pill span.num {
-      font-size: 18px;
-      color: var(--gold-light);
-      font-weight: 800;
-    }
-
-    .percent-badge {
-      font-weight: 800;
-      font-size: 16px;
-      color: var(--gold-light);
-      background: rgba(212, 175, 55, 0.15);
-      border: 1px solid var(--gold);
-      padding: 4px 14px;
-      border-radius: 999px;
-    }
-
-    .progress-bar-bg {
-      background: #172a45;
-      border-radius: 999px;
-      height: 12px;
-      overflow: hidden;
-      margin-bottom: 12px;
-      border: 1px solid rgba(255,255,255,0.05);
-    }
-
-    .progress-bar-fill {
-      background: linear-gradient(90deg, #d4af37 0%, #10b981 100%);
-      height: 100%;
-      width: 0%;
-      transition: width 0.8s ease-in-out;
-      border-radius: 999px;
-    }
-
-    .actions-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-top: 8px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .actions-bar-text {
-      font-size: 13px;
-      color: var(--text-muted);
-    }
-
-    .btn-print {
-      background: #172a45;
-      border: 1px solid var(--gold-border);
-      color: var(--gold-light);
-      padding: 6px 14px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.2s;
-    }
-    .btn-print:hover {
-      background: #20385c;
-      border-color: var(--gold);
-    }
-
-    /* TABS */
-    .tabs-container {
-      max-width: 1100px;
-      margin: 0 auto 22px;
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding: 0 12px;
-    }
-
-    .tab-btn {
-      background: #0d1e33;
-      border: 1px solid rgba(212, 175, 55, 0.25);
-      padding: 8px 18px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 14px;
-      color: #cbd5e1;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .tab-btn:hover {
-      border-color: var(--gold);
-      color: #ffffff;
-    }
-
-    .tab-btn.active {
-      background: linear-gradient(135deg, #d4af37 0%, #b8860b 100%);
-      color: #060e1a;
-      border-color: var(--gold);
-      font-weight: 800;
-      box-shadow: 0 2px 8px rgba(212, 175, 55, 0.4);
-    }
-
-    /* MASECHTOT GRID */
-    .masechtot-container {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 0 14px;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 16px;
-    }
-
-    .card {
-      background: var(--bg-card);
-      border-radius: 12px;
-      border: 1px solid var(--gold-border);
-      padding: 16px 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-    }
-
-    .card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-      border-color: var(--gold);
-    }
-
-    .card.taken {
-      background: var(--bg-taken);
-      border-color: rgba(255, 255, 255, 0.1);
-      opacity: 0.9;
-    }
-
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 10px;
-    }
-
-    .masechet-name {
-      font-family: 'Frank Ruhl Libre', serif;
-      font-size: 22px;
-      font-weight: 800;
-      color: var(--gold-light);
-    }
-
-    .seder-tag {
-      font-size: 12px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: #172a45;
-      color: #cbd5e1;
-      border: 1px solid rgba(255,255,255,0.08);
-    }
-
-    .dafim-count {
-      font-size: 14px;
-      color: #cbd5e1;
-      margin-bottom: 14px;
-      font-weight: 600;
-    }
-
-    .card-footer {
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding-top: 12px;
-    }
-
-    .btn-take {
-      width: 100%;
-      background: linear-gradient(135deg, #d4af37 0%, #fef08a 50%, #d4af37 100%);
-      color: #060e1a;
-      border: none;
-      padding: 10px;
-      border-radius: 8px;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 3px 10px rgba(212, 175, 55, 0.3);
-      transition: all 0.2s;
-    }
-
-    .btn-take:hover {
-      filter: brightness(1.1);
-      transform: scale(1.02);
-    }
-
-    .status-badge-taken {
-      display: block;
-      text-align: center;
-      padding: 6px;
-      border-radius: 6px;
-      font-size: 13.5px;
-      font-weight: 800;
-      background: rgba(16, 185, 129, 0.15);
-      border: 1px solid #10b981;
-      color: #34d399;
-    }
-
-    .learner-name {
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #ffffff;
-      text-align: center;
-      margin-top: 5px;
-    }
-
-    
-    /* CONFIRMATION CARD MODAL */
-    .confirm-card-modal {
-      background: linear-gradient(145deg, #071324 0%, #0d1e33 60%, #112847 100%) !important;
-      border: 2px solid var(--gold) !important;
-      box-shadow: 0 15px 45px rgba(212, 175, 55, 0.35) !important;
-      text-align: center;
-      max-width: 520px !important;
-      padding: 30px 24px !important;
-      position: relative;
-    }
-
-    .confirm-crown {
-      font-size: 40px;
-      margin-bottom: 6px;
-      line-height: 1;
-    }
-
-    .confirm-badge {
-      display: inline-block;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--gold-light);
-      background: rgba(212, 175, 55, 0.15);
-      border: 1px solid var(--gold-border);
-      padding: 4px 14px;
+      padding: 5px 16px;
       border-radius: 20px;
+      font-size: 14px;
+      font-weight: 700;
       margin-bottom: 12px;
       letter-spacing: 0.5px;
     }
 
-    .confirm-title {
-      font-family: 'Frank Ruhl Libre', serif;
-      font-size: 26px;
-      font-weight: 900;
-      color: #ffffff;
-      margin-bottom: 4px;
+    /* KODESH QUOTE */
+    .kodesh-quote-box {
+      max-width: 980px;
+      margin: 20px auto 25px;
+      padding: 22px 28px;
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.15), rgba(15, 39, 68, 0.85));
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      text-align: center;
     }
 
-    .confirm-sub {
-      font-size: 14px;
-      color: var(--gold-light);
+    .quote-upper {
+      color: #fce8a5;
+      font-size: 17.5px;
+      line-height: 1.8;
       font-weight: 600;
-      margin-bottom: 20px;
-    }
-
-    .confirm-details-box {
-      background: rgba(0, 0, 0, 0.35);
-      border: 1.5px solid rgba(212, 175, 55, 0.4);
-      border-radius: 12px;
-      padding: 20px 16px;
-      margin-bottom: 20px;
-    }
-
-    .confirm-masechet-title {
-      font-family: 'Frank Ruhl Libre', serif;
-      font-size: 30px;
-      font-weight: 900;
-      color: var(--gold-light);
-      margin-bottom: 4px;
-    }
-
-    .confirm-cycle-tag {
-      display: inline-block;
-      font-size: 14px;
-      font-weight: 800;
-      background: linear-gradient(135deg, #d4af37, #b8860b);
-      color: #060e1a;
-      padding: 3px 12px;
-      border-radius: 6px;
-      margin-bottom: 8px;
-    }
-
-    .confirm-dafim-text {
-      font-size: 14.5px;
-      color: #94a3b8;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.6);
       margin-bottom: 14px;
+      border-bottom: 1px dashed rgba(212, 175, 55, 0.35);
+      padding-bottom: 14px;
     }
 
-    .confirm-divider {
-      height: 1px;
-      background: rgba(212, 175, 55, 0.25);
-      margin: 12px 20px;
+    .quote-lower {
+      color: #f5d77f;
+      font-size: 18.5px;
+      line-height: 1.8;
+      font-weight: 700;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.6);
     }
 
-    .confirm-learner-label {
-      font-size: 13px;
+    .quote-source {
+      margin-top: 12px;
       color: #cbd5e1;
-      margin-bottom: 4px;
-    }
-
-    .confirm-learner-name {
-      font-size: 22px;
-      font-weight: 800;
-      color: #ffffff;
-      margin-bottom: 14px;
-    }
-
-    .confirm-code-line {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: #64748b;
-      padding-top: 8px;
-      border-top: 1px dashed rgba(255, 255, 255, 0.1);
-    }
-
-    .confirm-code-line strong {
-      color: var(--gold-light);
+      font-size: 14.5px;
+      font-weight: 700;
       letter-spacing: 0.5px;
     }
 
-    .confirm-blessing {
-      font-size: 13.5px;
-      line-height: 1.6;
-      color: #cbd5e1;
-      margin-bottom: 22px;
-      padding: 0 10px;
+    .quote-scope {
+      margin-top: 8px;
+      font-size: 15px;
+      color: var(--gold-light);
+      font-weight: 700;
     }
 
-    .confirm-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+    /* MAIN CONTAINER */
+    main {
+      max-width: 980px;
+      margin: auto;
+      padding: 0 20px;
+      width: 100%;
     }
 
-    .btn-wa-share {
-      background: #25D366;
-      color: #ffffff;
-      border: none;
-      padding: 12px 18px;
-      border-radius: 8px;
-      font-size: 16px;
-      font-weight: 800;
-      cursor: pointer;
+    .main-title-bar {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 8px;
-      box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
-      transition: all 0.2s;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin: 20px 0 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--gold-border);
     }
 
-    .btn-wa-share:hover {
-      background: #20ba59;
-      transform: translateY(-1px);
-    }
-
-    .btn-print-card {
-      background: rgba(212, 175, 55, 0.15);
+    .main-title-bar h2 {
+      font-size: 26px;
       color: var(--gold-light);
-      border: 1px solid var(--gold);
-      padding: 10px 16px;
+      margin: 0;
+    }
+
+    /* SECTIONS */
+    section {
+      background: var(--bg-card);
+      border: 1px solid var(--gold-border);
+      padding: 22px;
+      margin: 20px 0;
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    section h2 {
+      color: var(--gold-light);
+      font-size: 22px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+      padding-bottom: 8px;
+    }
+
+    section h3 {
+      color: var(--gold);
+      font-size: 18px;
+      margin: 16px 0 10px;
+    }
+
+    p {
+      margin: 8px 0;
+    }
+
+    /* INPUTS & CONTROLS */
+    button, input, select {
+      font: inherit;
+      padding: 10px 14px;
+      margin: 6px 4px;
+      border: 1px solid var(--gold-border);
       border-radius: 8px;
-      font-size: 14.5px;
+      background: #081628;
+      color: #f8fafc;
+      max-width: 100%;
+      min-height: 44px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 8px rgba(212, 175, 55, 0.4);
+    }
+
+    button {
+      background: linear-gradient(135deg, #b8860b 0%, #d4af37 100%);
+      color: #060e1a;
       font-weight: 700;
       cursor: pointer;
+      border: 1px solid var(--gold-light);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
     }
 
-    .btn-close-confirm {
-      background: transparent;
-      color: #94a3b8;
-      border: none;
-      padding: 8px;
+    button:hover:not(:disabled) {
+      background: linear-gradient(135deg, #d4af37 0%, #fef08a 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.35);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--gold-light);
+      outline-offset: 2px;
+    }
+
+    article {
+      border-top: 1px solid rgba(212, 175, 55, 0.2);
+      padding: 14px 0;
+      overflow-wrap: anywhere;
+    }
+
+    #msg {
+      white-space: pre-wrap;
+      font-weight: 700;
+      color: var(--gold-light);
+      margin-top: 8px;
+    }
+
+    #items {
+      width: 100%;
+      margin-inline: 0;
+      background: #081628;
+      color: #f8fafc;
+      font-size: 16px;
+    }
+
+    #stats {
+      font-weight: bold;
+      color: var(--gold-light);
+    }
+
+    input[type=number] {
+      width: 95px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    /* SAVE BADGE */
+    .save-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 12px;
       font-size: 14px;
-      cursor: pointer;
-      margin-top: 4px;
+      font-weight: 800;
+      margin-inline-start: 10px;
+      vertical-align: middle;
+      letter-spacing: 0.3px;
     }
 
-    /* MODAL */
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(0, 0, 0, 0.75);
-      backdrop-filter: blur(5px);
-      z-index: 1000;
+    .status-saved {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.5);
+    }
+
+    .status-saving {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+    }
+
+    .status-offline {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+    }
+
+    /* GRID & PAGES */
+    .grid-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 12px 0;
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 10px;
+      background: #071322;
+      border: 1px solid var(--gold-border);
+      border-radius: 8px;
+    }
+
+    .grid-page {
+      min-width: 44px;
+      height: 38px;
+      padding: 2px 4px;
+      font-size: 13px;
+      display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      border-radius: 6px;
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      cursor: pointer;
+      user-select: none;
+      background: #0a1b32;
+      color: var(--text-body);
+      transition: all 0.15s ease;
     }
 
-    .modal-overlay.open {
+    .grid-page.marked {
+      background: linear-gradient(135deg, #b8860b 0%, #d4af37 100%);
+      color: #060e1a;
+      border-color: var(--gold-light);
+      font-weight: 800;
+      box-shadow: 0 0 8px rgba(212, 175, 55, 0.4);
+    }
+
+    .grid-page:hover {
+      border-color: var(--gold-light);
+      transform: scale(1.05);
+    }
+
+    /* STATS & REPORTS */
+    .report-card {
       display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 12px 0;
     }
 
-    .modal {
-      background: #0d1e33;
-      border-radius: 14px;
-      max-width: 460px;
-      width: 100%;
-      max-height: 92vh;
-      overflow-y: auto;
-      padding: 22px 20px;
-      box-shadow: 0 20px 30px rgba(0, 0, 0, 0.6);
-      border: 1px solid var(--gold);
-      border-top: 5px solid var(--gold);
-      color: #fff;
+    .stat-box {
+      background: #081628;
+      padding: 12px 16px;
+      border-radius: 8px;
+      border-inline-start: 4px solid var(--gold);
+      flex: 1;
+      min-width: 140px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
     }
 
-    .modal h3 {
-      font-family: 'Frank Ruhl Libre', serif;
+    .stat-box .num {
       font-size: 24px;
       font-weight: 800;
       color: var(--gold-light);
-      margin-bottom: 4px;
     }
 
-    .modal-box-info {
-      background: rgba(212, 175, 55, 0.1);
-      border: 1px solid var(--gold-border);
-      border-radius: 10px;
-      padding: 12px;
-      text-align: center;
-      margin: 14px 0;
-    }
-
-    .form-group {
-      margin-bottom: 12px;
-      text-align: right;
-    }
-
-    .form-group label {
-      display: block;
-      font-size: 13.5px;
-      font-weight: 700;
-      margin-bottom: 4px;
-      color: #cbd5e1;
-    }
-
-    .form-group input {
-      width: 100%;
-      padding: 10px 12px;
-      background: #172a45;
-      border: 1px solid rgba(212, 175, 55, 0.3);
-      border-radius: 8px;
-      font-size: 15px;
-      color: #ffffff;
-      outline: none;
-    }
-
-    .form-group input:focus {
-      border-color: var(--gold);
-      box-shadow: 0 0 6px rgba(212, 175, 55, 0.4);
-    }
-
-    .checkbox-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 18px;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: #cbd5e1;
-      text-align: right;
-    }
-
-    .checkbox-group input {
-      width: 17px;
-      height: 17px;
-      cursor: pointer;
-    }
-
-    .modal-actions {
+    .form-row {
       display: flex;
       gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 8px 0;
     }
 
-    .btn-submit {
-      flex: 2;
-      background: linear-gradient(135deg, #d4af37 0%, #b8860b 100%);
-      color: #060e1a;
-      border: none;
-      padding: 12px;
-      border-radius: 8px;
-      font-weight: 800;
-      font-size: 15px;
-      cursor: pointer;
-    }
-
-    .btn-cancel {
-      flex: 1;
-      background: #172a45;
+    .form-row label {
+      min-width: 90px;
       color: #cbd5e1;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 12px;
-      border-radius: 8px;
-      font-weight: 700;
-      cursor: pointer;
+      font-weight: 600;
     }
 
-    /* CTA SECTION */
+    .checkbox-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 8px 0;
+      font-size: 16px;
+      color: #cbd5e1;
+    }
+
+    .helper-box {
+      background: rgba(13, 30, 51, 0.6);
+      border: 1px dashed var(--gold);
+      padding: 14px;
+      margin: 14px 0;
+      border-radius: 8px;
+      font-size: 15px;
+      color: #cbd5e1;
+    }
+
+    /* CTA BUSINESS DIAGNOSIS */
     .cta-section {
-      background: linear-gradient(135deg, #0d1e33 0%, #081525 100%);
-      border: 1px solid var(--gold-border);
+      max-width: 980px;
+      margin: 35px auto 25px;
+      padding: 28px 24px;
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.12) 0%, rgba(13, 30, 51, 0.95) 100%);
+      border: 2px solid var(--gold);
       border-radius: 14px;
-      padding: 22px 20px;
-      max-width: 900px;
-      margin: 40px auto 20px;
       text-align: center;
-      color: #fff;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      box-shadow: 0 6px 25px rgba(0, 0, 0, 0.45);
     }
 
     .cta-badge {
       display: inline-block;
-      background: rgba(212, 175, 55, 0.15);
-      border: 1px solid var(--gold);
+      background: rgba(212, 175, 55, 0.2);
       color: var(--gold-light);
-      padding: 3px 14px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 800;
-      margin-bottom: 8px;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      border: 1px solid var(--gold);
     }
 
     .cta-title {
-      font-family: 'Frank Ruhl Libre', serif;
-      font-size: 22px;
-      font-weight: 800;
-      margin-bottom: 8px;
+      font-size: 24px;
       color: #ffffff;
+      margin-bottom: 10px;
     }
 
     .cta-desc {
-      font-size: 13.5px;
+      font-size: 16px;
       color: #cbd5e1;
-      max-width: 600px;
-      margin: 0 auto 16px;
-      line-height: 1.5;
+      max-width: 720px;
+      margin: 0 auto 18px;
+      line-height: 1.6;
     }
 
     .cta-btn {
       display: inline-block;
-      background: linear-gradient(135deg, #d4af37 0%, #fef08a 50%, #d4af37 100%);
+      background: linear-gradient(135deg, #d4af37 0%, #fef08a 100%);
       color: #060e1a;
-      padding: 10px 24px;
-      border-radius: 8px;
-      font-weight: 800;
-      font-size: 14.5px;
       text-decoration: none;
-      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
-      transition: all 0.2s;
+      font-weight: 800;
+      font-size: 16px;
+      padding: 12px 28px;
+      border-radius: 8px;
+      box-shadow: 0 4px 15px rgba(212, 175, 55, 0.35);
+      transition: all 0.2s ease;
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(212, 175, 55, 0.5);
     }
 
     /* FOOTER */
     .site-footer {
-      max-width: 900px;
-      margin: 35px auto 0;
-      padding: 20px 16px;
+      max-width: 980px;
+      margin: 30px auto 10px;
+      padding: 24px 20px;
+      background: rgba(13, 30, 51, 0.7);
+      border: 1px solid var(--gold-border);
+      border-radius: 12px;
       text-align: center;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      color: var(--text-muted);
-      font-size: 13.5px;
+      color: #94a3b8;
+      font-size: 14px;
+      line-height: 1.7;
     }
 
     .site-footer a {
       color: var(--gold-light);
       text-decoration: none;
-      font-weight: 700;
     }
 
-    /* RESPONSIVE / MOBILE FIXES */
-    @media (max-width: 768px) {
-      .modal { max-height: 88vh; overflow-y: auto; padding: 18px 14px; }
-      .header {
-        padding: 25px 12px 20px;
-      }
-      .candle-side {
-        display: none;
-      }
-      .header h1 {
-        font-size: 26px;
-      }
-      .header h2 {
-        font-size: 14.5px;
-        margin-bottom: 14px;
-      }
-      .tzaddikim-grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
-      }
-      .stats-container {
-        margin: 15px 12px 20px;
-        padding: 14px 16px;
-      }
-      .stats-header {
-        flex-direction: column;
-        align-items: stretch;
-        text-align: center;
-        gap: 8px;
-      }
-      .stats-numbers {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 6px;
-      }
-      .stat-pill {
-        justify-content: center;
-        font-size: 12.5px;
-        flex-direction: column;
-        gap: 2px;
-      }
-      .stat-pill span.num {
-        font-size: 16px;
-      }
-      .percent-badge {
-        font-size: 14px;
-        padding: 3px 10px;
-      }
-      .actions-bar {
-        flex-direction: column;
-        align-items: stretch;
-        text-align: center;
-        gap: 10px;
-      }
-      .btn-print {
-        justify-content: center;
-        padding: 8px;
-      }
-      .tabs-container {
-        padding: 0 8px;
-        gap: 6px;
-      }
-      .tab-btn {
-        padding: 6px 12px;
-        font-size: 12.5px;
-      }
-      .masechtot-container {
-        grid-template-columns: 1fr;
-        padding: 0 12px;
-        gap: 12px;
-      }
-      .cta-section {
-        margin: 30px 12px 15px;
-        padding: 18px 14px;
-      }
-      .cta-title {
-        font-size: 19px;
-      }
-      .modal {
-        padding: 20px 16px;
-      }
-    }
-  
-    /* PRINT STYLES FOR SHUL BULLETIN BOARD */
-    @media screen {
-      #printableReport {
-        display: none !important;
-      }
+    .site-footer a:hover {
+      text-decoration: underline;
     }
 
-    @media print {
-      @page {
-        size: A4 portrait;
-        margin: 10mm 12mm;
-      }
-
-      body {
-        background: #ffffff !important;
-        color: #000000 !important;
-        padding: 0 !important;
-      }
-
-      /* Hide interactive web elements */
-      #gabbaiBanner, .header, .stats-container, .actions-bar, .tabs-container, #grid, .cta-section, footer, #takeModal {
-        display: none !important;
-      }
-
-      #printableReport {
-        display: block !important;
-        width: 100% !important;
-        background: #ffffff !important;
-        color: #000000 !important;
-        font-family: Arial, 'Segoe UI', Tahoma, sans-serif !important;
-      }
-
-      .p-header {
-        text-align: center;
-        border-bottom: 2px solid #000000;
-        padding-bottom: 8px;
-        margin-bottom: 12px;
-      }
-
-      .p-bsd {
-        font-size: 11px;
-        font-weight: bold;
-        text-align: left;
-        margin-bottom: 2px;
-      }
-
-      .p-shul-title {
-        font-size: 18px;
-        font-weight: 800;
-        margin-bottom: 4px;
-        color: #000;
-      }
-
-      .p-main-title {
-        font-size: 22px;
-        font-weight: 900;
-        margin-bottom: 4px;
-        letter-spacing: 0.5px;
-      }
-
-      .p-sub-title {
-        font-size: 13px;
-        font-weight: 600;
-        color: #333;
-      }
-
-      .p-columns {
-        display: flex !important;
-        flex-direction: row !important;
-        gap: 14px !important;
-        justify-content: space-between !important;
-      }
-
-      .p-col {
-        flex: 1 !important;
-        width: 48% !important;
-      }
-
-      .p-table {
-        width: 100% !important;
-        border-collapse: collapse !important;
-        font-size: 11px !important;
-      }
-
-      .p-table th {
-        background-color: #f1f5f9 !important;
-        border: 1px solid #000 !important;
-        padding: 4px 5px !important;
-        font-weight: 800 !important;
-        text-align: right !important;
-      }
-
-      .p-table td {
-        border: 1px solid #94a3b8 !important;
-        padding: 3.5px 5px !important;
-        line-height: 1.2 !important;
-      }
-
-      .p-table tr.taken-row {
-        background-color: #f8fafc !important;
-      }
-
-      .p-learner-taken {
-        font-weight: 800 !important;
-        color: #000000 !important;
-      }
-
-      .p-learner-free {
-        color: #94a3b8 !important;
-        font-size: 10px !important;
-        letter-spacing: 1px;
-      }
-
-      .p-footer {
-        margin-top: 10px;
-        padding-top: 6px;
-        border-top: 1px solid #000;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: 11px;
-        font-weight: bold;
-      }
-    }
-
-  
-    
-    /* Cycles Overview Dashboard */
-    .cycles-dashboard-container {
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid rgba(212, 175, 55, 0.25);
-    }
-    .cycles-dashboard-title {
-      font-size: 13.5px;
-      font-weight: 800;
-      color: var(--gold-light);
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .cycles-summary-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-    }
-    .cycle-summary-card {
-      background: rgba(15, 39, 68, 0.7);
-      border: 1.5px solid rgba(212, 175, 55, 0.25);
-      border-radius: 10px;
-      padding: 10px 14px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      position: relative;
-      text-decoration: none;
-      display: block;
-    }
-    .cycle-summary-card:hover {
-      border-color: var(--gold);
-      background: rgba(212, 175, 55, 0.1);
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.2);
-    }
-    .cycle-summary-card.active {
-      border-color: var(--gold-light);
-      background: rgba(212, 175, 55, 0.15);
-      box-shadow: 0 0 12px rgba(212, 175, 55, 0.25);
-    }
-    .cycle-card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-    }
-    .cycle-card-title {
-      font-weight: 800;
-      font-size: 14.5px;
-      color: var(--gold-light);
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .cycle-card-pct {
-      font-weight: 800;
-      font-size: 13.5px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(212, 175, 55, 0.2);
-      color: #fff;
-      border: 1px solid rgba(212, 175, 55, 0.4);
-    }
-    .cycle-dual-bars {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin: 8px 0;
-    }
-    .cycle-bar-row {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .cycle-bar-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      font-weight: 700;
-      color: #cbd5e1;
-    }
-    .cycle-card-bar-bg {
-      background: #08111d;
-      border-radius: 999px;
-      height: 7px;
-      overflow: hidden;
-      border: 1px solid rgba(255,255,255,0.06);
-    }
-    .cycle-bar-reception {
-      background: linear-gradient(90deg, #d4af37, #eab308);
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.6s ease;
-    }
-    .cycle-bar-learning {
-      background: linear-gradient(90deg, #059669, #10b981);
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.6s ease;
-    }
-    .cycle-card-footer {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: #94a3b8;
-    }
-    .cycle-card-footer b {
-      color: #e2e8f0;
-    }
-    .cycle-card-urgency {
-      font-size: 11px;
-      margin-top: 5px;
-      color: #facc15;
-      font-weight: 700;
-      text-align: center;
-    }
-
-    .cycles-wrapper {
-      max-width: 1200px;
-      margin: 18px auto 6px;
-      padding: 0 20px;
+    .footer-links {
       display: flex;
       justify-content: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .cycle-tab-btn {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1.5px solid rgba(212, 175, 55, 0.35);
-      color: #cbd5e1;
-      padding: 10px 22px;
-      border-radius: 30px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
       align-items: center;
-      gap: 8px;
-      transition: all 0.2s ease;
-      font-family: inherit;
-    }
-    .cycle-tab-btn:hover {
-      background: rgba(212, 175, 55, 0.15);
-      border-color: #d4af37;
-      color: #fff;
-    }
-    .cycle-tab-btn.active {
-      background: linear-gradient(135deg, #d4af37, #b8860b);
-      color: #060e1a;
-      border-color: #d4af37;
-      box-shadow: 0 4px 15px rgba(212, 175, 55, 0.35);
-    }
-    .cycle-badge {
-      background: rgba(0, 0, 0, 0.25);
-      padding: 2px 8px;
-      border-radius: 12px;
-      font-size: 12.5px;
-      font-weight: 800;
-    }
-    .cycle-tab-btn.active .cycle-badge {
-      background: #060e1a;
-      color: #fef08a;
-    }
-    .btn-next-cycle {
-      margin-top: 8px;
-      width: 100%;
-      background: linear-gradient(135deg, #d4af37, #996515);
-      color: #060e1a;
-      border: none;
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      box-shadow: 0 2px 6px rgba(212, 175, 55, 0.3);
-      font-family: inherit;
-    }
-    .btn-next-cycle:hover {
-      background: linear-gradient(135deg, #fef08a, #d4af37);
-      transform: translateY(-1px);
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-  
-    /* PERSONAL AREA STYLES */
-    .btn-personal-area {
-      background: linear-gradient(135deg, #059669 0%, #10b981 50%, #047857 100%);
-      color: #ffffff;
-      border: 1.5px solid #34d399;
-      padding: 9px 18px;
-      border-radius: 8px;
-      font-size: 14.5px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: all 0.25s ease;
+    @media(max-width:600px){
+      body { font-size: 16px; }
+      main { padding: 0 10px; }
+      .header { padding: 25px 12px 18px; }
+      .header-text h1 { font-size: 24px; }
+      .candle-side { font-size: 26px; }
+      section { padding: 14px; margin: 12px 0; }
+      h1 { font-size: 24px; }
+      h2 { font-size: 20px; }
+      button { white-space: normal; margin: 4px 2px; }
+      #commit, #selfRegister, #managedCommit { width: 100%; margin-inline: 0; }
     }
-    .btn-personal-area:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
-      filter: brightness(1.1);
-    }
-    .personal-modal {
-      max-width: 820px !important;
-      width: 95% !important;
-      max-height: 90vh !important;
-      overflow-y: auto !important;
-      padding: 24px 20px !important;
-      background: linear-gradient(180deg, #091729 0%, #0d223d 100%) !important;
-      border: 2px solid var(--gold) !important;
-      border-radius: 16px !important;
-    }
-    .p-ident-box {
-      background: rgba(15, 39, 68, 0.7);
-      border: 1px solid var(--gold-border);
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 16px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-    }
-    .p-ident-select {
-      flex: 1 1 280px;
-      background: #081527;
-      border: 1px solid rgba(212, 175, 55, 0.5);
-      color: #ffffff;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 14.5px;
-      font-weight: 600;
-      outline: none;
-    }
-    .p-card {
-      background: rgba(6, 14, 26, 0.85);
-      border: 1.5px solid var(--gold-border);
-      border-radius: 12px;
-      padding: 16px 18px;
-      margin-bottom: 16px;
-    }
-    .p-card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .p-title {
-      font-size: 22px;
-      font-weight: 800;
-      color: var(--gold-light);
-    }
-    .p-progress-track {
-      background: rgba(255, 255, 255, 0.1);
-      height: 14px;
-      border-radius: 8px;
-      overflow: hidden;
-      margin: 8px 0;
-    }
-    .p-progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #10b981 0%, #34d399 70%, #d4af37 100%);
-      transition: width 0.3s ease;
-      box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
-    }
-    .p-milestone {
-      background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(16, 185, 129, 0.18));
-      border: 1.5px solid var(--gold);
-      border-radius: 10px;
-      padding: 12px 16px;
-      margin: 12px 0;
-      color: #fef08a;
-      font-size: 14.5px;
-      font-weight: 700;
-      text-align: center;
-    }
-    .p-daf-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-      gap: 7px;
-      max-height: 340px;
-      overflow-y: auto;
-      padding: 10px 4px;
-      background: rgba(0, 0, 0, 0.25);
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .p-daf-btn {
-      background: #0d223d;
-      border: 1px solid rgba(212, 175, 55, 0.3);
-      color: #e2e8f0;
-      padding: 9px 4px;
-      border-radius: 6px;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.15s ease;
-      user-select: none;
-    }
-    .p-daf-btn:hover {
-      background: #1e3a5f;
-      border-color: var(--gold-light);
-    }
-    .p-daf-btn.done {
-      background: #059669 !important;
-      border-color: #34d399 !important;
-      color: #ffffff !important;
-      font-weight: 800 !important;
-      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.4);
-    }
-
-</style>
+  </style>
 </head>
 <body>
-    <div id="gabbaiBanner" style="display:none; background:#b45309; color:#fff; text-align:center; padding:10px 15px; font-weight:700; font-size:14px; position:sticky; top:0; z-index:9999; box-shadow:0 2px 8px rgba(0,0,0,0.2); justify-content:space-between; align-items:center;">
-    <span id="gabbaiBannerText">🛡️ מצב גבאי פעיל: בית הכנסת בית אהרן וישראל - גרין פארק</span>
-    <button id="btnExitGabbai" style="margin-right:15px; background:#fff; color:#b45309; border:none; padding:6px 14px; border-radius:4px; font-weight:700; cursor:pointer;">יציאה ממצב גבאי</button>
-  </div>
-  
 
+  <!-- HEADER -->
   <header class="header">
     <div class="header-content">
       <div class="candle-side candle-right">🕯️</div>
       <div class="header-text">
         <div class="shul-badge" id="shulTitle">בית הכנסת בית אהרן וישראל - גרין פארק</div>
-        <h1>חלוקת הש"ס חיי"ט כסלו תשפ"ז - חיי"ט כסלו תשפ"ח</h1>
+        <h1>חלוקת הש״ס חיי"ט כסלו תשפ"ז - חיי"ט כסלו תשפ"ח</h1>
         <h2>בכל שנה בימי ההילולא קדישא מחלקים את מסכתות הש"ס וזוכים לסיים יחד - סיום ש"ס המרכזי חיי"ט כסלו תשפ"ח</h2>
       </div>
       <div class="candle-side candle-left">🕯️</div>
     </div>
   </header>
-  <!-- KODESH QUOTE -->
-  <div style="max-width: 980px; margin: 20px auto 25px; padding: 22px 28px; background: linear-gradient(135deg, rgba(212, 175, 55, 0.15), rgba(15, 39, 68, 0.85)); border: 2px solid #d4af37; border-radius: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); text-align: center;">
-    <div style="color: #fce8a5; font-size: 17.5px; line-height: 1.8; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,0.6); margin-bottom: 14px; border-bottom: 1px dashed rgba(212, 175, 55, 0.35); padding-bottom: 14px;">
+
+  <!-- KODESH QUOTE BOX -->
+  <div class="kodesh-quote-box">
+    <div class="quote-upper">
       ״בסעודת ח״י-י״ט כסלו אמר: זיי (הרבי ר׳ ברוך והמגיד זיע״א) זענען געווען יסודות פון אלע חסידות, יעדער איינער מיט זיין דרך, און קיינער האלט גאר ניט דעם יארצייט, נאר סטולין די איינציגע וואס מ׳טוט עפעס און מ׳מאכט א סעודה לכבודם. אזעלכע הייליגע צדיקים וואס פאר א שייכות האבן מיר מיט זיי, נאר אזעלכע הייליגע טעג ווי קען מען אריבער לאזן אזוי פשוט.״
     </div>
-    <div style="color: #f5d77f; font-size: 18.5px; line-height: 1.8; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,0.6);">
+    <div class="quote-lower">
       ״איהר זאלט זען אז דער עולם זאל מסיים זיין די מסכתות וואס זיי האבן זיך אונטערגענומען ביז י״ט כסלו, כדי מ׳זאל קענען מאכן א אמת׳ער סיום. ואח״כ אמר: איהר זאלט זען צו קומען אויף חנוכה מיט שענערע פנים׳ער.״
     </div>
-    <div style="margin-top: 12px; color: #cbd5e1; font-size: 14.5px; font-weight: 700; letter-spacing: 0.5px;">
+    <div class="quote-source">
       (כתבי קודש)
     </div>
-  </div>
-
-
-  <!-- STATS -->
-  <div class="stats-container">
-    <div id="communityGlobalBanner" style="background:rgba(212,175,55,0.08); border:1px solid rgba(212,175,55,0.3); border-radius:10px; padding:10px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; font-size:14px;">
-      <div style="color:var(--gold-light); font-weight:700; display:flex; align-items:center; gap:8px;">
-        <span>🏛️ הישג כללי בבית הכנסת (כל המחזורים):</span>
-        <span id="globalShulStatsText" style="color:#ffffff; font-weight:600;">טוען נתונים...</span>
-      </div>
-      <div id="globalCompletedBadge" style="background:#10b981; color:#060e1a; font-weight:800; font-size:12.5px; padding:4px 12px; border-radius:20px; display:none; align-items:center; gap:5px;">
-        👑 הושלמו במלואן: <span id="globalCompletedCount">0</span>
-      </div>
-    </div>
-    <div class="stats-header">
-      <div class="stats-numbers">
-        <div class="stat-pill" style="border-color:var(--gold);"><span id="activeCycleTitle" style="color:var(--gold-light); font-weight:800;">מחזור א'</span></div>
-        <div class="stat-pill">סך המסכתות: <span class="num" id="totalCount">46</span></div>
-        <div class="stat-pill">נלקחו: <span class="num" id="takenCount">0</span></div>
-        <div class="stat-pill">נותרו: <span class="num" id="leftCount">46</span></div>
-      </div>
-      <div class="percent-badge" id="percentText">0% נלקח</div>
-    </div>
-    <div class="progress-bar-bg">
-      <div class="progress-bar-fill" id="progressBar"></div>
-    </div>
-    <div class="actions-bar">
-      <span class="actions-bar-text">* כל אחד מקבל על עצמו מסכת ומסיימים יחד את הש"ס</span>
-      <button class="btn-print" id="btnGabbaiLogin" style="background:#0f2744; border:1px solid var(--gold); color:var(--gold-light); display:inline-flex;" onclick="openGabbaiPrompt()">
-        🛡️ כניסת גבאי
-      </button>
-      <button class="btn-personal-area" id="btnPersonalArea" onclick="openPersonalAreaModal()">📖 אזור אישי לעדכון דפים</button>
-            <div style="display:inline-flex; gap:10px; align-items:center;">
-        <a id="btnOpenSheets" href="https://docs.google.com/spreadsheets/d/1N1c_v94kyokHUA3UZ3bTz6bJ2iHfzulwispvoq6Li7s/edit" target="_blank" style="display:none; text-decoration:none; background:#16a34a; color:#fff; padding:8px 16px; border-radius:6px; font-weight:700; font-size:13.5px; box-shadow:0 2px 6px rgba(0,0,0,0.3); align-items:center; gap:6px;">
-          📊 פתיחת גיליון Google Sheets המלא
-        </a>
-        <button class="btn-print" id="btnPrintReport" style="display:none;" onclick="window.print()">
-          🖨️ הדפסת דוח A4 לתלייה בלוח מודעות
-        </button>
-      </div>
+    <div class="quote-scope">
+      לימוד ש"ס בבלי: מברכות ועד סדר טהרות באחדות ובדיבוק חברים
     </div>
   </div>
 
-  
-    <div class="cycles-dashboard-container">
-      <div class="cycles-dashboard-title">
-        <span>📊 התקדמות כלל מחזורי הש"ס (לחץ על מחזור לצפייה ובחירת מסכת):</span>
+  <main>
+    <div class="main-title-bar">
+      <h2>בוחרים מסכת ומתקדמים יחד
+        <span id="saveBadge" class="save-badge status-saved" role="status" aria-live="polite">נשמר</span>
+      </h2>
+    </div>
+    <p>מערכת חלוקת הש״ס הקהילתית. סביבת פיילוט מאובטחת. כל הרכיבים נבדקו ללא שירותים חיצוניים חיים.</p>
+
+    <!-- SECTION 1: COMMUNITY & PERIOD -->
+    <section>
+      <h2>בחירת קהילה ומחזור</h2>
+      <div class="form-row">
+        <label for="commSelect">קהילה:</label>
+        <select id="commSelect"></select>
+        <label for="periodSelect">תקופה:</label>
+        <select id="periodSelect"></select>
       </div>
-      <div class="cycles-summary-grid" id="cyclesDashboardGrid"></div>
-    </div>
-  </div>
+      <p id="stats"></p>
+    </section>
 
-  <!-- CYCLE TABS (DYNAMIC) -->
-  <div class="cycles-wrapper" id="cycleTabs"></div>
-
-  <!-- TABS -->
-  <div class="tabs-container" id="tabs">
-    <button class="tab-btn active" onclick="filterSeder('all')">כל הש"ס (46)</button>
-    <button class="tab-btn" onclick="filterSeder('זרעים')">זרעים</button>
-    <button class="tab-btn" onclick="filterSeder('מועד')">מועד</button>
-    <button class="tab-btn" onclick="filterSeder('נשים')">נשים</button>
-    <button class="tab-btn" onclick="filterSeder('נזיקין')">נזיקין</button>
-    <button class="tab-btn" onclick="filterSeder('קדשים')">קדשים</button>
-    <button class="tab-btn" onclick="filterSeder('טהרות')">טהרות</button>
-  </div>
-
-  <!-- GRID -->
-  <main class="masechtot-container" id="grid"></main>
-
-  <!-- FOOTER / AI DISCLAIMER & CONTACT -->
-  <footer style="max-width: 1100px; margin: 40px auto 30px; padding: 22px 20px; background: rgba(13, 30, 51, 0.7); border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 12px; text-align: center; color: #94a3b8; font-size: 13.5px; line-height: 1.7;">
-    <div style="color: #cbd5e1; margin-bottom: 8px; font-weight: 600;">
-      ✨ המערכת נבנתה באמצעות בינה מלאכותית (AI) לרווחת הלומדים ולרוממות לימוד התורה.
-    </div>
-    <div style="margin-bottom: 12px; color: #94a3b8;">
-      מטבע הדברים ייתכנו תקלות קלות (בתקווה שלא). אם נתקלתם בקושי, אי-דיוק או תקלה - עמכם הסליחה, ונשמח מאוד אם תעדכנו אותנו כדי שנתקן בהקדם.
-    </div>
-    <div style="display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
-      <img src="data:image/png;base64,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" alt="שרוליק אייזנשטיין" style="height: 44px; width: auto; vertical-align: middle; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.5));" />
-      <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px;">
-        <span style="color: var(--gold-light); font-weight: 700;">ליצירת קשר ודיווח:</span>
-        <span style="color: #ffffff; font-weight: 800; font-size: 14px;">שרוליק אייזנשטיין</span>
-        <a href="https://wa.me/972584218461?text=%D7%A9%D7%9C%D7%95%D7%9D%20%D7%A9%D7%A8%D7%95%D7%9C%D7%99%D7%A7%2C%20%D7%A4%D7%95%D7%A0%D7%94%20%D7%91%D7%A0%D7%95%D7%92%D7%A2%20%D7%9C%D7%90%D7%AA%D7%A8%20%D7%97%D7%9C%D7%95%D7%A7%D7%AA%20%D7%94%D7%A9%D7%A1" target="_blank" style="color: #10b981; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; background: rgba(16, 185, 129, 0.12); padding: 5px 12px; border-radius: 6px; border: 1px solid rgba(16, 185, 129, 0.35);">
-          💬 וואטסאפ: 058-4218461
-        </a>
-        <a href="tel:0584218461" style="color: #cbd5e1; text-decoration: none; font-weight: 600;">
-          📞 058-4218461
-        </a>
-        <a href="mailto:b3218461@gmail.com" style="color: #cbd5e1; text-decoration: none; font-weight: 600;">
-          ✉️ b3218461@gmail.com
-        </a>
-      </div>
-    </div>
-  </footer>
-
-  <!-- MODAL -->
-  <div class="modal-overlay" id="takeModal">
-    <div class="modal">
-      <h3 id="modalMasechetName">קבלת מסכת</h3>
-      <p style="font-size: 13.5px; color: var(--gold-light); margin-bottom: 10px;" id="modalDafim">סדר זרעים | ס"ד דפים</p>
-
-      <div class="modal-box-info">
-        <div style="font-size: 15px; font-weight: 700; color: #ffffff; margin-bottom: 3px;">
-          האם הנך מקבל על עצמך את לימוד המסכת?
-        </div>
-        <div style="font-size: 12.5px; color: #cbd5e1;">
-          לקראת ימי ההילולא קדישא חיי"ט כסלו תשפ"ח הבעל"ט
-        </div>
+    <!-- SECTION 2: AUTHENTICATION & LOGIN -->
+    <section>
+      <h2>הזדהות וכניסה מאובטחת (ללא טוקן בשרת/בדפדפן)</h2>
+      <p>הזדהות באמצעות טלפון ו-4 ספרות אחרונות של ת.ז. הקישור נשלח אך ורק בדוא״ל המשתמש.</p>
+      <div class="form-row">
+        <label for="loginPhone">טלפון:</label>
+        <input id="loginPhone" value="0501111111" placeholder="מספר טלפון">
+        <label for="loginLast4">4 ספרות ת.ז:</label>
+        <input id="loginLast4" value="1111" maxlength="4" style="width:70px">
+        <label for="adminPass">סיסמת גבאי:</label>
+        <input id="adminPass" type="password" placeholder="אופציונלי">
+        <button id="requestLogin">בקשת קישור כניסה</button>
       </div>
 
-      <form id="takeForm" onsubmit="handleFormSubmit(event)">
-        <div class="form-group">
-          <label>בית כנסת *</label>
-          <select id="inputShul" style="width:100%; padding:10px 14px; border-radius:8px; background:#0f2744; color:#fff; border:1px solid var(--gold-border); font-size:14px; font-weight:600; outline:none; cursor:pointer;">
-            <option value="בית הכנסת בית אהרן וישראל - גרין פארק">בית הכנסת בית אהרן וישראל - גרין פארק</option>
-            <option value="בית הכנסת קרלין סטאלין - נוף כנרת">בית הכנסת קרלין סטאלין - נוף כנרת</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>שם מלא *</label>
-          <input type="text" id="inputName" required placeholder="למשל: ישראל אייזנשטיין">
-        </div>
-        <div class="form-group">
-          <label>מספר טלפון *</label>
-          <input type="tel" id="inputPhone" required placeholder="050-0000000">
-        </div>
-        <div class="form-group">
-          <label>4 ספרות אחרונות של ת.ז. (לאזור האישי) *</label>
-          <input type="text" id="inputId4" maxlength="4" pattern="[0-9]{4}" required placeholder="1234">
-        </div>
-        <div class="form-group">
-          <label>כתובת מייל (לתזכורות תקופתיות)</label>
-          <input type="email" id="inputEmail" placeholder="your@email.com">
-        </div>
-        <div class="checkbox-group">
-          <input type="checkbox" id="inputAnonymous">
-          <label for="inputAnonymous" style="margin-bottom: 0; cursor: pointer;">החפץ בעילום שם (שמי לא יפורסם ברשימת המסיימים)</label>
-        </div>
-
-        <div class="modal-actions">
-          <button type="submit" class="btn-submit">אישור וקבלת המסכת</button>
-          <button type="button" class="btn-cancel" onclick="closeModal()">ביטול</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-    <!-- DIGITAL CONFIRMATION CARD MODAL -->
-  <div class="modal-overlay" id="confirmModal">
-    <div class="modal confirm-card-modal">
-      <div class="confirm-crown">👑</div>
-      <div class="confirm-badge" id="cCertShul">בית הכנסת בית אהרן וישראל - גרין פארק</div>
-      <h2 class="confirm-title">אישור קבלת מסכת - חלוקת הש"ס</h2>
-      <div class="confirm-sub">סיום ש"ס בבלי המרכזי | חיי"ט כסלו תשפ"ח</div>
-
-      <div class="confirm-details-box">
-        <div class="confirm-masechet-title" id="cCertMasechet">מסכת ברכות</div>
-        <div class="confirm-cycle-tag" id="cCertCycle">מחזור א'</div>
-        <div class="confirm-dafim-text" id="cCertDafim">סדר זרעים | דף ב' - ס"ד</div>
-        <div class="confirm-divider"></div>
-        <div id="cCertCascadeNotice" style="display:none; background:rgba(212,175,55,0.18); border:1px solid var(--gold); border-radius:8px; padding:8px 12px; margin-bottom:12px; color:var(--gold-light); font-size:14px; font-weight:700;"></div>
-        <div class="confirm-learner-label">המסכת התקבלה באהבת התורה ע"י:</div>
-        <div class="confirm-learner-name" id="cCertLearner" style="font-size:20px; font-weight:800; color:#fef08a; margin-bottom:12px;">ר' פלוני</div>
-        <div class="confirm-code-line">
-          <span>אסמכתא דיגיטלית: <strong id="cCertCode">SK-1-1-ABC</strong></span>
-          <span id="cCertTime">22/11/2026, 12:00</span>
-        </div>
+      <div id="tokenEntryDiv" style="margin-top:12px;background:#081628;padding:12px;border-radius:8px;border:1px solid var(--gold-border)">
+        <label for="tokenInput" style="font-weight:bold;color:var(--gold-light)">מימוש קישור / קוד שנשלח במייל:</label><br>
+        <input id="tokenInput" placeholder="הדבק כאן את הטוקן מהמייל" style="width:65%">
+        <button id="loginWithToken">התחברות באמצעות הטוקן</button>
       </div>
 
-      <div class="confirm-blessing">
-        יהי רצון שזכות לימוד התורה תעמוד להשפעות טובות, שפע ברכה והצלחה ורוממות בכל העניינים!
+      <div class="helper-box">
+        <strong style="color:var(--gold-light)">סביבת בדיקה מקומית (Dummy Mailbox):</strong>
+        <p style="margin:4px 0">השרת אינו מחזיר טוקן בתגובה, אלא מעביר אותו לשירות המייל המבודד. לבדיקה מקומית מהירה, ניתן למשוך את המייל מתיבת הדמה:</p>
+        <input id="testEmailInput" placeholder="כתובת מייל לבדיקה" aria-label="כתובת מייל לבדיקה" value="demo@example.invalid" style="width:240px">
+        <button id="fetchTestMail">משיכת טוקן מתיבת הדמה</button>
+        <span id="testMailStatus" style="font-size:14px;margin-inline-start:8px"></span>
       </div>
 
-      <div class="confirm-actions">
-        <button type="button" class="btn-wa-share" id="btnWaShare" onclick="shareOnWhatsApp()">
-          <span>📱</span> שיתוף בוואטסאפ
-        </button>
-        <button type="button" class="btn-print-card" onclick="window.print()">
-          🖨️ שמירה / הדפסה
-        </button>
-        <button type="button" class="btn-close-confirm" onclick="closeConfirmModal()">
-          סגירה
-        </button>
+      <button id="logout">התנתקות מהמערכת</button>
+      <p id="accountStatus" role="status" style="font-weight:bold"></p>
+
+      <hr style="margin:16px 0;border:0;border-top:1px dashed var(--gold-border)">
+      <h3>הרשמה עצמית מלאה (טופס מאומת צד-שרת)</h3>
+      <div class="form-row">
+        <label for="regName">שם מלא:</label>
+        <input id="regName" value="לומד חדש" maxlength="80">
+        <label for="regPhone">טלפון:</label>
+        <input id="regPhone" value="0507777777" placeholder="050...">
+        <label for="regLast4">4 ספרות ת.ז:</label>
+        <input id="regLast4" value="7777" maxlength="4" style="width:70px">
+        <label for="regEmail">דוא״ל:</label>
+        <input id="regEmail" value="newuser@example.invalid" placeholder="user@example.invalid">
       </div>
-    </div>
-  </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="regAnon">
+        <label for="regAnon">השתתפות אנונימית בלוח הציבורי</label>
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="regShared">
+        <label for="regShared">מספר טלפון או מייל משותף לבני משפחה</label>
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="regOther">
+        <label for="regOther">רישום עבור אדם אחר (בני משפחה/מכרים)</label>
+      </div>
+      <div class="checkbox-row" id="consentDiv" style="display:none">
+        <input type="checkbox" id="regConsent">
+        <label for="regConsent" style="color:var(--gold-light);font-weight:bold">אני מאשר כי הרישום נעשה בידיעתו ובהסכמתו המלאה של הלומד</label>
+      </div>
+      <button id="selfRegister">שליחת טופס הרשמה</button>
+    </section>
+
+    <!-- SECTION 3: TRACTATE SELECTION -->
+    <section>
+      <h2>בחירת מסכת (חיפוש ולוח RTL)</h2>
+      <div>
+        <label for="catalogSearch">חיפוש מסכת:</label>
+        <input id="catalogSearch" placeholder="הקלד שם מסכת...">
+      </div>
+      <label for="items">מסכת לבחירה</label>
+      <select id="items"></select>
+      <p id="choice"></p>
+      <button id="commit">אישור התחייבות</button>
+      <p id="msg" role="status"></p>
+    </section>
+
+    <!-- SECTION 4: PERSONAL AREA -->
+    <section>
+      <h2>האזור האישי וגריד דפים</h2>
+      <div id="ownStats" style="font-weight:bold;margin-bottom:8px"></div>
+      <div id="own"></div>
+    </section>
+
+    <!-- SECTION 5: GABBAI & ADMIN PANEL -->
+    <section id="adminPanel" hidden>
+      <h2>ניהול קהילה, תקופות ודוחות - גבאי ומנהל</h2>
+      <div class="report-card" id="adminReportsSummary"></div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+        <button id="btnWeeklyReport">הפקת דוח שבועי</button>
+        <button id="btnExportCsv">ייצוא התחייבויות ל-CSV</button>
+        <button id="btnBackup">גיבוי מצב (Snapshot)</button>
+        <button id="btnOutbox">סטטיסטיקת הודעות יוצאות</button>
+        <button id="btnAudit">יומן ביקורת ניהולי (Audit Log)</button>
+      </div>
+      <div id="adminOutput" role="status" aria-live="polite" style="background:#071322;border:1px solid var(--gold-border);padding:10px;border-radius:6px;max-height:200px;overflow:auto;font-family:monospace;font-size:14px;white-space:pre-wrap;display:none;color:#e2e8f0"></div>
+
+      <h3>רישום משתתף מנוהל (פטור ממייל לגבאי)</h3>
+      <div class="form-row">
+        <input id="managedName" placeholder="שם משתתף מנוהל" aria-label="שם משתתף מנוהל" value="משתתף מנוהל">
+        <input id="managedPhone" placeholder="טלפון" aria-label="טלפון משתתף מנוהל" value="0000000000" style="width:130px">
+        <input id="managedLast4" placeholder="4 ספרות" aria-label="4 ספרות אחרונות של ת.ז" value="0000" style="width:80px">
+        <button id="registerDemo">הוספת משתתף מנוהל</button>
+      </div>
+      <p id="managedStatus"></p>
+      <button id="managedCommit" disabled>הקצאת המסכת הנבחרת למשתתף המנוהל</button>
+      <button id="admin">רענון רשימת התחייבויות</button>
+      <div id="rows"></div>
+    </section>
+
+    <!-- SECTION 6: SUPPORT TICKETS -->
+    <section>
+      <h2>פניות תמיכה וסיוע</h2>
+      <div class="form-row">
+        <input id="ticketSubject" placeholder="נושא הפנייה" aria-label="נושא הפנייה" style="width:40%">
+        <input id="ticketDetails" placeholder="פירוט..." aria-label="פירוט הפנייה" style="width:45%">
+        <button id="submitTicket">שליחת פנייה</button>
+      </div>
+      <p id="ticketStatus" role="status" aria-live="polite"></p>
+    </section>
+  </main>
 
   <!-- CTA BUSINESS DIAGNOSIS -->
   <div class="cta-section">
@@ -1529,933 +710,1066 @@
     </a>
   </div>
 
-  <!-- FOOTER -->
+  <!-- SITE FOOTER -->
   <footer class="site-footer">
+    <div style="color: #cbd5e1; margin-bottom: 8px; font-weight: 600;">
+      ✨ המערכת נבנתה באהבת התורה לרווחת הלומדים ולרוממות לימוד ש"ס בבלי.
+    </div>
+    <div style="margin-bottom: 12px; color: #94a3b8;">
+      מטבע הדברים ייתכנו תקלות קלות. אם נתקלתם בקושי או תקלה - נשמח מאוד אם תעדכנו אותנו כדי שנתקן בהקדם.
+    </div>
     <p>
       אפיון, חשיבה מערכתית ואוטומציה:
       <a href="https://srulik-eisenstein.surge.sh" target="_blank"><strong>ישראל (שרוליק) אייזנשטיין</strong></a>
       - ייעול תהליכים ופתרונות טכנולוגיים לעסקים וארגונים
     </p>
+    <div class="footer-links">
+      <span style="color: var(--gold-light); font-weight: 700;">ליצירת קשר ודיווח:</span>
+      <span style="color: #ffffff; font-weight: 800;">שרוליק אייזנשטיין</span>
+      <a href="https://wa.me/972584218461?text=%D7%A9%D7%9C%D7%95%D7%9D%20%D7%A9%D7%A8%D7%95%D7%9C%D7%99%D7%A7" target="_blank" style="color: #10b981; font-weight: 700;">
+        💬 וואטסאפ: 058-4218461
+      </a>
+      <a href="tel:0584218461" style="color: #cbd5e1;">
+        📞 058-4218461
+      </a>
+      <a href="mailto:b3218461@gmail.com" style="color: #cbd5e1;">
+        ✉️ b3218461@gmail.com
+      </a>
+    </div>
   </footer>
 
-    <script>
+  <script>
 
-    // --- Canonical Same-Origin Client Engine for Shas Pilot (v16) ---
-    const METADATA = {
-      'ברכות': { seder: 'זרעים', dafim: 'דף ב\' - ס"ד (63)' },
-      'סדר זרעים': { seder: 'זרעים', dafim: 'משניות (ללא ברכות)' },
-      'שבת': { seder: 'מועד', dafim: 'דף ב\' - קנ"ז' },
-      'עירובין': { seder: 'מועד', dafim: 'דף ב\' - ק"ה' },
-      'פסחים': { seder: 'מועד', dafim: 'דף ב\' - קכ"א' },
-      'שקלים': { seder: 'מועד', dafim: 'דף ב\' - כ"ב' },
-      'יומא': { seder: 'מועד', dafim: 'דף ב\' - פ"ח' },
-      'סוכה': { seder: 'מועד', dafim: 'דף ב\' - נ"ו' },
-      'ביצה': { seder: 'מועד', dafim: 'דף ב\' - מ\'' },
-      'ראש השנה': { seder: 'מועד', dafim: 'דף ב\' - ל"ה' },
-      'תענית': { seder: 'מועד', dafim: 'דף ב\' - ל"א' },
-      'מגילה': { seder: 'מועד', dafim: 'דף ב\' - ל"ב' },
-      'מועד קטן': { seder: 'מועד', dafim: 'דף ב\' - כ"ט' },
-      'חגיגה': { seder: 'מועד', dafim: 'דף ב\' - כ"ז' },
-      'יבמות': { seder: 'נשים', dafim: 'דף ב\' - קכ"ב' },
-      'כתובות': { seder: 'נשים', dafim: 'דף ב\' - קי"ב' },
-      'נדרים': { seder: 'נשים', dafim: 'דף ב\' - צ"א' },
-      'נזיר': { seder: 'נשים', dafim: 'דף ב\' - ס"ו' },
-      'סוטה': { seder: 'נשים', dafim: 'דף ב\' - מ"ט' },
-      'גיטין': { seder: 'נשים', dafim: 'דף ב\' - צ\'' },
-      'קידושין': { seder: 'נשים', dafim: 'דף ב\' - פ"ב' },
-      'בבא קמא': { seder: 'נזיקין', dafim: 'דף ב\' - קי"ט' },
-      'בבא מציעא': { seder: 'נזיקין', dafim: 'דף ב\' - קי"ט' },
-      'בבא בתרא': { seder: 'נזיקין', dafim: 'דף ב\' - קע"ו' },
-      'סנהדרין': { seder: 'נזיקין', dafim: 'דף ב\' - קי"ג' },
-      'מכות': { seder: 'נזיקין', dafim: 'דף ב\' - כ"ד' },
-      'שבועות': { seder: 'נזיקין', dafim: 'דף ב\' - מ"ט' },
-      'עדיות': { seder: 'נזיקין', dafim: 'משניות (ח\' פרקים)' },
-      'עבודה זרה': { seder: 'נזיקין', dafim: 'דף ב\' - ע"ו' },
-      'הוריות': { seder: 'נזיקין', dafim: 'דף ב\' - י"ד' },
-      'אבות': { seder: 'נזיקין', dafim: 'משניות (ו\' פרקים)' },
-      'אבות דר"נ': { seder: 'נזיקין', dafim: 'אבות דרבי נתן' },
-      'מס\' קטנות': { seder: 'נזיקין', dafim: 'מסכתות קטנות' },
-      'זבחים': { seder: 'קדשים', dafim: 'דף ב\' - ק"כ' },
-      'מנחות': { seder: 'קדשים', dafim: 'דף ב\' - ק"י' },
-      'חולין': { seder: 'קדשים', dafim: 'דף ב\' - קמ"ב' },
-      'בכורות': { seder: 'קדשים', dafim: 'דף ב\' - ס"א' },
-      'ערכין': { seder: 'קדשים', dafim: 'דף ב\' - ל"ד' },
-      'תמורה': { seder: 'קדשים', dafim: 'דף ב\' - ל"ד' },
-      'כריתות': { seder: 'קדשים', dafim: 'דף ב\' - כ"ח' },
-      'מעילה': { seder: 'קדשים', dafim: 'דף ב\' - כ"ב' },
-      'תמיד': { seder: 'קדשים', dafim: 'דף כ"ה - ל"ג' },
-      'מדות': { seder: 'קדשים', dafim: 'משניות (ה\' פרקים)' },
-      'מידות': { seder: 'קדשים', dafim: 'משניות (ה\' פרקים)' },
-      'קנים': { seder: 'קדשים', dafim: 'משניות (ג\' פרקים)' },
-      'קינים': { seder: 'קדשים', dafim: 'משניות (ג\' פרקים)' },
-      'נדה': { seder: 'טהרות', dafim: 'דף ב\' - ע"ג' },
-      'נידה': { seder: 'טהרות', dafim: 'דף ב\' - ע"ג' },
-      'סדר טהרות': { seder: 'טהרות', dafim: 'משניות (ללא נדה)' }
-    };
+const $ = id => document.getElementById(id);
+let catalog = [], filteredCatalog = [], selection = null, consent = null, busy = false;
+let currentCommitActionId = 0;
+let inTransition = false;
+let currentCommunity = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_community')) || 'demo';
+let currentPeriod = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_period')) || 'demo';
 
-    function toGematria(num) {
-      if (!Number.isSafeInteger(num) || num <= 0) return '';
-      const letters = [[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']];
-      let res = '', n = num;
-      while (n > 0) {
-        if (n === 15) { res += 'טו'; break; }
-        if (n === 16) { res += 'טז'; break; }
-        for (const [val, char] of letters) {
-          if (n >= val) { res += char; n -= val; break; }
+let currentNavGeneration = 0;
+const isStale = (gen) => typeof gen !== 'number' || gen !== currentNavGeneration;
+let currentOwner = null;
+
+const READ_ACTIONS = new Set([
+  'stats', 'status', 'list', 'catalog', 'listCommunities', 'listPeriods',
+  'adminList', 'adminWeeklyReport', 'adminExportCsv', 'adminOutboxStats',
+  'adminAuditLog', 'adminListTickets', 'getTestMailbox'
+]);
+let pendingMutations = 0;
+let currentMutationBatchId = 0;
+const batchFailures = new Set();
+let lastMutationFailed = false;
+let currentManagedCommitActionId = 0;
+
+function setSaveStatus(st, gen = currentNavGeneration) {
+  if (isStale(gen)) return;
+  const badge = $('saveBadge');
+  if (!badge) return;
+  badge.className = 'save-badge ' + (st === 'SAVING' ? 'status-saving' : st === 'OFFLINE' ? 'status-offline' : 'status-saved');
+  badge.textContent = st === 'SAVING' ? 'שומר...' : st === 'OFFLINE' ? 'ממתין לחיבור / לא נשמר' : 'נשמר';
+}
+
+async function api(action, input = {}) {
+  const apiGen = currentNavGeneration;
+  const isMutation = !READ_ACTIONS.has(action);
+  let myBatchId = currentMutationBatchId;
+  if (isMutation) {
+    if (pendingMutations === 0) {
+      currentMutationBatchId++;
+      batchFailures.delete(currentMutationBatchId);
+    }
+    myBatchId = currentMutationBatchId;
+    pendingMutations++;
+    setSaveStatus('SAVING', apiGen);
+  }
+  try {
+    const payload = (action === 'requestLogin') ? { ...input, communityId: input.communityId || currentCommunity } : { ...input, communityId: input.communityId !== undefined ? input.communityId : currentCommunity, periodId: input.periodId !== undefined ? input.periodId : currentPeriod };
+    const r = await fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, input: payload })
+    });
+    const j = await r.json();
+    if (!j.ok) throw Error(j.error);
+    if (isMutation) {
+      pendingMutations = Math.max(0, pendingMutations - 1);
+      if (j.data && j.data.success === false) {
+        batchFailures.add(myBatchId);
+        lastMutationFailed = true;
+        setSaveStatus('OFFLINE', apiGen);
+      } else {
+        if (batchFailures.has(myBatchId)) {
+          lastMutationFailed = true;
+          setSaveStatus('OFFLINE', apiGen);
+        } else if (pendingMutations === 0) {
+          lastMutationFailed = false;
+          setSaveStatus('SAVED', apiGen);
         }
       }
-      return res.length === 1 ? res + '׳' : res.slice(0, -1) + '״' + res.slice(-1);
     }
+    return j.data;
+  } catch (err) {
+    if (isMutation) {
+      pendingMutations = Math.max(0, pendingMutations - 1);
+      batchFailures.add(myBatchId);
+      lastMutationFailed = true;
+      setSaveStatus('OFFLINE', apiGen);
+    }
+    throw err;
+  }
+}
 
-    const urlParams = (typeof window !== 'undefined' && window.location) ? new URLSearchParams(window.location.search) : new URLSearchParams();
-    const shulParam = urlParams.get('shul') || 'greenpark';
-    let currentCommunity = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_community')) || 'demo';
-    let currentPeriod = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_period')) || 'demo';
-    let activeSeder = 'all';
-    let selectedMasechet = null;
-    let currentUser = null;
-    let currentItemsMap = {};
-    let masechtot = [];
-    let personalObligations = [];
-    let activePersonalObligation = null;
-    let currentConflictProposal = null;
+function clearScopeState() {
+  selection = null;
+  consent = null;
+  managedOwner = null;
+  catalog = [];
+  filteredCatalog = [];
+  busy = false;
+  currentCommitActionId++;
+  currentManagedCommitActionId++;
+  managedBusy = false;
+  pendingMutations = 0;
+  currentMutationBatchId = 0;
+  batchFailures.clear();
+  lastMutationFailed = false;
+  if ($('items')) $('items').replaceChildren();
+  if ($('choice')) $('choice').textContent = '';
+  if ($('commit')) {
+    $('commit').disabled = true;
+    $('commit').textContent = 'אישור התחייבות';
+  }
+  if ($('managedCommit')) $('managedCommit').disabled = true;
+  if ($('adminPanel')) $('adminPanel').hidden = true;
+  if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
+  if ($('adminOutput')) { $('adminOutput').replaceChildren(); $('adminOutput').style.display = 'none'; }
+  if ($('rows')) $('rows').replaceChildren();
+  if ($('own')) $('own').replaceChildren();
+  if ($('ownStats')) $('ownStats').textContent = '';
+  if ($('msg')) $('msg').textContent = '';
+}
 
-    if (typeof window !== 'undefined') {
-      window.currentShulName = 'בית הכנסת בית אהרן וישראל - גרין פארק';
-      if (shulParam === 'nof_kineret' || shulParam === 'nof') {
-        window.currentShulName = 'בית הכנסת קרלין סטאלין - נוף כנרת';
+function setControlsDisabled(disabled) {
+  if ($('commSelect')) $('commSelect').disabled = disabled;
+  if ($('periodSelect')) $('periodSelect').disabled = disabled;
+  if ($('items')) $('items').disabled = disabled;
+  if ($('admin')) $('admin').disabled = disabled;
+  if ($('catalogSearch')) $('catalogSearch').disabled = disabled;
+}
+
+function button(parent, label, fn) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = async () => {
+    if (b.disabled || inTransition) return;
+    b.disabled = true;
+    if ($('msg')) $('msg').textContent = '';
+    const thisGen = currentNavGeneration;
+    const thisComm = currentCommunity;
+    try {
+      await fn();
+      if (isStale(thisGen) || currentCommunity !== thisComm) return;
+      await refresh(thisGen);
+      if (isStale(thisGen) || currentCommunity !== thisComm) return;
+      if ($('msg') && !$('msg').textContent) $('msg').textContent = 'העדכון נשמר';
+    } catch (e) {
+      if ($('msg')) {
+        if (isStale(thisGen) || currentCommunity !== thisComm) return;
+        if (e.message === 'DENIED') {
+          $('msg').textContent = 'הנתונים השתנו או אינם שייכים לקהילה שנבחרה';
+          await refresh(thisGen);
+        } else {
+          $('msg').textContent = 'הפעולה לא נשמרה: ' + e.message;
+        }
       }
+    } finally {
+      b.disabled = false;
     }
+  };
+  parent.append(b);
+  return b;
+}
 
-    // Pure Same-Origin API Dispatch Helper
-    async function api(action, input = {}) {
-      const payload = {
-        action,
-        input: {
-          communityId: currentCommunity,
-          periodId: currentPeriod,
-          ...input
+function toGematria(num) {
+  if (!Number.isSafeInteger(num) || num <= 0) return '';
+  const letters = [[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']];
+  let res = '', n = num;
+  while (n > 0) {
+    if (n === 15) { res += 'טו'; break; }
+    if (n === 16) { res += 'טז'; break; }
+    for (const [val, char] of letters) {
+      if (n >= val) { res += char; n -= val; break; }
+    }
+  }
+  return res.length === 1 ? res + '׳' : res.slice(0, -1) + '״' + res.slice(-1);
+}
+
+function select() {
+  if (inTransition) return;
+  if (filteredCatalog.length === 0 || !$('items').value) {
+    selection = null;
+    consent = null;
+    $('choice').textContent = 'לא נמצאו מסכתות תואמות';
+    $('commit').disabled = true;
+    $('commit').textContent = 'אישור התחייבות';
+    if ($('managedCommit')) $('managedCommit').disabled = true;
+    return;
+  }
+  const x = catalog.find(x => x.itemId === $('items').value);
+  if (!x) {
+    selection = null;
+    consent = null;
+    $('choice').textContent = 'לא נמצאו מסכתות תואמות';
+    $('commit').disabled = true;
+    $('commit').textContent = 'אישור התחייבות';
+    if ($('managedCommit')) $('managedCommit').disabled = true;
+    return;
+  }
+  selection = { itemId: x.itemId, requestedCycle: x.cycle, idempotencyKey: crypto.randomUUID() };
+  consent = null;
+  $('choice').textContent = 'מחזור ' + x.cycle + ' (' + x.units + ' דפים)';
+  $('commit').disabled = !currentOwner;
+  $('commit').textContent = 'אישור התחייבות';
+  if ($('managedCommit') && typeof managedOwner !== 'undefined' && managedOwner) $('managedCommit').disabled = false;
+}
+
+function renderCatalogOptions(force = false) {
+  if (inTransition && !force) return;
+  const q = $('catalogSearch')?.value.trim() || '';
+  filteredCatalog = q ? catalog.filter(x => x.itemId.includes(q)) : [...catalog];
+  $('items').replaceChildren(...filteredCatalog.map(x => new Option(x.itemId + ' (' + x.units + ' דפים)', x.itemId)));
+  if (filteredCatalog.length > 0) {
+    $('items').value = filteredCatalog[0].itemId;
+  }
+  select();
+}
+
+$('catalogSearch').addEventListener('input', renderCatalogOptions);
+
+$('regOther').onchange = () => {
+  $('consentDiv').style.display = $('regOther').checked ? 'flex' : 'none';
+};
+
+async function loadCommunities(expectedGen) {
+  try {
+    const comms = await api('listCommunities');
+    if (isStale(expectedGen)) return;
+    if (!comms.includes(currentCommunity) && comms.length > 0) {
+      currentCommunity = comms[0];
+      if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
+    }
+    $('commSelect').replaceChildren(...comms.map(c => new Option(c, c, c === currentCommunity, c === currentCommunity)));
+    const periods = await api('listPeriods', { communityId: currentCommunity });
+    if (isStale(expectedGen)) return;
+    const pids = periods.map(p => p.periodId);
+    const active = periods.find(p => p.status === 'ACTIVE');
+    const fallbackPeriod = active ? active.periodId : (pids[0] || 'demo');
+    if (!pids.includes(currentPeriod) && pids.length > 0) {
+      currentPeriod = fallbackPeriod;
+      if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
+    }
+    $('periodSelect').replaceChildren(...periods.map(p => new Option(p.periodId + ' (' + p.status + ')', p.periodId, p.periodId === currentPeriod, p.periodId === currentPeriod)));
+    if (pids.includes(currentPeriod)) {
+      $('periodSelect').value = currentPeriod;
+    }
+  } catch (err) {
+    if (isStale(expectedGen)) return;
+    clearScopeState();
+    if ($('msg')) $('msg').textContent = 'שגיאה: ' + err.message;
+    throw err;
+  }
+}
+
+$('commSelect').onchange = async () => {
+  const thisGen = ++currentNavGeneration;
+  inTransition = true;
+  setControlsDisabled(true);
+  if ($('commit')) $('commit').disabled = true;
+  currentCommunity = $('commSelect').value;
+  if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
+  clearScopeState();
+  let loadSucceeded = false;
+
+  try {
+    await loadCommunities(thisGen);
+    if (isStale(thisGen)) return;
+    currentPeriod = $('periodSelect').value || 'demo';
+    if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
+    await load(thisGen);
+    if (isStale(thisGen)) return;
+    const refOk = await refresh(thisGen);
+    if (isStale(thisGen)) return;
+    if (refOk !== false) loadSucceeded = true;
+  } catch (e) {
+    if (isStale(thisGen)) return;
+    clearScopeState();
+    if ($('msg')) $('msg').textContent = 'שגיאה: ' + e.message;
+  } finally {
+    if (!isStale(thisGen)) {
+      inTransition = false;
+      setControlsDisabled(false);
+      if (catalog && catalog.length > 0 && (!filteredCatalog || filteredCatalog.length === 0)) renderCatalogOptions(true);
+      if ($('commit')) $('commit').disabled = !loadSucceeded || !currentOwner || !selection;
+    }
+  }
+};
+
+$('periodSelect').onchange = async () => {
+  const thisGen = ++currentNavGeneration;
+  inTransition = true;
+  setControlsDisabled(true);
+  if ($('commit')) $('commit').disabled = true;
+  currentPeriod = $('periodSelect').value;
+  if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
+  clearScopeState();
+  let loadSucceeded = false;
+
+  try {
+    await load(thisGen);
+    if (isStale(thisGen)) return;
+    const refOk = await refresh(thisGen);
+    if (isStale(thisGen)) return;
+    if (refOk !== false) loadSucceeded = true;
+  } catch (e) {
+    if (isStale(thisGen)) return;
+    clearScopeState();
+    if ($('msg')) $('msg').textContent = 'שגיאה: ' + e.message;
+  } finally {
+    if (!isStale(thisGen)) {
+      inTransition = false;
+      setControlsDisabled(false);
+      if (catalog && catalog.length > 0 && (!filteredCatalog || filteredCatalog.length === 0)) renderCatalogOptions(true);
+      if ($('commit')) $('commit').disabled = !loadSucceeded || !currentOwner || !selection;
+    }
+  }
+};
+
+async function refresh(expectedGen) {
+  if (isStale(expectedGen)) return;
+  const status = await api('status');
+  if (isStale(expectedGen)) return;
+  currentOwner = status.owner || null;
+  if (status.communityId && status.communityId !== currentCommunity) {
+    currentCommunity = status.communityId;
+    if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
+    await loadCommunities(expectedGen);
+    if (isStale(expectedGen)) return;
+    await load(expectedGen);
+    if (isStale(expectedGen)) return;
+  }
+  const st = await api('stats');
+  if (isStale(expectedGen)) return;
+  $('stats').textContent = st.participants + ' בעלי התחייבות פעילים | ' + st.commitments + ' התחייבויות | ' + st.completed + ' השלמות';
+  if (isStale(expectedGen)) return;
+  $('adminPanel').hidden = !status.admin;
+  $('commit').disabled = !status.owner || !selection || inTransition;
+  $('own').replaceChildren();
+
+  if (status.admin && $('admin')) {
+    await renderAdmin(expectedGen, currentCommunity, currentPeriod);
+    if (isStale(expectedGen)) return;
+  }
+
+  if (!status.owner) {
+    $('own').textContent = 'יש להיכנס תחילה';
+    if ($('ownStats')) $('ownStats').textContent = '';
+    if ($('accountStatus')) $('accountStatus').textContent = 'לא מחובר (יש להיכנס תחילה)';
+    return;
+  }
+  if ($('accountStatus')) {
+    $('accountStatus').textContent = 'מחובר בתור: ' + status.owner + (status.admin ? ' (מנהל)' : '');
+  }
+
+  let rows = [];
+  try {
+    rows = await api('list');
+  } catch (e) {
+    if (!isStale(expectedGen)) {
+      if ($('msg')) $('msg').textContent = 'שגיאה בטעינת התחייבויות אישיות: ' + e.message;
+      const errEl = document.createElement('div');
+      errEl.style.color = '#c00';
+      errEl.style.padding = '8px 0';
+      errEl.textContent = 'שגיאה בטעינת נתונים: ' + e.message;
+      $('own').replaceChildren(errEl);
+      if ($('ownStats')) $('ownStats').textContent = '';
+    }
+    return false;
+  }
+  if (isStale(expectedGen)) return;
+  let totalCommitted = rows.length, completedCount = 0, totalLearned = 0;
+  for (const r of rows) {
+    totalLearned += r.progress ? r.progress.length : 0;
+    if (r.status === 'COMPLETED') completedCount++;
+  }
+  if ($('ownStats')) {
+    $('ownStats').textContent = 'ההתחייבויות שלי: ' + totalCommitted + ' | השלמות: ' + completedCount + ' | סה״כ דפים שנלמדו: ' + totalLearned;
+  }
+
+  if (rows.length === 0) {
+    const emptyMsg = document.createElement('div');
+    emptyMsg.style.color = '#666';
+    emptyMsg.style.padding = '8px 0';
+    emptyMsg.textContent = status.admin ? 'אין התחייבויות אישיות למנהל בקהילה זו' : 'אין התחייבויות אישיות';
+    $('own').append(emptyMsg);
+  }
+
+  const rowGen = expectedGen;
+  const rowComm = currentCommunity;
+  const rowPeriod = currentPeriod;
+
+  for (const r of rows) {
+    const el = document.createElement('article');
+    const totalU = catalog.find(x => x.itemId === r.itemId)?.units || 1;
+    const pct = Math.round((r.progress.length / totalU) * 100);
+
+    const title = document.createElement('div');
+    title.style.fontWeight = 'bold';
+    title.textContent = r.itemId + ' | מחזור ' + r.cycleNumber + ' | ' + r.progress.length + '/' + totalU + ' דפים (' + pct + '%) | סטטוס: ' + r.status;
+    el.append(title);
+
+    const q = { itemId: r.itemId, cycle: r.cycleNumber, revision: r.revision };
+
+    const grid = document.createElement('div');
+    grid.className = 'grid-container';
+    const set = new Set(r.progress || []);
+
+    for (let u = 1; u <= totalU; u++) {
+      const dafNum = u + 1;
+      const dafLabel = 'דף ' + toGematria(dafNum);
+      const cell = document.createElement('div');
+      cell.className = 'grid-page' + (set.has(u) ? ' marked' : '');
+      cell.textContent = dafLabel;
+      cell.title = dafLabel + (set.has(u) ? ' (נלמד)' : ' (טרם נלמד)');
+      cell.onclick = async () => {
+        if (cell.dataset.busy === 'true' || inTransition) return;
+        if (isStale(rowGen) || currentCommunity !== rowComm || currentPeriod !== rowPeriod) return;
+        cell.dataset.busy = 'true';
+        cell.style.pointerEvents = 'none';
+        const thisGen = currentNavGeneration;
+        const thisComm = currentCommunity;
+        try {
+          await api('progress', { ...q, from: u, to: u, marked: !set.has(u) });
+          if (isStale(thisGen) || currentCommunity !== thisComm) return;
+          await refresh(thisGen);
+        } catch (e) {
+          if (isStale(thisGen) || currentCommunity !== thisComm) return;
+          if ($('msg')) $('msg').textContent = 'שגיאה בעדכון דף: ' + e.message;
+        } finally {
+          cell.dataset.busy = 'false';
+          cell.style.pointerEvents = '';
         }
       };
-      const res = await fetch('/api', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+      grid.append(cell);
+    }
+    el.append(grid);
+
+    const rangeDiv = document.createElement('div');
+    rangeDiv.style.margin = '6px 0';
+    const n = document.createElement('input');
+    n.type = 'number'; n.min = 1; n.value = 1; n.max = totalU; n.setAttribute('aria-label', 'יחידת לימוד');
+    const end = n.cloneNode();
+    end.value = totalU; end.setAttribute('aria-label', 'עד יחידת לימוד');
+    rangeDiv.append(document.createTextNode(' מיחידה '), n, document.createTextNode(' עד יחידה '), end);
+    button(rangeDiv, 'סימון טווח', () => {
+      if (isStale(rowGen) || currentCommunity !== rowComm || currentPeriod !== rowPeriod) return;
+      return api('progress', { ...q, from: Number(n.value), to: Number(end.value), marked: true });
+    });
+    button(rangeDiv, 'סימון עד כאן', () => {
+      if (isStale(rowGen) || currentCommunity !== rowComm || currentPeriod !== rowPeriod) return;
+      return api('progress', { ...q, from: 1, to: Number(end.value), marked: true });
+    });
+    button(rangeDiv, 'ביטול סימון', () => {
+      if (isStale(rowGen) || currentCommunity !== rowComm || currentPeriod !== rowPeriod) return;
+      return api('progress', { ...q, from: Number(n.value), to: Number(end.value), marked: false });
+    });
+    button(rangeDiv, 'אישור סיום', () => {
+      if (isStale(rowGen) || currentCommunity !== rowComm || currentPeriod !== rowPeriod) return;
+      return api('complete', q);
+    });
+    button(rangeDiv, 'בקשת ביטול', () => {
+      if (isStale(rowGen) || currentCommunity !== rowComm || currentPeriod !== rowPeriod) return;
+      return api('cancel', q);
+    });
+    el.append(rangeDiv);
+
+    $('own').append(el);
+  }
+}
+
+$('items').onchange = select;
+
+$('commit').onclick = async () => {
+  if (busy || !selection || !currentOwner || inTransition) return;
+  const actionId = ++currentCommitActionId;
+  busy = true;
+  $('commit').disabled = true;
+  const thisGen = currentNavGeneration;
+  const thisComm = currentCommunity;
+  const thisPeriod = currentPeriod;
+  $('msg').textContent = 'שומר התחייבות...';
+  try {
+    const r = await api('create', { ...selection, consentedCycle: consent, communityId: thisComm });
+    if (isStale(thisGen) || currentCommunity !== thisComm || actionId !== currentCommitActionId) return;
+    if (r.success) {
+      selection = null;
+      consent = null;
+      await Promise.all([load(thisGen), refresh(thisGen)]);
+      if (isStale(thisGen) || currentCommunity !== thisComm || actionId !== currentCommitActionId) return;
+      $('msg').textContent = 'ההתחייבות נשמרה';
+    } else {
+      consent = r.suggestedCycle;
+      $('msg').textContent = 'המחזור השתנה. נדרש אישור למחזור ' + consent;
+      $('commit').textContent = 'אישור מחזור ' + consent;
+    }
+  } catch (e) {
+    if (isStale(thisGen) || currentCommunity !== thisComm || actionId !== currentCommitActionId) return;
+    $('msg').textContent = 'לא נשמר: ' + e.message;
+  } finally {
+    if (actionId === currentCommitActionId) {
+      busy = false;
+      if (!isStale(thisGen) && currentCommunity === thisComm) {
+        $('commit').disabled = !selection || !currentOwner || inTransition;
+      }
+    }
+  }
+};
+
+async function load(expectedGen) {
+  if (inTransition && expectedGen !== currentNavGeneration) return;
+  try {
+    const cat = await api('catalog');
+    if (isStale(expectedGen)) return;
+    catalog = cat;
+    renderCatalogOptions(true);
+  } catch (err) {
+    if (isStale(expectedGen)) return;
+    clearScopeState();
+    if ($('msg')) $('msg').textContent = 'שגיאה: ' + err.message;
+    throw err;
+  }
+}
+
+$('selfRegister').onclick = async () => {
+  const thisGen = currentNavGeneration;
+  $('accountStatus').textContent = 'מבצע הרשמה...';
+  try {
+    const name = $('regName').value, phone = $('regPhone').value, last4 = $('regLast4').value, email = $('regEmail').value;
+    const anonymous = $('regAnon').checked;
+    const sharedPhone = $('regShared').checked, sharedEmail = $('regShared').checked;
+    const registeringForOther = $('regOther').checked, otherConsent = $('regConsent').checked;
+
+    const r = await api('selfRegister', {
+      name, phone, last4, email,
+      anonymous, sharedPhone, sharedEmail,
+      registeringForOther, otherConsent,
+      strictValidation: true
+    });
+    if (isStale(thisGen)) return;
+    $('accountStatus').textContent = r.message + ' (נשלח אל ' + r.maskedEmail + ')';
+    $('testEmailInput').value = email;
+  } catch (e) {
+    if (isStale(thisGen)) return;
+    $('accountStatus').textContent = 'שגיאת הרשמה: ' + e.message;
+  }
+};
+
+$('requestLogin').onclick = async () => {
+  const thisGen = currentNavGeneration;
+  $('accountStatus').textContent = 'שולח בקשה...';
+  try {
+    const phone = $('loginPhone').value, last4 = $('loginLast4').value;
+    const r = await api('requestLogin', { phone, last4, strictSecurity: true });
+    if (isStale(thisGen)) return;
+    if (r.communityId && r.communityId !== currentCommunity) {
+      currentCommunity = r.communityId;
+      if ($('commSelect')) $('commSelect').value = r.communityId;
+      if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
+      await loadCommunities(thisGen);
+      if (isStale(thisGen)) return;
+      await load(thisGen);
+      if (isStale(thisGen)) return;
+      await refresh(thisGen);
+      if (isStale(thisGen)) return;
+    }
+    $('accountStatus').textContent = r.message + ' (נשלח אל ' + r.maskedEmail + ')';
+    if (r.maskedEmail) $('testEmailInput').value = 'demo@example.invalid';
+  } catch (e) {
+    if (isStale(thisGen)) return;
+    $('accountStatus').textContent = 'שגיאת כניסה: ' + e.message;
+  }
+};
+
+$('fetchTestMail').onclick = () => {
+  $('testMailStatus').textContent = 'תיבת הדמה הינה ממשק בדיקה פנימי מבודד ואינה נגישה דרך ה-API/HTTP. קישור הכניסה נשלח בלעדית לדוא״ל הנמען.';
+};
+
+$('loginWithToken').onclick = async () => {
+  const token = $('tokenInput').value.trim();
+  const adminPassword = $('adminPass').value || undefined;
+  if (!token) {
+    $('accountStatus').textContent = 'נא להזין טוקן שהתקבל במייל';
+    return;
+  }
+  const thisGen = ++currentNavGeneration;
+  inTransition = true;
+  setControlsDisabled(true);
+  currentOwner = null;
+  clearScopeState();
+  try {
+    const res = await api('login', { token, adminPassword });
+    if (isStale(thisGen)) return;
+    if (res && res.communityId) {
+      currentCommunity = res.communityId;
+      if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
+      if (res.periodId) {
+        currentPeriod = res.periodId;
+        if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
+      }
+    }
+    $('accountStatus').textContent = 'התחברת בהצלחה בתור: ' + res.owner;
+    $('tokenInput').value = '';
+    await loadCommunities(thisGen);
+    if (isStale(thisGen)) return;
+    await load(thisGen);
+    if (isStale(thisGen)) return;
+    await refresh(thisGen);
+  } catch (e) {
+    if (isStale(thisGen)) return;
+    $('accountStatus').textContent = 'שגיאת אימות טוקן: ' + e.message;
+  } finally {
+    if (!isStale(thisGen)) {
+      inTransition = false;
+      setControlsDisabled(false);
+      if (catalog && catalog.length > 0 && (!filteredCatalog || filteredCatalog.length === 0)) renderCatalogOptions(true);
+    }
+  }
+};
+
+$('logout').onclick = async () => {
+  const thisGen = ++currentNavGeneration;
+  inTransition = true;
+  setControlsDisabled(true);
+  currentOwner = null;
+  clearScopeState();
+  $('managedStatus').textContent = '';
+  try {
+    await api('logout');
+    if (isStale(thisGen)) return;
+    $('accountStatus').textContent = 'התנתקת מהמערכת';
+    currentCommunity = 'demo';
+    currentPeriod = 'demo';
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem('shas_community');
+      localStorage.removeItem('shas_period');
+    }
+    await loadCommunities(thisGen);
+    if (isStale(thisGen)) return;
+    await load(thisGen);
+    if (isStale(thisGen)) return;
+    await refresh(thisGen);
+  } catch (e) {
+    if (isStale(thisGen)) return;
+    $('accountStatus').textContent = 'שגיאה בהתנתקות מהמערכת: ' + e.message;
+  } finally {
+    if (!isStale(thisGen)) {
+      inTransition = false;
+      setControlsDisabled(false);
+      if (catalog && catalog.length > 0 && (!filteredCatalog || filteredCatalog.length === 0)) renderCatalogOptions(true);
+    }
+  }
+};
+
+let managedOwner = null;
+let managedBusy = false;
+$('registerDemo').onclick = async () => {
+  const thisGen = currentNavGeneration;
+  const thisComm = currentCommunity;
+  try {
+    managedOwner = 'managed-' + crypto.randomUUID();
+    const name = $('managedName').value || 'משתתף מנוהל';
+    const phone = $('managedPhone').value || '0000000000';
+    const last4 = $('managedLast4').value || '0000';
+    await api('adminRegister', { owner: managedOwner, profile: { name, phone, last4, email: null }, communityId: thisComm });
+    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    $('managedStatus').textContent = 'נוצר משתתף מנוהל: ' + name;
+    $('managedCommit').disabled = false;
+  } catch (e) {
+    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    managedOwner = null;
+    $('msg').textContent = e.message;
+  }
+};
+
+$('managedCommit').onclick = async () => {
+  if (managedBusy || !managedOwner || !selection || inTransition) return;
+  const actionId = ++currentManagedCommitActionId;
+  managedBusy = true;
+  $('managedCommit').disabled = true;
+  const thisGen = currentNavGeneration;
+  const thisComm = currentCommunity;
+  const thisPeriod = currentPeriod;
+  const targetOwner = managedOwner;
+  try {
+    let q = { ...selection, owner: targetOwner, idempotencyKey: crypto.randomUUID(), communityId: thisComm, periodId: thisPeriod };
+    let r = await api('adminCommit', q);
+    let attempts = 0;
+    const MAX_ATTEMPTS = 5;
+    while (!r.success && attempts < MAX_ATTEMPTS) {
+      attempts++;
+      if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod || managedOwner !== targetOwner || !currentOwner) return;
+      if (!r.suggestedCycle || !Number.isSafeInteger(r.suggestedCycle) || r.suggestedCycle <= 0) {
+        if ($('msg')) $('msg').textContent = 'מחזור חלופי אינו תקין';
+        return;
+      }
+      if (!confirm('לאשר מחזור ' + r.suggestedCycle + ' עבור ' + targetOwner + '?')) return;
+      q = { ...q, consentedCycle: r.suggestedCycle };
+      r = await api('adminCommit', q);
+    }
+    if (!r.success) {
+      if ($('msg')) $('msg').textContent = 'לא ניתן להשלים התחייבות מנוהלת לאחר ' + attempts + ' ניסיונות';
+      return;
+    }
+    if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod || managedOwner !== targetOwner || !currentOwner) return;
+    await load(thisGen);
+    if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod) return;
+    await refresh(thisGen);
+    if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod) return;
+    await renderAdmin(thisGen, thisComm, thisPeriod);
+  } catch (e) {
+    if (isStale(thisGen) || currentCommunity !== thisComm || currentPeriod !== thisPeriod) return;
+    $('msg').textContent = e.message;
+  } finally {
+    if (actionId === currentManagedCommitActionId) {
+      managedBusy = false;
+      if (!isStale(thisGen) && currentCommunity === thisComm && currentPeriod === thisPeriod && managedOwner === targetOwner) {
+        $('managedCommit').disabled = !managedOwner || !selection || inTransition;
+      }
+    }
+  }
+};
+
+async function renderAdmin(expectedGen, expectedComm, expectedPeriod) {
+  const targetComm = expectedComm || currentCommunity;
+  const targetPeriod = expectedPeriod || currentPeriod;
+  let rows = [];
+  try {
+    rows = await api('adminList', { communityId: targetComm, periodId: targetPeriod });
+  } catch (e) {
+    if (isStale(expectedGen) || (expectedComm && currentCommunity !== expectedComm) || (expectedPeriod && currentPeriod !== expectedPeriod)) return;
+    if ($('rows')) {
+      const errEl = document.createElement('div');
+      errEl.style.color = '#c00';
+      errEl.textContent = 'שגיאה בטעינת נתוני ניהול: ' + e.message;
+      $('rows').replaceChildren(errEl);
+    }
+    if ($('adminReportsSummary')) $('adminReportsSummary').replaceChildren();
+    if ($('msg')) $('msg').textContent = 'שגיאה בטעינת ניהול: ' + e.message;
+    return;
+  }
+  if (isStale(expectedGen) || (expectedComm && currentCommunity !== expectedComm) || (expectedPeriod && currentPeriod !== expectedPeriod)) return;
+  $('rows').replaceChildren();
+
+  const participants = new Set(rows.map(r => r.actorId).filter(Boolean));
+  const completedCount = rows.filter(r => r.status === 'COMPLETED').length;
+  let totalLearnedUnits = 0;
+  for (const r of rows) totalLearnedUnits += r.progress ? r.progress.length : 0;
+
+  const repSummary = $('adminReportsSummary');
+  if (repSummary) {
+    repSummary.innerHTML =
+      '<div class="stat-box"><div class="num">' + participants.size + '</div><div>בעלי התחייבות פעילים</div></div>' +
+      '<div class="stat-box"><div class="num">' + rows.length + '</div><div>התחייבויות פעילות</div></div>' +
+      '<div class="stat-box"><div class="num">' + completedCount + '</div><div>מסכתות שהושלמו</div></div>' +
+      '<div class="stat-box"><div class="num">' + totalLearnedUnits + '</div><div>דפים שנלמדו</div></div>';
+  }
+
+  const rowGen = expectedGen;
+  const rowComm = targetComm;
+  const rowPeriod = targetPeriod;
+
+  for (const r of rows) {
+    const el = document.createElement('article');
+    el.textContent = r.itemId + ' | ' + r.actorId + ' | ' + r.status;
+    if (r.status === 'PENDING_CANCEL') {
+      button(el, 'אישור ביטול', async () => {
+        if (isStale(rowGen) || currentCommunity !== rowComm || (rowPeriod && currentPeriod !== rowPeriod)) return;
+        const actionGen = currentNavGeneration;
+        const actionComm = currentCommunity;
+        const actionPeriod = currentPeriod;
+        await api('approve', { itemId: r.itemId, cycle: r.cycleNumber, owner: r.actorId, communityId: actionComm, periodId: actionPeriod });
+        if (isStale(actionGen) || currentCommunity !== actionComm) return;
+        if (actionPeriod && currentPeriod !== actionPeriod) return;
+        el.remove();
+        await renderAdmin(actionGen, actionComm, actionPeriod);
       });
-      const data = await res.json();
-      if (!data.ok) {
-        throw new Error(data.error || 'SERVER_ERROR');
-      }
-      return data.data;
     }
-
-    // Initialization
-    async function init() {
-      try {
-        const shulTitleEl = document.getElementById('shulTitle');
-        if (shulTitleEl) shulTitleEl.textContent = window.currentShulName;
-        const pShul = document.getElementById('printShulTitle');
-        if (pShul) pShul.textContent = window.currentShulName;
-
-        const btnExit = document.getElementById('btnExitGabbai');
-        if (btnExit) {
-          btnExit.onclick = async () => {
-            try { await api('logout'); } catch (e) {}
-            window.isGabbai = false;
-            window.isHeadAdmin = false;
-            currentUser = null;
-            updateGabbaiUI();
-            await fetchShasData();
-          };
-        }
-
-        const btnPrint = document.getElementById('btnPrintReport');
-        if (btnPrint) {
-          btnPrint.onclick = prepareAndPrintReport;
-        }
-
-        await checkAuthAndHash();
-        await fetchShasData();
-      } catch (err) {
-        console.warn('Init error:', err);
-      }
-    }
-
-    async function checkAuthAndHash() {
-      if (typeof window !== 'undefined' && window.location.hash) {
-        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-        const token = hashParams.get('token');
-        if (token) {
+    const q = { itemId: r.itemId, cycle: r.cycleNumber, owner: r.actorId, revision: r.revision, periodId: targetPeriod };
+    if (r.status === 'COMMITTED') {
+      const n = document.createElement('input');
+      n.type = 'number'; n.min = 1;
+      n.max = catalog.find(x => x.itemId === r.itemId)?.units || 1;
+      n.value = 1;
+      n.setAttribute('aria-label', 'יחידה לעדכון במסכת ' + r.itemId + ' עבור ' + r.actorId);
+      el.append(n);
+      for (const marked of [true, false]) {
+        const b = button(el, marked ? 'סימון יחידה' : 'ביטול יחידה', async () => {
+          if (isStale(rowGen) || currentCommunity !== rowComm || (rowPeriod && currentPeriod !== rowPeriod)) return;
+          const actionGen = currentNavGeneration;
+          const actionComm = currentCommunity;
+          const actionPeriod = currentPeriod;
+          const targetUnit = Number(n.value);
+          const mutationPayload = { ...q, communityId: actionComm, from: targetUnit, to: targetUnit, marked };
           try {
-            const loginRes = await api('login', { token, communityId: currentCommunity });
-            if (loginRes && loginRes.owner) {
-              currentUser = loginRes.owner;
-              if (window.history && window.history.replaceState) {
-                window.history.replaceState(null, '', window.location.pathname + window.location.search);
-              }
-            }
-          } catch (e) {
-            console.warn('URL token login failed:', e);
-          }
-        }
-      }
-
-      try {
-        const st = await api('status', { communityId: currentCommunity });
-        if (st && st.owner) {
-          currentUser = st.owner;
-          if (st.admin || st.isHeadAdmin) {
-            window.isGabbai = true;
-            window.isHeadAdmin = Boolean(st.isHeadAdmin);
-            updateGabbaiUI();
-          }
-        }
-      } catch (e) {}
-    }
-
-    function updateGabbaiUI() {
-      const b = document.getElementById('gabbaiBanner');
-      if (b) {
-        b.style.display = window.isGabbai ? 'flex' : 'none';
-        const txt = document.getElementById('gabbaiBannerText');
-        if (txt) {
-          txt.textContent = window.isHeadAdmin ? '🛡️ מצב מנהל מערכת ראשי: ' + window.currentShulName : '🛡️ מצב גבאי פעיל: ' + window.currentShulName;
-        }
-      }
-      const btnLogin = document.getElementById('btnGabbaiLogin');
-      if (btnLogin) btnLogin.style.display = window.isGabbai ? 'none' : 'inline-flex';
-      const btnPrint = document.getElementById('btnPrintReport');
-      if (btnPrint) btnPrint.style.display = window.isGabbai ? 'inline-flex' : 'none';
-    }
-
-    function openGabbaiPrompt() {
-      const phone = prompt('כניסת גבאי / הנהלה - הזן מספר טלפון או סיסמת מנהל:', '0502222222');
-      if (!phone) return;
-      if (phone === 'admin-secret-pass' || phone === 'super-secret-pass') {
-        api('adminVerify', { password: phone })
-          .then(() => checkAuthAndHash())
-          .then(() => fetchShasData())
-          .catch(e => alert('שגיאת אימות: ' + e.message));
-        return;
-      }
-      const last4 = prompt('הזן 4 ספרות אחרונות:', phone.slice(-4));
-      if (!last4) return;
-      api('requestLogin', { phone, last4, communityId: currentCommunity })
-        .then(res => {
-          if (res && res.token) {
-            return api('login', { token: res.token, adminPassword: 'admin-secret-pass' });
-          }
-          alert(res.message || 'הקישור נשלח');
-        })
-        .then(() => checkAuthAndHash())
-        .then(() => fetchShasData())
-        .catch(e => alert('שגיאת כניסה: ' + e.message));
-    }
-
-    async function fetchShasData() {
-      try {
-        const [list, catalogList] = await Promise.all([
-          api('list', { communityId: currentCommunity, periodId: currentPeriod }).catch(() => []),
-          api('catalog', { communityId: currentCommunity, periodId: currentPeriod }).catch(() => null)
-        ]);
-
-        if (Array.isArray(catalogList) && catalogList.length > 0) {
-          masechtot = catalogList.map(catItem => {
-            const meta = METADATA[catItem.itemId] || { seder: 'שונות', dafim: catItem.units + ' דפים' };
-            return {
-              id: catItem.itemId,
-              itemId: catItem.itemId,
-              name: catItem.itemId,
-              seder: meta.seder,
-              dafim: meta.dafim || (catItem.units + ' דפים'),
-              units: catItem.units,
-              cycle: catItem.cycle || 1
-            };
-          });
-        } else {
-          // offline fallback
-          masechtot = Object.keys(METADATA).map(name => ({
-            id: name,
-            itemId: name,
-            name: name,
-            seder: METADATA[name].seder,
-            dafim: METADATA[name].dafim,
-            units: 50,
-            cycle: 1
-          }));
-        }
-
-        currentItemsMap = {};
-        if (Array.isArray(list)) {
-          list.forEach(item => {
-            currentItemsMap[item.itemId] = item;
-          });
-        }
-
-        renderGrid();
-        updateStats();
-      } catch (err) {
-        console.error('fetchShasData error:', err);
-        renderGrid();
-        updateStats();
-      }
-    }
-
-    function updateStats() {
-      let taken = 0;
-      masechtot.forEach(m => {
-        const item = currentItemsMap[m.itemId];
-        if (item && item.actorId && item.status !== 'AVAILABLE') taken++;
-      });
-      const total = masechtot.length;
-      const left = total - taken;
-      const pct = total > 0 ? Math.round((taken / total) * 100) : 0;
-
-      const totalEl = document.getElementById('totalCount');
-      if (totalEl) totalEl.textContent = String(total);
-      const takenEl = document.getElementById('takenCount');
-      if (takenEl) takenEl.textContent = String(taken);
-      const leftEl = document.getElementById('leftCount');
-      if (leftEl) leftEl.textContent = String(left);
-      const pctEl = document.getElementById('percentText');
-      if (pctEl) pctEl.textContent = pct + '%';
-      const barEl = document.getElementById('progressBar');
-      if (barEl) barEl.style.width = pct + '%';
-    }
-
-    function filterSeder(seder, btn) {
-      activeSeder = seder;
-      const tabs = document.querySelectorAll('.seder-btn');
-      tabs.forEach(t => t.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-      renderGrid();
-    }
-
-    function renderGrid() {
-      const container = document.getElementById('grid');
-      if (!container) return;
-      container.innerHTML = '';
-
-      masechtot.forEach(m => {
-        if (activeSeder !== 'all' && m.seder !== activeSeder) return;
-
-        const item = currentItemsMap[m.itemId];
-        const isTaken = !!(item && item.actorId && item.status !== 'AVAILABLE');
-
-        const card = document.createElement('div');
-        card.className = 'card ' + (isTaken ? 'card-taken' : 'card-available');
-
-        const sederDiv = document.createElement('div');
-        sederDiv.className = 'card-seder';
-        sederDiv.textContent = m.seder;
-        card.appendChild(sederDiv);
-
-        const titleDiv = document.createElement('div');
-        titleDiv.className = 'card-title';
-        titleDiv.textContent = m.name;
-        card.appendChild(titleDiv);
-
-        const dafimDiv = document.createElement('div');
-        dafimDiv.className = 'card-dafim';
-        dafimDiv.textContent = m.dafim;
-        card.appendChild(dafimDiv);
-
-        if (isTaken) {
-          const badge = document.createElement('div');
-          badge.className = 'card-status-badge badge-taken';
-          badge.textContent = 'נלקחה' + (item.cycleNumber > 1 ? ' (מחזור ' + item.cycleNumber + ')' : '');
-          card.appendChild(badge);
-
-          const learnerDiv = document.createElement('div');
-          learnerDiv.className = 'card-learner';
-          learnerDiv.textContent = 'נלמד ע"י: ';
-          const learnerSpan = document.createElement('strong');
-          learnerSpan.textContent = item.anonymous ? 'החפץ בעילום שם' : (item.learnerName || item.actorName || 'החפץ בעילום שם');
-          learnerDiv.appendChild(learnerSpan);
-          card.appendChild(learnerDiv);
-
-          if (window.isGabbai) {
-            const btnCancel = document.createElement('button');
-            btnCancel.type = 'button';
-            btnCancel.className = 'btn-cancel-take';
-            btnCancel.textContent = 'ביטול קבלה';
-            btnCancel.onclick = (e) => {
-              e.stopPropagation();
-              releaseMasechet(m.itemId, item.cycleNumber || 1);
-            };
-            card.appendChild(btnCancel);
-          }
-        } else {
-          const badge = document.createElement('div');
-          badge.className = 'card-status-badge badge-avail';
-          badge.textContent = 'פנויה לקבלה' + (m.cycle > 1 ? ' (מחזור ' + m.cycle + ')' : '');
-          card.appendChild(badge);
-
-          const btnTake = document.createElement('button');
-          btnTake.type = 'button';
-          btnTake.className = 'btn-take-card';
-          btnTake.textContent = 'קבלת המסכת ⬅️';
-          btnTake.onclick = () => openModal(m.itemId);
-          card.appendChild(btnTake);
-
-          card.onclick = () => openModal(m.itemId);
-        }
-
-        container.appendChild(card);
-      });
-    }
-
-    function openModal(masechetId) {
-      selectedMasechet = masechtot.find(m => m.itemId === masechetId || m.name === masechetId);
-      if (!selectedMasechet) return;
-      currentConflictProposal = null;
-
-      const titleEl = document.getElementById('modalMasechetName');
-      if (titleEl) titleEl.textContent = 'קבלת מסכת ' + selectedMasechet.name;
-      const dafEl = document.getElementById('modalDafim');
-      if (dafEl) dafEl.textContent = selectedMasechet.seder + ' | ' + selectedMasechet.dafim;
-
-      const submitBtn = document.querySelector('#takeForm button[type="submit"]');
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'אישור וקבלת המסכת';
-      }
-
-      const modal = document.getElementById('takeModal');
-      if (modal) modal.style.display = 'flex';
-    }
-
-    function closeModal() {
-      const modal = document.getElementById('takeModal');
-      if (modal) modal.style.display = 'none';
-      selectedMasechet = null;
-      currentConflictProposal = null;
-    }
-
-    async function handleFormSubmit(event) {
-      event.preventDefault();
-      if (!selectedMasechet) return;
-
-      const name = (document.getElementById('inputName')?.value || '').trim();
-      const phone = (document.getElementById('inputPhone')?.value || '').trim();
-      const id4 = (document.getElementById('inputId4')?.value || '').trim();
-      const email = (document.getElementById('inputEmail')?.value || '').trim();
-      const anonymous = !!document.getElementById('inputAnonymous')?.checked;
-
-      if (!name || !phone || !id4) {
-        alert('אנא מלא את כל שדות החובה.');
-        return;
-      }
-
-      const submitBtn = event.target.querySelector('button[type="submit"]');
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'רושם התחייבות...';
-      }
-
-      try {
-        try {
-          const regRes = await api('selfRegister', {
-            name,
-            phone,
-            last4: id4,
-            email,
-            anonymous
-          });
-          if (regRes && regRes.token) {
-            await api('login', { token: regRes.token });
-          }
-        } catch (regErr) {
-          if (regErr.message && (regErr.message.includes('DUPLICATE_PHONE') || regErr.message.includes('DUPLICATE_EMAIL'))) {
-            const loginReq = await api('requestLogin', { phone, last4: id4 });
-            if (loginReq && loginReq.token) {
-              await api('login', { token: loginReq.token });
-            }
-          } else {
-            throw regErr;
-          }
-        }
-
-        const requestedCycle = selectedMasechet.cycle || 1;
-        const consentCycle = currentConflictProposal;
-        const idemKey = 'idem-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
-
-        const commitRes = await api('create', {
-          itemId: selectedMasechet.itemId,
-          requestedCycle,
-          consentedCycle: consentCycle,
-          idempotencyKey: idemKey
-        });
-
-        if (commitRes && commitRes.success) {
-          const assigned = commitRes.assignedCycle || requestedCycle;
-          currentConflictProposal = null;
-          closeModal();
-          await fetchShasData();
-
-          showConfirmationModal({
-            masechet: selectedMasechet.name,
-            dafim: selectedMasechet.dafim,
-            cycle: assigned,
-            learner: anonymous ? 'החפץ בעילום שם' : name,
-            code: 'SK-' + assigned + '-' + Math.random().toString(36).substring(2, 6).toUpperCase()
-          });
-        } else if (commitRes && (commitRes.status === 'CYCLE_CONFLICT' || commitRes.status === 'CONSENTED_CYCLE_CONFLICT')) {
-          currentConflictProposal = commitRes.suggestedCycle;
-          if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'אישור מחזור ' + currentConflictProposal;
-          }
-          alert('מחזור ' + requestedCycle + ' כבר נלקח. באפשרותך לקבל את המסכת במחזור ' + currentConflictProposal + '. לחץ על הכפתור לאישור המחזור.');
-        } else {
-          throw new Error(commitRes?.status || 'UNKNOWN_STATUS');
-        }
-      } catch (err) {
-        alert('שגיאה ברישום המסכת: ' + (err.message || 'אנא נסה שוב מאוחר יותר'));
-      } finally {
-        if (submitBtn && !currentConflictProposal) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'אישור וקבלת המסכת';
-        }
-      }
-    }
-
-    async function releaseMasechet(itemId, cycle = 1) {
-      if (!confirm('האם אתה בטוח שברצונך לבטל את קבלת מסכת ' + itemId + '?')) return;
-      try {
-        await api('cancel', {
-          itemId,
-          cycle
-        });
-        await fetchShasData();
-      } catch (err) {
-        alert('שגיאה בביטול: ' + err.message);
-      }
-    }
-
-    function showConfirmationModal(data) {
-      const cCertMasechet = document.getElementById('cCertMasechet');
-      if (cCertMasechet) cCertMasechet.textContent = 'מסכת ' + data.masechet + (data.cycle > 1 ? ' (מחזור ' + data.cycle + ')' : '');
-      const cCertDafim = document.getElementById('cCertDafim');
-      if (cCertDafim) cCertDafim.textContent = data.dafim;
-      const cCertLearner = document.getElementById('cCertLearner');
-      if (cCertLearner) cCertLearner.textContent = data.learner;
-      const cCertCode = document.getElementById('cCertCode');
-      if (cCertCode) cCertCode.textContent = data.code;
-      const cCertTime = document.getElementById('cCertTime');
-      if (cCertTime) cCertTime.textContent = new Date().toLocaleDateString('he-IL');
-
-      window.lastConfirmedData = data;
-      const modal = document.getElementById('confirmModal');
-      if (modal) modal.style.display = 'flex';
-    }
-
-    function closeConfirmModal() {
-      const modal = document.getElementById('confirmModal');
-      if (modal) modal.style.display = 'none';
-    }
-
-    function shareOnWhatsApp() {
-      const data = window.lastConfirmedData;
-      if (!data) return;
-      const text = encodeURIComponent('זכיתי להצטרף לחלוקת הש"ס המרכזית בקהילה ולקבל על עצמי את לימוד מסכת ' + data.masechet + ' (' + data.dafim + ') לקראת ימי ההילולא קדישא! קחו גם אתם חלק בלימוד: ' + window.location.href);
-      window.open('https://api.whatsapp.com/send?text=' + text, '_blank');
-    }
-
-    // --- Personal Area Implementation (Audit 1642 Item 4) ---
-    async function openPersonalAreaModal() {
-      const modal = document.getElementById('modalPersonalArea');
-      if (modal) modal.style.display = 'flex';
-      await refreshPersonalArea();
-    }
-
-    function closePersonalAreaModal() {
-      const modal = document.getElementById('modalPersonalArea');
-      if (modal) modal.style.display = 'none';
-    }
-
-    async function refreshPersonalArea() {
-      try {
-        const st = await api('status').catch(() => null);
-        if (st && st.owner) {
-          currentUser = st.owner;
-          document.getElementById('pLoginView').style.display = 'none';
-          document.getElementById('pDashboardView').style.display = 'block';
-
-          const list = await api('list').catch(() => []);
-          personalObligations = (list || []).filter(item => item.actorId === currentUser || item.owner === currentUser);
-
-          const headerName = document.getElementById('pLearnerNameHeader');
-          if (headerName) headerName.textContent = currentUser;
-
-          const sel = document.getElementById('pPersonalMasechetSelect');
-          const wrap = document.getElementById('pMasechetSelectWrap');
-          if (sel) {
-            sel.innerHTML = '';
-            if (personalObligations.length > 1) {
-              if (wrap) wrap.style.display = 'block';
-              personalObligations.forEach((ob, idx) => {
-                const opt = document.createElement('option');
-                opt.value = String(idx);
-                opt.textContent = ob.itemId + ' (מחזור ' + ob.cycleNumber + ')';
-                sel.appendChild(opt);
-              });
-            } else {
-              if (wrap) wrap.style.display = 'none';
-            }
-          }
-          onPersonalMasechetChanged();
-        } else {
-          document.getElementById('pLoginView').style.display = 'block';
-          document.getElementById('pDashboardView').style.display = 'none';
-        }
-      } catch (e) {
-        console.error('refreshPersonalArea error:', e);
-      }
-    }
-
-    async function handlePersonalLoginSubmit() {
-      const phone = (document.getElementById('pLoginPhone')?.value || '').trim();
-      const id4 = (document.getElementById('pLoginId4')?.value || '').trim();
-      const errBox = document.getElementById('pLoginError');
-      if (!phone || !id4) {
-        if (errBox) {
-          errBox.textContent = 'אנא הזן מספר טלפון ו-4 ספרות אחרונות.';
-          errBox.style.display = 'block';
-        }
-        return;
-      }
-      try {
-        const res = await api('requestLogin', { phone, last4: id4, communityId: currentCommunity });
-        if (res && res.token) {
-          await api('login', { token: res.token });
-          await refreshPersonalArea();
-          await fetchShasData();
-        } else {
-          if (errBox) {
-            errBox.textContent = res.message || 'קישור כניסה נשלח למייל הרשום במערכת.';
-            errBox.style.display = 'block';
-          }
-        }
-      } catch (err) {
-        if (errBox) {
-          errBox.textContent = 'פרטי הכניסה שגויים או שטרם נרשמה מסכת עם פרטים אלו: ' + err.message;
-          errBox.style.display = 'block';
-        }
-      }
-    }
-
-    async function logoutPersonalArea() {
-      try {
-        await api('logout');
-      } catch (e) {}
-      currentUser = null;
-      personalObligations = [];
-      activePersonalObligation = null;
-      const dView = document.getElementById('pDashboardView');
-      if (dView) dView.style.display = 'none';
-      const lView = document.getElementById('pLoginView');
-      if (lView) lView.style.display = 'block';
-    }
-
-    function onPersonalMasechetChanged() {
-      const sel = document.getElementById('pPersonalMasechetSelect');
-      const idx = sel && sel.value ? parseInt(sel.value, 10) : 0;
-      activePersonalObligation = personalObligations[idx] || personalObligations[0];
-
-      const titleEl = document.getElementById('pCardTitle');
-      const gridEl = document.getElementById('pDafGrid');
-      const progressText = document.getElementById('pProgressText');
-      const progressFill = document.getElementById('pProgressFill');
-
-      if (!activePersonalObligation) {
-        if (titleEl) titleEl.textContent = 'לא נמצאו מסכתות רשומות ללומד זה';
-        if (gridEl) gridEl.innerHTML = '';
-        if (progressText) progressText.textContent = '0 מתוך 0 דפים (0%)';
-        if (progressFill) progressFill.style.width = '0%';
-        return;
-      }
-
-      const ob = activePersonalObligation;
-      if (titleEl) titleEl.textContent = 'מסכת ' + ob.itemId + ' (מחזור ' + ob.cycleNumber + ')';
-
-      const catItem = masechtot.find(m => m.itemId === ob.itemId);
-      const totalUnits = catItem ? catItem.units : (ob.progress ? Math.max(50, ob.progress.length) : 50);
-
-      const learnedSet = new Set(ob.progress || []);
-      const learnedCount = learnedSet.size;
-      const pct = Math.round((learnedCount / totalUnits) * 100);
-
-      if (progressText) progressText.textContent = learnedCount + ' מתוך ' + totalUnits + ' דפים (' + pct + '%)';
-      if (progressFill) progressFill.style.width = pct + '%';
-
-      if (!gridEl) return;
-      gridEl.innerHTML = '';
-
-      for (let u = 1; u <= totalUnits; u++) {
-        const dafNum = u + 1;
-        const isLearned = learnedSet.has(u);
-        const btn = document.createElement('div');
-        btn.className = 'p-daf-btn' + (isLearned ? ' done' : '');
-        btn.textContent = 'דף ' + toGematria(dafNum);
-        btn.onclick = async () => {
-          try {
-            const mark = !isLearned;
-            const res = await api('progress', {
-              itemId: ob.itemId,
-              cycle: ob.cycleNumber,
-              revision: ob.revision,
-              from: u,
-              to: u,
-              marked: mark
-            });
-            if (res) {
-              ob.progress = res.progress;
-              ob.revision = res.revision;
-              onPersonalMasechetChanged();
-            }
+            await api('adminProgress', mutationPayload);
           } catch (err) {
-            alert('שגיאה בעדכון דף: ' + err.message);
+            if (err.message === 'REVISION_CONFLICT') {
+              if (isStale(actionGen) || currentCommunity !== actionComm) return;
+              if (actionPeriod && currentPeriod !== actionPeriod) return;
+              const freshList = await api('adminList', { communityId: actionComm, periodId: actionPeriod });
+              const freshRow = freshList.find(x => x.itemId === r.itemId && x.cycleNumber === r.cycleNumber && x.actorId === r.actorId);
+              if (isStale(actionGen) || currentCommunity !== actionComm) return;
+              if (actionPeriod && currentPeriod !== actionPeriod) return;
+              if (freshRow) {
+                const freshHasUnit = freshRow.progress && freshRow.progress.includes(targetUnit);
+                if (freshHasUnit === marked) {
+                  if (isStale(actionGen) || currentCommunity !== actionComm) return;
+                  if (actionPeriod && currentPeriod !== actionPeriod) return;
+                  await renderAdmin(actionGen, actionComm, actionPeriod);
+                  return;
+                }
+                // Desired target state policy (LWW): re-apply actor's desired state with fresh revision
+                if (isStale(actionGen) || currentCommunity !== actionComm) return;
+                if (actionPeriod && currentPeriod !== actionPeriod) return;
+                await api('adminProgress', { ...mutationPayload, revision: freshRow.revision });
+              } else {
+                throw err;
+              }
+            } else {
+              throw err;
+            }
           }
-        };
-        gridEl.appendChild(btn);
-      }
-    }
-
-    async function personalMarkAll(marked) {
-      if (!activePersonalObligation) return;
-      const ob = activePersonalObligation;
-      const catItem = masechtot.find(m => m.itemId === ob.itemId);
-      const totalUnits = catItem ? catItem.units : (ob.progress ? Math.max(50, ob.progress.length) : 50);
-
-      try {
-        const res = await api('progress', {
-          itemId: ob.itemId,
-          cycle: ob.cycleNumber,
-          revision: ob.revision,
-          from: 1,
-          to: totalUnits,
-          marked: Boolean(marked)
+          if (isStale(actionGen) || currentCommunity !== actionComm) return;
+          if (actionPeriod && currentPeriod !== actionPeriod) return;
+          await renderAdmin(actionGen, actionComm, actionPeriod);
         });
-        if (res) {
-          ob.progress = res.progress;
-          ob.revision = res.revision;
-          onPersonalMasechetChanged();
-        }
-      } catch (err) {
-        alert('שגיאה בסימון הכל: ' + err.message);
+        b.setAttribute('aria-label', (marked ? 'סימון יחידה במסכת ' : 'ביטול יחידה במסכת ') + r.itemId + ' עבור ' + r.actorId);
       }
     }
-
-    // --- Printable Report with Actual Data (Audit 1642 Item 5) ---
-    function prepareAndPrintReport() {
-      const t1 = document.getElementById('printTableCol1');
-      const t2 = document.getElementById('printTableCol2');
-      if (!t1 || !t2) {
-        window.print();
-        return;
-      }
-      t1.innerHTML = '';
-      t2.innerHTML = '';
-
-      const total = masechtot.length;
-      const mid = Math.ceil(total / 2);
-      let takenCount = 0;
-
-      masechtot.forEach((m, idx) => {
-        const item = currentItemsMap[m.itemId];
-        const isTaken = !!(item && item.actorId && item.status !== 'AVAILABLE');
-        if (isTaken) takenCount++;
-
-        const tr = document.createElement('tr');
-
-        const tdSeder = document.createElement('td');
-        tdSeder.textContent = m.seder;
-        tr.appendChild(tdSeder);
-
-        const tdName = document.createElement('td');
-        tdName.textContent = m.name + ' (' + m.dafim + ')';
-        tr.appendChild(tdName);
-
-        const tdLearner = document.createElement('td');
-        tdLearner.style.fontWeight = isTaken ? '700' : 'normal';
-        tdLearner.style.color = isTaken ? '#065f46' : '#94a3b8';
-        if (isTaken) {
-          tdLearner.textContent = item.anonymous ? 'החפץ בעילום שם' : (item.learnerName || item.actorName || 'החפץ בעילום שם');
-        } else {
-          tdLearner.textContent = '--- פנויה ---';
+    if (r.status === 'COMPLETED') {
+      button(el, 'פתיחת השלמה מחדש', async () => {
+        if (isStale(rowGen) || currentCommunity !== rowComm || (rowPeriod && currentPeriod !== rowPeriod)) return;
+        const actionGen = currentNavGeneration;
+        const actionComm = currentCommunity;
+        const actionPeriod = currentPeriod;
+        if (confirm('לפתוח מחדש את ההשלמה?')) {
+          await api('adminReopen', { ...q, communityId: actionComm, confirmed: true });
         }
-        tr.appendChild(tdLearner);
-
-        if (idx < mid) {
-          t1.appendChild(tr);
-        } else {
-          t2.appendChild(tr);
-        }
+        if (isStale(actionGen) || currentCommunity !== actionComm) return;
+        if (actionPeriod && currentPeriod !== actionPeriod) return;
+        await renderAdmin(actionGen, actionComm, actionPeriod);
       });
-
-      const printStats = document.getElementById('printStatsText');
-      if (printStats) {
-        const pct = total > 0 ? Math.round((takenCount / total) * 100) : 0;
-        printStats.textContent = 'תמונת מצב: ' + takenCount + ' מתוך ' + total + ' מסכתות נלקחו (' + pct + '%)';
+    }
+    if (managedOwner && r.actorId !== managedOwner && ['COMMITTED', 'COMPLETED'].includes(r.status)) {
+      for (const keep of [true, false]) {
+        const tb = button(el, keep ? 'העברה עם התקדמות' : 'העברה ואיפוס', async () => {
+          if (isStale(rowGen) || currentCommunity !== rowComm || (rowPeriod && currentPeriod !== rowPeriod)) return;
+          const actionGen = currentNavGeneration;
+          const actionComm = currentCommunity;
+          const actionPeriod = currentPeriod;
+          if (confirm('לאשר העברה למשתתף המדומה?')) {
+            await api('adminTransfer', { ...q, communityId: actionComm, target: managedOwner, keep });
+          }
+          if (isStale(actionGen) || currentCommunity !== actionComm) return;
+          if (actionPeriod && currentPeriod !== actionPeriod) return;
+          await renderAdmin(actionGen, actionComm, actionPeriod);
+        });
+        tb.setAttribute('aria-label', (keep ? 'העברה עם התקדמות של מסכת ' : 'העברה ואיפוס של מסכת ') + r.itemId + ' עבור ' + r.actorId);
       }
+    }
+    $('rows').append(el);
+  }
+}
 
-      window.print();
+$('admin').onclick = async (ev) => {
+  if (inTransition) return;
+  const gen = typeof ev === 'number' ? ev : currentNavGeneration;
+  const comm = currentCommunity;
+  try {
+    await renderAdmin(gen, comm, currentPeriod);
+  } catch (e) {
+    if (isStale(gen)) return;
+    if ($('msg')) $('msg').textContent = 'שגיאה: ' + e.message;
+  }
+};
+
+$('btnWeeklyReport').onclick = async () => {
+  const thisGen = currentNavGeneration;
+  const thisComm = currentCommunity;
+  const out = $('adminOutput');
+  out.style.display = 'block';
+  try {
+    const rep = await api('adminWeeklyReport', { weekNumber: 1, communityId: thisComm });
+    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    out.textContent = JSON.stringify(rep, null, 2);
+  } catch (e) {
+    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    out.textContent = 'שגיאה בהפקת דוח: ' + e.message;
+  }
+};
+
+$('btnExportCsv').onclick = async () => {
+  const thisGen = currentNavGeneration;
+  const thisComm = currentCommunity;
+  const out = $('adminOutput');
+  out.style.display = 'block';
+  try {
+    const res = await api('adminExportCsv', { communityId: thisComm });
+    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    out.textContent = res.csv;
+    const bom = '\uFEFF';
+    const blob = new Blob([bom + res.csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const dateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    a.download = 'commitments-' + currentCommunity + '-' + currentPeriod + '-' + dateStr + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    out.textContent = 'שגיאה בייצוא: ' + e.message;
+  }
+};
+
+$('btnBackup').onclick = async () => {
+  const thisGen = currentNavGeneration;
+  const thisComm = currentCommunity;
+  const out = $('adminOutput');
+  out.style.display = 'block';
+  try {
+    const res = await api('adminCreateBackup', { communityId: thisComm });
+    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    out.textContent = "גיבוי בוצע בהצלחה!\nמזהה גיבוי: " + (res.backupId || "n/a") + "\nנתיב קובץ: " + res.backupPath + "\nאימות תקינות: " + (res.verified ? "מאומת (Verified)" : "תקין");
+  } catch (e) {
+    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    out.textContent = 'שגיאה בגיבוי: ' + e.message;
+  }
+};
+
+$('btnOutbox').onclick = async () => {
+  const thisGen = currentNavGeneration;
+  const thisComm = currentCommunity;
+  const out = $('adminOutput');
+  out.style.display = 'block';
+  try {
+    const st = await api('adminOutboxStats', { communityId: thisComm });
+    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    out.textContent = 'סטטיסטיקת Outbox:\n' + JSON.stringify(st, null, 2);
+  } catch (e) {
+    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    out.textContent = 'שגיאה בקבלת נתונים: ' + e.message;
+  }
+};
+
+$('btnAudit').onclick = async () => {
+  const thisGen = currentNavGeneration;
+  const thisComm = currentCommunity;
+  const out = $('adminOutput');
+  out.style.display = 'block';
+  try {
+    const logs = await api('adminAuditLog', { communityId: thisComm });
+    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    out.textContent = 'יומן פעולות ניהול (Audit Log):\n' + JSON.stringify(logs, null, 2);
+  } catch (e) {
+    if (isStale(thisGen) || currentCommunity !== thisComm) return;
+    out.textContent = 'שגיאה: ' + e.message;
+  }
+};
+
+$('submitTicket').onclick = async () => {
+  const subject = $('ticketSubject').value.trim();
+  const details = $('ticketDetails').value.trim();
+  if (!subject) {
+    $('ticketStatus').textContent = 'נא להזין נושא לפנייה';
+    $('ticketSubject').focus();
+    return;
+  }
+  const thisGen = currentNavGeneration;
+  $('ticketStatus').textContent = 'שולח פנייה...';
+  try {
+    const res = await api('ticketSubmit', { subject, details });
+    if (isStale(thisGen)) return;
+    $('ticketStatus').textContent = 'הפנייה נשלחה בהצלחה! מספר פנייה: ' + res.ticketId;
+    $('ticketSubject').value = '';
+    $('ticketDetails').value = '';
+  } catch (e) {
+    if (isStale(thisGen)) return;
+    $('ticketStatus').textContent = 'שגיאה בשליחת פנייה: ' + e.message;
+  }
+};
+
+async function handleUrlLoginToken() {
+  let thisGen = currentNavGeneration;
+  try {
+    const hash = window.location.hash || "";
+    if (!hash.startsWith("#login=")) return;
+
+    const rawToken = decodeURIComponent(hash.slice(7)).trim();
+
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    } else {
+      window.location.hash = "";
     }
 
-    if (typeof document !== 'undefined') {
-      document.addEventListener('DOMContentLoaded', init);
+    if (!rawToken) return;
+
+    thisGen = ++currentNavGeneration;
+    inTransition = true;
+    setControlsDisabled(true);
+    currentOwner = null;
+    clearScopeState();
+    $("accountStatus").textContent = "מאמת קישור כניסה...";
+    const res = await api("login", { token: rawToken });
+    if (isStale(thisGen)) return;
+    if (res && res.communityId) {
+      currentCommunity = res.communityId;
+      if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
     }
+    if (res && res.periodId) {
+      currentPeriod = res.periodId;
+      if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
+      if ($('periodSelect')) $('periodSelect').value = currentPeriod;
+    }
+    $("accountStatus").textContent = "התחברת בהצלחה בתור: " + (res.owner || "חבר קהילה");
+    await loadCommunities(thisGen);
+    if (isStale(thisGen)) return;
+    await load(thisGen);
+    if (isStale(thisGen)) return;
+    await refresh(thisGen);
+  } catch (e) {
+    if (isStale(thisGen)) return;
+    $("accountStatus").textContent = "שגיאת אימות קישור כניסה: " + e.message;
+    await refresh(thisGen);
+  } finally {
+    if (!isStale(thisGen)) {
+      inTransition = false;
+      setControlsDisabled(false);
+      if (catalog && catalog.length > 0 && (!filteredCatalog || filteredCatalog.length === 0)) renderCatalogOptions(true);
+    }
+  }
+}
+
+window.addEventListener("hashchange", handleUrlLoginToken);
+
+const initGen = currentNavGeneration; loadCommunities(initGen).then(() => load(initGen)).then(() => refresh(initGen)).then(handleUrlLoginToken).catch(e => $('msg').textContent = e.message);
 
 
-</script>
+window.addEventListener('offline', () => setSaveStatus('OFFLINE'));
+window.addEventListener('online', () => { if (batchFailures.size === 0 && pendingMutations === 0) setSaveStatus('SAVED'); });
 
-  <!-- PRINTABLE REPORT FOR BULLETIN BOARD (VISIBLE ONLY IN PRINT) -->
-  <div id="printableReport">
-    <div class="p-bsd">בס"ד</div>
-    <div class="p-header">
-      <div class="p-shul-title" id="printShulTitle">בית הכנסת בית אהרן וישראל - גרין פארק</div>
-      <div class="p-main-title">לוח חלוקת הש"ס המרכזי - חיי"ט כסלו תשפ"ז - חיי"ט כסלו תשפ"ח</div>
-      <div class="p-sub-title">בכל שנה בימי ההילולא קדישא מסיימים יחד את ש"ס בבלי כולו | זכות לימוד התורה תעמוד לכל הלומדים והמסייעים</div>
-    </div>
-
-    <div class="p-columns">
-      <div class="p-col">
-        <table class="p-table">
-          <thead>
-            <tr>
-              <th style="width: 16%;">סדר</th>
-              <th style="width: 38%;">מסכת (דפים)</th>
-              <th style="width: 46%;">שם הלומד המסיים</th>
-            </tr>
-          </thead>
-          <tbody id="printTableCol1"></tbody>
-        </table>
-      </div>
-      <div class="p-col">
-        <table class="p-table">
-          <thead>
-            <tr>
-              <th style="width: 16%;">סדר</th>
-              <th style="width: 38%;">מסכת (דפים)</th>
-              <th style="width: 46%;">שם הלומד המסיים</th>
-            </tr>
-          </thead>
-          <tbody id="printTableCol2"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="p-footer">
-      <span id="printStatsText">תמונת מצב: 0 מתוך 46 מסכתות נלקחו (0%)</span>
-      <span>להצטרפות ולקיחת מסכת באתר הקהילה: shas-karlin.surge.sh</span>
-    </div>
-  </div>
-
-
-  <!-- PERSONAL AREA MODAL -->
-  <div class="modal-overlay" id="modalPersonalArea">
-    <div class="modal-content personal-modal">
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px solid rgba(212,175,55,0.3); padding-bottom:12px; margin-bottom:16px;">
-        <div style="font-size:20px; font-weight:800; color:var(--gold-light); display:flex; align-items:center; gap:8px;">
-          <span>📖</span>
-          <span>אזור אישי ללומדים - מעקב ועדכון התקדמות</span>
-        </div>
-        <button class="modal-close" onclick="closePersonalAreaModal()" style="font-size:24px; background:none; border:none; color:#cbd5e1; cursor:pointer;">&times;</button>
-      </div>
-
-      <!-- VIEW 1: LOGIN -->
-      <div id="pLoginView">
-        <div style="background:rgba(15, 39, 68, 0.7); border:1px solid var(--gold-border); border-radius:12px; padding:20px; margin-bottom:16px;">
-          <div style="font-size:16px; font-weight:700; color:var(--gold-light); margin-bottom:8px;">
-            שלום עליכם! כניסה לאזור האישי
-          </div>
-          <div style="font-size:13.5px; color:#cbd5e1; line-height:1.5; margin-bottom:16px;">
-            הזינו את מספר הטלפון ו-4 ספרות אחרונות של תעודת הזהות שהזנתם בעת קבלת המסכת, כדי לצפות במסכתות שלכם ולעדכן את הדפים שלמדתם:
-          </div>
-
-          <div id="pLoginFormContainer">
-            <div class="form-group" style="margin-bottom:14px;">
-              <label for="pLoginPhone">מספר טלפון *</label>
-              <input type="tel" id="pLoginPhone" placeholder="לדוגמה: 058-4218461" autocomplete="off" data-lpignore="true" required style="direction:ltr; text-align:right;" onkeydown="if(event.key==='Enter') handlePersonalLoginSubmit()">
-            </div>
-
-            <div class="form-group" style="margin-bottom:18px;">
-              <label for="pLoginId4">4 ספרות אחרונות של תעודת זהות *</label>
-              <input type="tel" id="pLoginId4" maxlength="4" placeholder="1234" inputmode="numeric" autocomplete="one-time-code" data-lpignore="true" required style="direction:ltr; text-align:center; font-size:18px; letter-spacing:4px;" onkeydown="if(event.key==='Enter') handlePersonalLoginSubmit()">
-            </div>
-
-            <button type="button" id="pBtnLogin" onclick="handlePersonalLoginSubmit()" class="btn-take" style="width:100%; padding:12px; font-size:16px; font-weight:800;">
-              כניסה לאזור האישי ⬅️
-            </button>
-
-            <div id="pLoginError" style="display:none; color:#fca5a5; background:rgba(239,68,68,0.18); border:1.5px solid #ef4444; border-radius:8px; padding:12px; margin-top:14px; font-weight:700; font-size:14px; text-align:center;">
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- VIEW 2: DASHBOARD (TRACTATES & DAF GRID) -->
-      <div id="pDashboardView" style="display:none;">
-        <!-- Top learner greeting & switch button -->
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:rgba(15, 39, 68, 0.6); border:1px solid var(--gold-border); border-radius:10px; padding:12px 16px; margin-bottom:16px;">
-          <div style="font-size:16px; color:#e2e8f0;">
-            שלום לר' <span id="pLearnerNameHeader" style="color:var(--gold-light); font-weight:800;"></span> הי"ו!
-          </div>
-          <button onclick="logoutPersonalArea()" style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.4); border-radius:6px; padding:5px 12px; font-size:12.5px; font-weight:700; cursor:pointer;">
-            החלפת לומד / יציאה
-          </button>
-        </div>
-
-        <!-- Masechet dropdown selector if multiple -->
-        <div id="pMasechetSelectWrap" class="p-ident-box" style="display:none;">
-          <label style="font-size:14px; font-weight:700; color:var(--gold-light);">בחירת מסכת לעדכון:</label>
-          <select class="p-ident-select" id="pPersonalMasechetSelect" onchange="onPersonalMasechetChanged()"></select>
-        </div>
-
-        <!-- Tractate card -->
-        <div class="p-card">
-          <div class="p-card-header">
-            <div>
-              <span class="p-title" id="pCardTitle">מסכת</span>
-            </div>
-            <div style="display:flex; gap:8px;">
-              <button class="btn-quick" style="background:#059669; color:#fff; border:none; padding:7px 16px; border-radius:6px; font-weight:700; font-size:13px; cursor:pointer;" onclick="personalMarkAll(true)">✔️ סמן הכל</button>
-              <button class="btn-quick" style="background:rgba(255,255,255,0.1); color:#94a3b8; border:1px solid rgba(255,255,255,0.2); padding:7px 14px; border-radius:6px; font-weight:600; font-size:12.5px; cursor:pointer;" onclick="personalMarkAll(false)">נקה הכל</button>
-            </div>
-          </div>
-
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:700; color:#cbd5e1;">
-            <span>התקדמות בלימוד המסכת:</span>
-            <div style="display:flex; align-items:center; gap:12px;">
-              <span id="pSyncStatus" style="font-size:12px; font-weight:600;"></span>
-              <span id="pProgressText" style="color:#10b981; font-size:15px;">0 מתוך 0 דפים (0%)</span>
-            </div>
-          </div>
-
-          <div class="p-progress-track">
-            <div class="p-progress-fill" id="pProgressFill"></div>
-          </div>
-
-          <div class="p-milestone" id="pMilestoneBox">
-            התחלה טובה! סמנו כל דף שנלמד וראו את ההתקדמות אל עבר הסיום המשותף.
-          </div>
-
-          <div style="margin-top:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <div style="font-size:13.5px; font-weight:700; color:var(--gold-light);">רשימת הדפים (לחיצה על דף מסמנת V / ביטול):</div>
-              <div style="font-size:12px; color:var(--text-muted);">* נשמר ומסונכרן אוטומטית בענן</div>
-            </div>
-            <div class="p-daf-grid" id="pDafGrid"></div>
-          </div>
-        </div>
-      </div>
-
-      <div style="text-align:center; margin-top:14px;">
-        <button class="btn-take" style="padding:10px 28px; font-size:14px;" onclick="closePersonalAreaModal()">סגירה וחזרה ללוח הש"ס</button>
-      </div>
-    </div>
-  </div>
-
+  </script>
 </body>
 </html>
