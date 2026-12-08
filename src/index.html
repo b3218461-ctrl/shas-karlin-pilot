@@ -1306,120 +1306,7 @@
     <span id="gabbaiBannerText">🛡️ מצב גבאי פעיל: בית הכנסת בית אהרן וישראל - גרין פארק</span>
     <button id="btnExitGabbai" style="margin-right:15px; background:#fff; color:#b45309; border:none; padding:6px 14px; border-radius:4px; font-weight:700; cursor:pointer;">יציאה ממצב גבאי</button>
   </div>
-  <script>
-    const urlParams = new URLSearchParams(window.location.search);
-    const shulParam = urlParams.get('shul') || 'greenpark';
-
-    window.currentShulName = 'בית הכנסת בית אהרן וישראל - גרין פארק';
-    window.currentGabbaiSheetUrl = 'https://docs.google.com/spreadsheets/d/1kdZQVXKwB5rW6MhJ6rZj7ZyYzUXiu3b1s2US1Nmlmd0/edit';
-
-    if (shulParam === 'nof_kineret' || shulParam === 'nof') {
-      window.currentShulName = 'בית הכנסת קרלין סטאלין - נוף כנרת';
-      window.currentGabbaiSheetUrl = 'https://docs.google.com/spreadsheets/d/1yjnbAK9hOGL2tKeFzyTxbkjzJAsaQiPpWZhg6R_QJAE/edit';
-    } else if (shulParam === 'nisui') {
-      window.currentShulName = 'בית כנסת ניסוי';
-      window.currentGabbaiSheetUrl = 'https://docs.google.com/spreadsheets/d/1ZBaMkXSmOkFlh9oea9PSOOkRL1kbwnDM3Mxb0WlBYz4/edit';
-    }
-
-    function ensureShulInSelect(sName) {
-      const sel = document.getElementById('inputShul');
-      if (sel && ![...sel.options].some(o => o.value === sName)) {
-        const opt = document.createElement('option');
-        opt.value = sName;
-        opt.innerText = sName;
-        sel.appendChild(opt);
-      }
-      if (sel) sel.value = sName;
-    }
-
-    // Dynamic asynchronous fetch from Firebase registry
-    fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/shuls/' + encodeURIComponent(shulParam) + '.json')
-      .then(r => r.json())
-      .then(s => {
-        if (s && s.name) {
-          window.currentShulName = s.name;
-          if (s.sheet_url) window.currentGabbaiSheetUrl = s.sheet_url;
-          const el = document.getElementById('shulTitle');
-          if (el) el.innerText = s.name;
-          const gbText = document.getElementById('gabbaiBannerText');
-          if (gbText) gbText.innerText = '🛡️ מצב גבאי פעיל: ' + s.name;
-          const pShul = document.getElementById('printShulTitle');
-          if (pShul) pShul.innerText = s.name;
-          ensureShulInSelect(s.name);
-          if (s.gabbai_pin) window.currentShulGabbaiPin = String(s.gabbai_pin);
-          if (typeof window.checkGabbaiStatus === 'function') window.checkGabbaiStatus();
-          if (typeof window.updateGabbaiUI === 'function') window.updateGabbaiUI();
-        }
-      })
-      .catch(e => console.warn('Shul registry check:', e));
-
-    // Secure PIN-based Gabbai check
-    window.currentShulGabbaiPin = (shulParam === 'nisui') ? '9900' : '7700';
-
-    window.isPinValid = function(p) {
-      if (!p) return false;
-      const clean = String(p).trim();
-      if (clean === '7700') return true;
-      if (window.currentShulGabbaiPin && clean === String(window.currentShulGabbaiPin).trim()) return true;
-      return false;
-    };
-
-    window.checkGabbaiStatus = function() {
-      const stored = localStorage.getItem('shas_gabbai_pin');
-      window.isGabbai = window.isPinValid(stored);
-    };
-
-    window.checkGabbaiStatus();
-
-    window.openGabbaiPrompt = function() {
-      const pin = prompt('אנא הזן קוד סודי לכניסת גבאי:');
-      if (!pin) return;
-      if (window.isPinValid(pin)) {
-        localStorage.setItem('shas_gabbai_pin', pin.trim());
-        window.isGabbai = true;
-        updateGabbaiUI();
-        if (typeof renderGrid === 'function') renderGrid();
-        alert('מצב גבאי הופעל בהצלחה עבור ' + (window.currentShulName || 'בית הכנסת') + '.');
-      } else {
-        alert('קוד גבאי שגוי.');
-      }
-    };
-
-    window.exitGabbai = function() {
-      localStorage.removeItem('shas_gabbai_pin');
-      window.isGabbai = false;
-      updateGabbaiUI();
-      if (typeof renderGrid === 'function') renderGrid();
-      alert('יצאת ממצב גבאי בהצלחה.');
-    };
-
-    window.updateGabbaiUI = function() {
-      const b = document.getElementById('gabbaiBanner');
-      if (b) b.style.display = window.isGabbai ? 'flex' : 'none';
-      const btnLogin = document.getElementById('btnGabbaiLogin');
-      if (btnLogin) btnLogin.style.display = window.isGabbai ? 'none' : 'inline-flex';
-      const btnPrint = document.getElementById('btnPrintReport');
-      if (btnPrint) btnPrint.style.display = window.isGabbai ? 'inline-flex' : 'none';
-      const btnSheets = document.getElementById('btnOpenSheets');
-      if (btnSheets) {
-        btnSheets.style.display = window.isGabbai ? 'inline-flex' : 'none';
-        btnSheets.href = window.currentGabbaiSheetUrl || 'https://docs.google.com/spreadsheets/d/1kdZQVXKwB5rW6MhJ6rZj7ZyYzUXiu3b1s2US1Nmlmd0/edit';
-        let shulLabel = window.currentShulName || '';
-        shulLabel = shulLabel.replace(/^(בית הכנסת|בית כנסת|בית המדרש)\s*(קרלין סטאלין|בית אהרן וישראל)?\s*[-–—]?\s*/i, '').trim() || shulLabel || 'הקהילה';
-        btnSheets.innerText = '📊 פתיחת גיליון ' + shulLabel + ' (מאובטח לגבאי)';
-      }
-    };
-
-    document.addEventListener('DOMContentLoaded', function() {
-      const el = document.getElementById('shulTitle');
-      if (el) el.innerText = window.currentShulName;
-      const gbText = document.getElementById('gabbaiBannerText');
-      if (gbText) gbText.innerText = '🛡️ מצב גבאי פעיל: ' + window.currentShulName;
-      const btn = document.getElementById('btnExitGabbai');
-      if (btn) btn.onclick = window.exitGabbai;
-      window.updateGabbaiUI();
-    });
-  </script>
+  
 
   <header class="header">
     <div class="header-content">
@@ -1651,1327 +1538,394 @@
     </p>
   </footer>
 
-  <script>
-    const masechtotBase = [{"id": 1, "seder": "זרעים", "name": "ברכות", "dafim": "דף ב' - ס\"ד (63)", "status": "available", "learner": ""}, {"id": 2, "seder": "זרעים", "name": "סדר זרעים", "dafim": "משניות (ללא ברכות)", "status": "available", "learner": ""}, {"id": 3, "seder": "מועד", "name": "שבת", "dafim": "דף ב' - קנ\"ז", "status": "available", "learner": ""}, {"id": 4, "seder": "מועד", "name": "עירובין", "dafim": "דף ב' - ק\"ה", "status": "available", "learner": ""}, {"id": 5, "seder": "מועד", "name": "פסחים", "dafim": "דף ב' - קכ\"א", "status": "available", "learner": ""}, {"id": 6, "seder": "מועד", "name": "שקלים", "dafim": "דף ב' - כ\"ב", "status": "available", "learner": ""}, {"id": 7, "seder": "מועד", "name": "יומא", "dafim": "דף ב' - פ\"ח", "status": "available", "learner": ""}, {"id": 8, "seder": "מועד", "name": "סוכה", "dafim": "דף ב' - נ\"ו", "status": "available", "learner": ""}, {"id": 9, "seder": "מועד", "name": "ביצה", "dafim": "דף ב' - מ'", "status": "available", "learner": ""}, {"id": 10, "seder": "מועד", "name": "ראש השנה", "dafim": "דף ב' - ל\"ה", "status": "available", "learner": ""}, {"id": 11, "seder": "מועד", "name": "תענית", "dafim": "דף ב' - ל\"א", "status": "available", "learner": ""}, {"id": 12, "seder": "מועד", "name": "מגילה", "dafim": "דף ב' - ל\"ב", "status": "available", "learner": ""}, {"id": 13, "seder": "מועד", "name": "מועד קטן", "dafim": "דף ב' - כ\"ט", "status": "available", "learner": ""}, {"id": 14, "seder": "מועד", "name": "חגיגה", "dafim": "דף ב' - כ\"ז", "status": "available", "learner": ""}, {"id": 15, "seder": "נשים", "name": "יבמות", "dafim": "דף ב' - קכ\"ב", "status": "available", "learner": ""}, {"id": 16, "seder": "נשים", "name": "כתובות", "dafim": "דף ב' - קי\"ב", "status": "available", "learner": ""}, {"id": 17, "seder": "נשים", "name": "נדרים", "dafim": "דף ב' - צ\"א", "status": "available", "learner": ""}, {"id": 18, "seder": "נשים", "name": "נזיר", "dafim": "דף ב' - ס\"ו", "status": "available", "learner": ""}, {"id": 19, "seder": "נשים", "name": "סוטה", "dafim": "דף ב' - מ\"ט", "status": "available", "learner": ""}, {"id": 20, "seder": "נשים", "name": "גיטין", "dafim": "דף ב' - צ'", "status": "available", "learner": ""}, {"id": 21, "seder": "נשים", "name": "קידושין", "dafim": "דף ב' - פ\"ב", "status": "available", "learner": ""}, {"id": 22, "seder": "נזיקין", "name": "בבא קמא", "dafim": "דף ב' - קי\"ט", "status": "available", "learner": ""}, {"id": 23, "seder": "נזיקין", "name": "בבא מציעא", "dafim": "דף ב' - קי\"ט", "status": "available", "learner": ""}, {"id": 24, "seder": "נזיקין", "name": "בבא בתרא", "dafim": "דף ב' - קע\"ו", "status": "available", "learner": ""}, {"id": 25, "seder": "נזיקין", "name": "סנהדרין", "dafim": "דף ב' - קי\"ג", "status": "available", "learner": ""}, {"id": 26, "seder": "נזיקין", "name": "מכות", "dafim": "דף ב' - כ\"ד", "status": "available", "learner": ""}, {"id": 27, "seder": "נזיקין", "name": "שבועות", "dafim": "דף ב' - מ\"ט", "status": "available", "learner": ""}, {"id": 28, "seder": "נזיקין", "name": "עדיות", "dafim": "משניות (ח' פרקים)", "status": "available", "learner": ""}, {"id": 29, "seder": "נזיקין", "name": "עבודה זרה", "dafim": "דף ב' - ע\"ו", "status": "available", "learner": ""}, {"id": 30, "seder": "נזיקין", "name": "הוריות", "dafim": "דף ב' - י\"ד", "status": "available", "learner": ""}, {"id": 31, "seder": "נזיקין", "name": "אבות", "dafim": "משניות (ו' פרקים)", "status": "available", "learner": ""}, {"id": 32, "seder": "נזיקין", "name": "אבות דר\"נ", "dafim": "אבות דרבי נתן", "status": "available", "learner": ""}, {"id": 33, "seder": "נזיקין", "name": "מס' קטנות", "dafim": "מסכתות קטנות", "status": "available", "learner": ""}, {"id": 34, "seder": "קדשים", "name": "זבחים", "dafim": "דף ב' - ק\"כ", "status": "available", "learner": ""}, {"id": 35, "seder": "קדשים", "name": "מנחות", "dafim": "דף ב' - ק\"י", "status": "available", "learner": ""}, {"id": 36, "seder": "קדשים", "name": "חולין", "dafim": "דף ב' - קמ\"ב", "status": "available", "learner": ""}, {"id": 37, "seder": "קדשים", "name": "בכורות", "dafim": "דף ב' - ס\"א", "status": "available", "learner": ""}, {"id": 38, "seder": "קדשים", "name": "ערכין", "dafim": "דף ב' - ל\"ד", "status": "available", "learner": ""}, {"id": 39, "seder": "קדשים", "name": "תמורה", "dafim": "דף ב' - ל\"ד", "status": "available", "learner": ""}, {"id": 40, "seder": "קדשים", "name": "כריתות", "dafim": "דף ב' - כ\"ח", "status": "available", "learner": ""}, {"id": 41, "seder": "קדשים", "name": "מעילה", "dafim": "דף ב' - כ\"ב", "status": "available", "learner": ""}, {"id": 42, "seder": "קדשים", "name": "תמיד", "dafim": "דף כ\"ה - ל\"ג", "status": "available", "learner": ""}, {"id": 43, "seder": "קדשים", "name": "מדות", "dafim": "משניות (ה' פרקים)", "status": "available", "learner": ""}, {"id": 44, "seder": "קדשים", "name": "קנים", "dafim": "משניות (ג' פרקים)", "status": "available", "learner": ""}, {"id": 45, "seder": "טהרות", "name": "נדה", "dafim": "דף ב' - ע\"ג", "status": "available", "learner": ""}, {"id": 46, "seder": "טהרות", "name": "סדר טהרות", "dafim": "משניות (ללא נדה)", "status": "available", "learner": ""}];
+    <script>
 
-    
-    function getCycleHebrew(c) {
-      const gematria = ["", "א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ז'", "ח'", "ט'", "י'", "יא'", "יב'", "יג'", "יד'", "טו'", "טז'", "יז'", "יח'", "יט'", "כ'"];
-      if (c <= 20) return 'מחזור ' + gematria[c];
-      return 'מחזור ' + c;
-    }
+    // --- Canonical Same-Origin Client Engine for Shas Pilot (v16) ---
+    const masechtotBase = [
+      {"id": 1, "seder": "זרעים", "name": "ברכות", "dafim": "דף ב' - ס\"ד (63)", "status": "available", "learner": ""},
+      {"id": 2, "seder": "זרעים", "name": "סדר זרעים", "dafim": "משניות (ללא ברכות)", "status": "available", "learner": ""},
+      {"id": 3, "seder": "מועד", "name": "שבת", "dafim": "דף ב' - קנ\"ז", "status": "available", "learner": ""},
+      {"id": 4, "seder": "מועד", "name": "עירובין", "dafim": "דף ב' - ק\"ה", "status": "available", "learner": ""},
+      {"id": 5, "seder": "מועד", "name": "פסחים", "dafim": "דף ב' - קכ\"א", "status": "available", "learner": ""},
+      {"id": 6, "seder": "מועד", "name": "שקלים", "dafim": "דף ב' - כ\"ב", "status": "available", "learner": ""},
+      {"id": 7, "seder": "מועד", "name": "יומא", "dafim": "דף ב' - פ\"ח", "status": "available", "learner": ""},
+      {"id": 8, "seder": "מועד", "name": "סוכה", "dafim": "דף ב' - נ\"ו", "status": "available", "learner": ""},
+      {"id": 9, "seder": "מועד", "name": "ביצה", "dafim": "דף ב' - מ'", "status": "available", "learner": ""},
+      {"id": 10, "seder": "מועד", "name": "ראש השנה", "dafim": "דף ב' - ל\"ה", "status": "available", "learner": ""},
+      {"id": 11, "seder": "מועד", "name": "תענית", "dafim": "דף ב' - ל\"א", "status": "available", "learner": ""},
+      {"id": 12, "seder": "מועד", "name": "מגילה", "dafim": "דף ב' - ל\"ב", "status": "available", "learner": ""},
+      {"id": 13, "seder": "מועד", "name": "מועד קטן", "dafim": "דף ב' - כ\"ט", "status": "available", "learner": ""},
+      {"id": 14, "seder": "מועד", "name": "חגיגה", "dafim": "דף ב' - כ\"ז", "status": "available", "learner": ""},
+      {"id": 15, "seder": "נשים", "name": "יבמות", "dafim": "דף ב' - קכ\"ב", "status": "available", "learner": ""},
+      {"id": 16, "seder": "נשים", "name": "כתובות", "dafim": "דף ב' - קי\"ב", "status": "available", "learner": ""},
+      {"id": 17, "seder": "נשים", "name": "נדרים", "dafim": "דף ב' - צ\"א", "status": "available", "learner": ""},
+      {"id": 18, "seder": "נשים", "name": "נזיר", "dafim": "דף ב' - ס\"ו", "status": "available", "learner": ""},
+      {"id": 19, "seder": "נשים", "name": "סוטה", "dafim": "דף ב' - מ\"ט", "status": "available", "learner": ""},
+      {"id": 20, "seder": "נשים", "name": "גיטין", "dafim": "דף ב' - צ'", "status": "available", "learner": ""},
+      {"id": 21, "seder": "נשים", "name": "קידושין", "dafim": "דף ב' - פ\"ב", "status": "available", "learner": ""},
+      {"id": 22, "seder": "נזיקין", "name": "בבא קמא", "dafim": "דף ב' - קי\"ט", "status": "available", "learner": ""},
+      {"id": 23, "seder": "נזיקין", "name": "בבא מציעא", "dafim": "דף ב' - קי\"ט", "status": "available", "learner": ""},
+      {"id": 24, "seder": "נזיקין", "name": "בבא בתרא", "dafim": "דף ב' - קע\"ו", "status": "available", "learner": ""},
+      {"id": 25, "seder": "נזיקין", "name": "סנהדרין", "dafim": "דף ב' - קי\"ג", "status": "available", "learner": ""},
+      {"id": 26, "seder": "נזיקין", "name": "מכות", "dafim": "דף ב' - כ\"ד", "status": "available", "learner": ""},
+      {"id": 27, "seder": "נזיקין", "name": "שבועות", "dafim": "דף ב' - מ\"ט", "status": "available", "learner": ""},
+      {"id": 28, "seder": "נזיקין", "name": "עדיות", "dafim": "משניות (ח' פרקים)", "status": "available", "learner": ""},
+      {"id": 29, "seder": "נזיקין", "name": "עבודה זרה", "dafim": "דף ב' - ע\"ו", "status": "available", "learner": ""},
+      {"id": 30, "seder": "נזיקין", "name": "הוריות", "dafim": "דף ב' - י\"ד", "status": "available", "learner": ""},
+      {"id": 31, "seder": "נזיקין", "name": "אבות", "dafim": "משניות (ו' פרקים)", "status": "available", "learner": ""},
+      {"id": 32, "seder": "נזיקין", "name": "אבות דר\"נ", "dafim": "אבות דרבי נתן", "status": "available", "learner": ""},
+      {"id": 33, "seder": "נזיקין", "name": "מס' קטנות", "dafim": "מסכתות קטנות", "status": "available", "learner": ""},
+      {"id": 34, "seder": "קדשים", "name": "זבחים", "dafim": "דף ב' - ק\"כ", "status": "available", "learner": ""},
+      {"id": 35, "seder": "קדשים", "name": "מנחות", "dafim": "דף ב' - ק\"י", "status": "available", "learner": ""},
+      {"id": 36, "seder": "קדשים", "name": "חולין", "dafim": "דף ב' - קמ\"ב", "status": "available", "learner": ""},
+      {"id": 37, "seder": "קדשים", "name": "בכורות", "dafim": "דף ב' - ס\"א", "status": "available", "learner": ""},
+      {"id": 38, "seder": "קדשים", "name": "ערכין", "dafim": "דף ב' - ל\"ד", "status": "available", "learner": ""},
+      {"id": 39, "seder": "קדשים", "name": "תמורה", "dafim": "דף ב' - ל\"ד", "status": "available", "learner": ""},
+      {"id": 40, "seder": "קדשים", "name": "כריתות", "dafim": "דף ב' - כ\"ח", "status": "available", "learner": ""},
+      {"id": 41, "seder": "קדשים", "name": "מעילה", "dafim": "דף ב' - כ\"ב", "status": "available", "learner": ""},
+      {"id": 42, "seder": "קדשים", "name": "תמיד", "dafim": "דף כ\"ה - ל\"ג", "status": "available", "learner": ""},
+      {"id": 43, "seder": "קדשים", "name": "מדות", "dafim": "משניות (ה' פרקים)", "status": "available", "learner": ""},
+      {"id": 44, "seder": "קדשים", "name": "קנים", "dafim": "משניות (ג' פרקים)", "status": "available", "learner": ""},
+      {"id": 45, "seder": "טהרות", "name": "נדה", "dafim": "דף ב' - ע\"ג", "status": "available", "learner": ""},
+      {"id": 46, "seder": "טהרות", "name": "סדר טהרות", "dafim": "משניות (ללא נדה)", "status": "available", "learner": ""}
+    ];
 
-    const cyclesData = {};
-
-    function ensureCycleExists(c) {
-      if (!cyclesData[c]) {
-        cyclesData[c] = masechtotBase.map(m => ({
-          id: m.id,
-          seder: m.seder,
-          name: m.name,
-          dafim: m.dafim,
-          status: 'available',
-          learner: '',
-          cycle: c
-        }));
-      }
-    }
-
-    // Initialize cycle 1 only
-    ensureCycleExists(1);
-
-    let currentCycle = 1;
-    let currentFilter = 'all';
+    const urlParams = new URLSearchParams(window.location.search);
+    const shulParam = urlParams.get('shul') || 'greenpark';
+    let currentCommunity = 'real-comm';
+    let currentPeriod = 'p-2026';
+    let activeSeder = 'all';
     let selectedMasechet = null;
-    let selectedCycle = 1;
-    let lastCertData = null;
+    let currentUser = null;
+    let currentItemsMap = {};
 
-    function renderCycleTabs() {
-      const container = document.getElementById('cycleTabs');
-      const dashGrid = document.getElementById('cyclesDashboardGrid');
-      if (container) container.innerHTML = '';
-      if (dashGrid) dashGrid.innerHTML = '';
-
-      // Dynamically detect highest active cycle across all data
-      let highestActive = 1;
-      const cycleKeys = Object.keys(cyclesData).map(Number).filter(n => n > 0).sort((a,b)=>a-b);
-      for (const c of cycleKeys) {
-        if (cyclesData[c] && cyclesData[c].some(m => m.status === 'taken' || m.status === 'completed')) {
-          highestActive = Math.max(highestActive, c);
-        }
-      }
-      // Dynamic cycles: show ONLY cycles that actually have taken/completed masechtot (minimum 1)
-      const displayCount = Math.min(20, Math.max(1, highestActive));
-      for (let c = 1; c <= displayCount; c++) {
-        ensureCycleExists(c);
-      }
-
-      for (let c = 1; c <= displayCount; c++) {
-        const cList = cyclesData[c] || [];
-        const total = 46;
-        const cTaken = cList.filter(x => x.status === 'taken' || x.status === 'completed').length;
-        const cCompleted = cList.filter(x => x.status === 'completed').length;
-        const leftToTake = total - cTaken;
-        const leftToComplete = total - cCompleted;
-
-        const pctTaken = Math.round((cTaken / total) * 100);
-        const pctCompleted = Math.round((cCompleted / total) * 100);
-        const cHebrew = getCycleHebrew(c);
-
-        let icon = '📖';
-        if (c === 1) icon = '🏆';
-        else if (c === 2) icon = '🥈';
-        else if (c === 3) icon = '🥉';
-        else icon = '✨';
-
-        // 1. Render Tab Button
-        if (container) {
-          const btn = document.createElement('button');
-          btn.className = 'cycle-tab-btn' + (c === currentCycle ? ' active' : '');
-          btn.id = 'tabCycle' + c;
-          btn.onclick = () => switchCycle(c);
-
-          let badgeHtml = '<span class="cycle-badge" id="cBadge' + c + '">' +
-            '📥 ' + pctTaken + '% | 📖 ' + pctCompleted + '%' +
-          '</span>';
-
-          if (leftToTake <= 8 && leftToTake > 0) {
-            badgeHtml += ' <span style="font-size:11px; background:#ef4444; color:#fff; padding:2px 7px; border-radius:10px; margin-right:4px; font-weight:800;">🔥 נותרו ' + leftToTake + '!</span>';
-          } else if (leftToTake === 0 && leftToComplete > 0) {
-            badgeHtml += ' <span style="font-size:11px; background:#10b981; color:#fff; padding:2px 7px; border-radius:10px; margin-right:4px; font-weight:800;">⚡ כל המסכתות נלקחו!</span>';
-          } else if (leftToComplete === 0) {
-            badgeHtml += ' <span style="font-size:11px; background:#f59e0b; color:#060e1a; padding:2px 7px; border-radius:10px; margin-right:4px; font-weight:800;">👑 ש"ס הושלם!</span>';
-          }
-
-          btn.innerHTML = icon + ' ' + cHebrew + ' ' + badgeHtml;
-          container.appendChild(btn);
-        }
-
-        // 2. Render Dashboard Card with BOTH reception and learning bars
-        if (dashGrid) {
-          const card = document.createElement('div');
-          card.className = 'cycle-summary-card' + (c === currentCycle ? ' active' : '');
-          card.onclick = () => switchCycle(c);
-
-          let urgencyText = '';
-          if (leftToComplete === 0) {
-            urgencyText = '<div class="cycle-card-urgency" style="color:#f59e0b; font-weight:800;">👑 סיום הש"ס הושלם ונלמד במלואו! מזל טוב!</div>';
-          } else if (leftToTake === 0) {
-            urgencyText = '<div class="cycle-card-urgency" style="color:#10b981;">⚡ כל הש"ס נלקח! ' + leftToComplete + ' מסכתות בתהליך סיום!</div>';
-          } else if (leftToTake <= 10) {
-            urgencyText = '<div class="cycle-card-urgency">🔥 קרוב לסיום הש"ס! רק ' + leftToTake + ' מסכתות נותרו לקבלה!</div>';
-          } else {
-            urgencyText = '<div class="cycle-card-urgency" style="color:#94a3b8; font-weight:500;">סיום ש"ס נוסף בהתהוות</div>';
-          }
-
-          card.innerHTML = 
-            '<div class="cycle-card-header">' +
-              '<span class="cycle-card-title">' + icon + ' ' + cHebrew + '</span>' +
-              '<span class="cycle-card-pct">' + pctTaken + '% נלקח</span>' +
-            '</div>' +
-            '<div class="cycle-dual-bars">' +
-              '<div class="cycle-bar-row">' +
-                '<div class="cycle-bar-label">' +
-                  '<span>📥 קבלת מסכתות (' + cTaken + '/' + total + ')</span>' +
-                  '<span>' + pctTaken + '%</span>' +
-                '</div>' +
-                '<div class="cycle-card-bar-bg">' +
-                  '<div class="cycle-bar-reception" style="width:' + pctTaken + '%;"></div>' +
-                '</div>' +
-              '</div>' +
-              '<div class="cycle-bar-row">' +
-                '<div class="cycle-bar-label">' +
-                  '<span>📖 סיום לימוד בפועל (' + cCompleted + '/' + total + ')</span>' +
-                  '<span>' + pctCompleted + '%</span>' +
-                '</div>' +
-                '<div class="cycle-card-bar-bg">' +
-                  '<div class="cycle-bar-learning" style="width:' + pctCompleted + '%;"></div>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-            '<div class="cycle-card-footer">' +
-              '<span>פנויות לקבלה: <b>' + leftToTake + '</b></span>' +
-              '<span>נותרו ללימוד: <b>' + leftToComplete + '</b></span>' +
-            '</div>' +
-            urgencyText;
-
-          dashGrid.appendChild(card);
-        }
-      }
+    window.currentShulName = 'בית הכנסת בית אהרן וישראל - גרין פארק';
+    if (shulParam === 'nof_kineret' || shulParam === 'nof') {
+      window.currentShulName = 'בית הכנסת קרלין סטאלין - נוף כנרת';
     }
 
-    function switchCycle(c) {
-      ensureCycleExists(c);
-      currentCycle = c;
-      document.querySelectorAll('.cycle-tab-btn').forEach(btn => btn.classList.remove('active'));
-      const activeBtn = document.getElementById('tabCycle' + c);
-      if (activeBtn) activeBtn.classList.add('active');
-      renderGrid();
-    }
-
-    function getNextCycleForMasechet(mId) {
-      let c = 1;
-      while (true) {
-        ensureCycleExists(c);
-        const item = cyclesData[c].find(x => x.id === mId);
-        if (!item || item.status !== 'taken') {
-          return c;
+    // Pure Same-Origin API Dispatch Helper
+    async function api(action, input = {}) {
+      const payload = {
+        action,
+        input: {
+          communityId: currentCommunity,
+          periodId: currentPeriod,
+          ...input
         }
-        c++;
+      };
+      const res = await fetch('/api', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        throw new Error(data.error || 'SERVER_ERROR');
       }
+      return data.data;
     }
 
-    
-    async function toggleCompleteMasechet(mId, cycle, isCompleted) {
-      if (!window.isGabbai) return;
-      const idx = mId - 1;
-      const newStatus = isCompleted ? 'taken' : 'completed';
+    // Initialization
+    async function init() {
       try {
-        // Direct Firebase RTDB update
-        await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles/' + cycle + '/' + idx + '.json', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: newStatus })
-        });
+        const shulTitleEl = document.getElementById('shulTitle');
+        if (shulTitleEl) shulTitleEl.innerText = window.currentShulName;
+        const pShul = document.getElementById('printShulTitle');
+        if (pShul) pShul.innerText = window.currentShulName;
 
-        // Background Sheets sync
-        const formParams = new URLSearchParams({
-          action: 'complete',
-          id: String(mId),
-          cycle: String(cycle),
-          uncomplete: isCompleted ? '1' : ''
-        });
-        fetch('https://api.contreal.io/api/endpoints/ep_oTSK3d4yucfbJ-JG?key=ctk_xSCiL0iRt7OZys-HzeClk3Krj1H_gwsrEftDygRXsws', {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: formParams.toString()
-        }).catch(e => console.warn('Sheets complete sync:', e));
-
-        ensureCycleExists(cycle);
-        const item = cyclesData[cycle].find(x => x.id === mId);
-        if (item) item.status = newStatus;
-        renderCycleTabs();
-        renderGrid();
+        await checkAuthAndHash();
+        await fetchShasData();
       } catch (err) {
-        alert('שגיאת תקשורת: ' + err.message);
+        console.warn('Init error:', err);
       }
     }
 
-    function renderGrid() {
-      const isGabbai = !!(window.isGabbai);
-      const grid = document.getElementById('grid');
-      if (!grid) return;
-      grid.innerHTML = '';
-
-      ensureCycleExists(currentCycle);
-      const list = cyclesData[currentCycle] || cyclesData[1];
-      const filtered = list.filter(m => currentFilter === 'all' || m.seder === currentFilter);
-
-      filtered.forEach(m => {
-        const isTaken = (m.status === 'taken' || m.status === 'completed');
-        const isCompleted = (m.status === 'completed');
-        const card = document.createElement('div');
-        card.className = 'card ' + (isTaken ? 'taken' : '');
-
-        let footerContent = '';
-        if (isTaken) {
-          const nextC = getNextCycleForMasechet(m.id);
-          const progPct = (m.learned_pct !== undefined && m.learned_pct !== null) ? m.learned_pct : 0;
-          const progCount = m.learned_count || 0;
-          const progTotal = m.total_dafim || parseDafCount(m.dafim);
-          const progressHtml = ''; // Hidden for privacy
-          footerContent = (isCompleted ? '<span class="status-badge-taken" style="background:#059669; color:#fff;">👑 המסכת נלמדה וסוימה!</span>' : '<span class="status-badge-taken">✓ נלקח ע"י הלומד</span>') +
-            '<div class="learner-name">' + (m.learner || 'נלקח') + '</div>' +
-            progressHtml +
-            '<button class="btn-next-cycle" onclick="openModal(' + m.id + ', ' + nextC + ')">' +
-              '✨ קבלת המסכת ב' + getCycleHebrew(nextC) + ' ✨' +
-            '</button>' +
-            (isGabbai ? '<button onclick="releaseMasechet(' + m.id + ', ' + (m.cycle || currentCycle) + ')" style="margin-top:8px; width:100%; background:#dc2626; color:#fff; border:none; padding:6px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;">שחרור מסכת (גבאי)</button>' : '');
-        } else {
-          footerContent = '<button class="btn-take" onclick="openModal(' + m.id + ', ' + currentCycle + ')">קבלת המסכת</button>';
-        }
-
-        card.innerHTML = '<div>' +
-            '<div class="card-top">' +
-              '<span class="masechet-name">' + m.name + '</span>' +
-              '<span class="seder-tag">' + m.seder + '</span>' +
-            '</div>' +
-            '<div class="dafim-count">' + m.dafim + '</div>' +
-          '</div>' +
-          '<div class="card-footer">' +
-            footerContent +
-          '</div>';
-
-        grid.appendChild(card);
-      });
-
-      // Global calculation across all cycles:
-      let globalTaken = 0;
-      let globalCompleted = 0;
-
-      Object.keys(cyclesData).forEach(cStr => {
-        const c = Number(cStr);
-        const cList = cyclesData[c] || [];
-        let cTaken = 0;
-        let cCompleted = 0;
-        cList.forEach(x => {
-          if (x.status === 'completed' || x.learned_pct === 100) {
-            cCompleted++;
-            globalCompleted++;
-          } else if (x.status === 'taken') {
-            cTaken++;
-            globalTaken++;
+    async function checkAuthAndHash() {
+      if (window.location.hash) {
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        const token = hashParams.get('token');
+        if (token) {
+          try {
+            const loginRes = await api('login', { token, communityId: currentCommunity });
+            if (loginRes && loginRes.owner) {
+              currentUser = loginRes.owner;
+              if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, '', window.location.pathname + window.location.search);
+              }
+            }
+          } catch (e) {
+            console.warn('URL token login failed:', e);
           }
-        });
-        const b = document.getElementById('cBadge' + c);
-        if (b) {
-          const compTag = cCompleted > 0 ? (' | ' + cCompleted + ' 👑') : '';
-          b.innerText = (cTaken + cCompleted) + '/46' + compTag;
-        }
-      });
-
-      // Update global community banner
-      const bannerText = document.getElementById('globalShulStatsText');
-      if (bannerText) {
-        bannerText.innerHTML = '<strong>' + (globalTaken + globalCompleted) + '</strong> מסכתות נלקחו' +
-          (globalCompleted > 0 ? ' • <span style="color:#10b981; font-weight:700;">' + globalCompleted + ' מסכתות הושלמו במלואן 👑</span>' : '');
-      }
-      const gCompBadge = document.getElementById('globalCompletedBadge');
-      const gCompCount = document.getElementById('globalCompletedCount');
-      if (gCompBadge && gCompCount) {
-        if (globalCompleted > 0) {
-          gCompBadge.style.display = 'inline-flex';
-          gCompCount.innerText = globalCompleted;
-        } else {
-          gCompBadge.style.display = 'none';
         }
       }
 
-      // Current cycle stats
-      const cHebrew = getCycleHebrew(currentCycle);
-      const titleElem = document.getElementById('activeCycleTitle');
-      if (titleElem) titleElem.innerText = cHebrew;
-
-      const currentCompleted = list.filter(x => x.status === 'completed' || x.learned_pct === 100).length;
-      const currentTakenOnly = list.filter(x => x.status === 'taken' && x.learned_pct !== 100).length;
-      const currentTotalActive = currentTakenOnly + currentCompleted;
-
-      document.getElementById('takenCount').innerText = currentTotalActive;
-      document.getElementById('leftCount').innerText = Math.max(0, list.length - currentTotalActive);
-      if (document.getElementById('totalCount')) {
-        document.getElementById('totalCount').innerText = list.length;
-      }
-      const cycleTotalDafim = 2980; // 2,711 דפי גמרא + 269 פרקי משניות = 2,980 יחידות לימוד
-      const cycleLearnedDafim = list.reduce((sum, x) => sum + (x.learned_count || 0), 0);
-      const dafimPct = Math.min(100, Math.round((cycleLearnedDafim / cycleTotalDafim) * 100));
-      const compSuffix = currentCompleted > 0 ? ' (' + currentCompleted + ' מסכתות הושלמו 👑)' : '';
-      document.getElementById('percentText').innerText = dafimPct + '% מהש"ס נלמד ב' + cHebrew + compSuffix;
-      document.getElementById('progressBar').style.width = dafimPct + '%';
-
-      // Update print report
-      const col1 = document.getElementById('printTableCol1');
-      const col2 = document.getElementById('printTableCol2');
-      if (col1 && col2) {
-        col1.innerHTML = '';
-        col2.innerHTML = '';
-        list.forEach((m, idx) => {
-          const isTaken = (m.status === 'taken');
-          const rowHtml = '<tr class="' + (isTaken ? 'taken-row' : '') + '">' +
-            '<td>' + m.seder + '</td>' +
-            '<td><strong>' + m.name + '</strong> <span style="font-size:9.5px; color:#555;">(' + m.dafim.replace(/דף ב' - /g, '') + ')</span></td>' +
-            '<td>' + (isTaken ? '<span class="p-learner-taken">' + m.learner + '</span>' : '<span class="p-learner-free">___________________</span>') + '</td>' +
-          '</tr>';
-          if (idx < 23) {
-            col1.innerHTML += rowHtml;
-          } else {
-            col2.innerHTML += rowHtml;
+      try {
+        const st = await api('status', { communityId: currentCommunity });
+        if (st && st.owner) {
+          currentUser = st.owner;
+          if (st.role === 'ADMIN' || st.role === 'GABBAI') {
+            window.isGabbai = true;
+            updateGabbaiUI();
           }
-        });
-      }
-      const printStats = document.getElementById('printStatsText');
-      if (printStats) {
-        printStats.innerText = 'תמונת מצב ' + getCycleHebrew(currentCycle) + ': ' + currentTotalActive + ' מתוך ' + list.length + ' מסכתות נלקחו (' + pct + '%)';
-      }
-      const printShul = document.getElementById('printShulTitle');
-      if (printShul) {
-        printShul.innerText = window.currentShulName || 'בית הכנסת בית אהרן וישראל - גרין פארק';
-      }
+        }
+      } catch (e) {}
     }
 
-    function filterSeder(seder) {
-      currentFilter = seder;
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.innerText.includes(seder) || (seder === 'all' && btn.innerText.includes('כל הש"ס')));
-      });
-      renderGrid();
-    }
-
-    function openModal(id, cycle) {
-      selectedCycle = cycle || currentCycle;
-      ensureCycleExists(selectedCycle);
-      const list = cyclesData[selectedCycle] || cyclesData[1];
-      selectedMasechet = list.find(m => m.id === id);
-      if (!selectedMasechet) return;
-
-      const shulSelect = document.getElementById('inputShul');
-      if (shulSelect) {
-        shulSelect.value = window.currentShulName || 'בית הכנסת בית אהרן וישראל - גרין פארק';
-      }
-
-      document.getElementById('modalMasechetName').innerText = 'קבלת מסכת ' + selectedMasechet.name + ' (' + getCycleHebrew(selectedCycle) + ')';
-      document.getElementById('modalDafim').innerText = 'סדר ' + selectedMasechet.seder + ' | ' + selectedMasechet.dafim;
-      document.getElementById('takeModal').classList.add('open');
-    }
-
-    function closeModal() {
-      document.getElementById('takeModal').classList.remove('open');
-      document.getElementById('takeForm').reset();
-      selectedMasechet = null;
+    function updateGabbaiUI() {
+      const b = document.getElementById('gabbaiBanner');
+      if (b) b.style.display = window.isGabbai ? 'flex' : 'none';
+      const btnLogin = document.getElementById('btnGabbaiLogin');
+      if (btnLogin) btnLogin.style.display = window.isGabbai ? 'none' : 'inline-flex';
+      const btnPrint = document.getElementById('btnPrintReport');
+      if (btnPrint) btnPrint.style.display = window.isGabbai ? 'inline-flex' : 'none';
     }
 
     async function fetchShasData() {
       try {
-        let data = null;
-        try {
-          const res = await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles.json?t=' + Date.now());
-          if (res.ok) data = await res.json();
-        } catch (e) {
-          console.warn('Direct Firebase fetch failed, trying endpoint proxy...', e);
-        }
-        if (!data) {
-          const res = await fetch('https://api.contreal.io/api/endpoints/ep_oTSK3d4yucfbJ-JG?key=ctk_xSCiL0iRt7OZys-HzeClk3Krj1H_gwsrEftDygRXsws', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'get' })
+        const list = await api('list', { communityId: currentCommunity, periodId: currentPeriod });
+        currentItemsMap = {};
+        if (Array.isArray(list)) {
+          list.forEach(item => {
+            currentItemsMap[item.itemId] = item;
           });
-          const json = await res.json();
-          data = json.cycles;
         }
-
-        if (data) {
-          Object.keys(data).forEach(cStr => {
-            const c = Number(cStr);
-            if (!c || c <= 0 || c > 20) return;
-            const items = Array.isArray(data[c]) ? data[c] : Object.values(data[c]);
-            const hasActivity = items && items.some(x => x && (x.status === 'taken' || x.status === 'completed'));
-            if (!hasActivity && c > 1) return;
-            ensureCycleExists(c);
-            if (items) {
-              items.forEach(item => {
-                if (!item) return;
-                const target = cyclesData[c].find(x => x.id === item.id);
-                if (target) {
-                  target.status = item.status || 'available';
-                  target.learner = item.learner || '';
-                }
-              });
-            }
-          });
-          renderCycleTabs();
-          renderGrid();
-        }
+        renderGrid();
+        updateStats();
       } catch (err) {
-        console.warn('Failed to load cycles:', err);
+        renderGrid();
+        updateStats();
       }
     }
 
-    async function handleFormSubmit(e) {
-      e.preventDefault();
+    function updateStats() {
+      let taken = 0;
+      masechtotBase.forEach(m => {
+        const item = currentItemsMap[String(m.id)] || currentItemsMap[m.name];
+        if (item && item.actorId) taken++;
+      });
+      const total = masechtotBase.length;
+      const left = total - taken;
+      const pct = Math.round((taken / total) * 100);
+
+      const totalEl = document.getElementById('totalCount');
+      if (totalEl) totalEl.innerText = String(total);
+      const takenEl = document.getElementById('takenCount');
+      if (takenEl) takenEl.innerText = String(taken);
+      const leftEl = document.getElementById('leftCount');
+      if (leftEl) leftEl.innerText = String(left);
+      const pctEl = document.getElementById('percentText');
+      if (pctEl) pctEl.innerText = pct + '%';
+      const barEl = document.getElementById('progressBar');
+      if (barEl) barEl.style.width = pct + '%';
+    }
+
+    function filterSeder(seder, btn) {
+      activeSeder = seder;
+      const tabs = document.querySelectorAll('.seder-btn');
+      tabs.forEach(t => t.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderGrid();
+    }
+
+    function renderGrid() {
+      const container = document.getElementById('grid');
+      if (!container) return;
+      container.innerHTML = '';
+
+      masechtotBase.forEach(m => {
+        if (activeSeder !== 'all' && m.seder !== activeSeder) return;
+
+        const item = currentItemsMap[String(m.id)] || currentItemsMap[m.name];
+        const isTaken = !!(item && item.actorId);
+        const learnerName = item ? (item.learnerName || item.actorName || item.actorId) : '';
+
+        const card = document.createElement('div');
+        card.className = 'card ' + (isTaken ? 'card-taken' : 'card-available');
+
+        let html = '<div class="card-seder">' + m.seder + '</div>' +
+          '<div class="card-title">' + m.name + '</div>' +
+          '<div class="card-dafim">' + m.dafim + '</div>';
+
+        if (isTaken) {
+          html += '<div class="card-status-badge badge-taken">נלקחה</div>' +
+            '<div class="card-learner">נלמד ע\"י: <strong>' + learnerName + '</strong></div>';
+          if (window.isGabbai) {
+            html += '<button type="button" class="btn-cancel-take" onclick="event.stopPropagation(); releaseMasechet(' + m.id + ')">ביטול קבלה</button>';
+          }
+        } else {
+          html += '<div class="card-status-badge badge-avail">פנויה לקבלה</div>' +
+            '<button type="button" class="btn-take-card" onclick="openModal(' + m.id + ')">קבלת המסכת ⬅️</button>';
+        }
+
+        card.innerHTML = html;
+        if (!isTaken) {
+          card.onclick = () => openModal(m.id);
+        }
+        container.appendChild(card);
+      });
+    }
+
+    function openModal(masechetId) {
+      selectedMasechet = masechtotBase.find(m => m.id === masechetId);
+      if (!selectedMasechet) return;
+      const titleEl = document.getElementById('modalMasechetName');
+      if (titleEl) titleEl.innerText = 'קבלת מסכת ' + selectedMasechet.name;
+      const dafEl = document.getElementById('modalDafim');
+      if (dafEl) dafEl.innerText = selectedMasechet.seder + ' | ' + selectedMasechet.dafim;
+
+      const modal = document.getElementById('takeModal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('takeModal');
+      if (modal) modal.style.display = 'none';
+      selectedMasechet = null;
+    }
+
+    async function handleFormSubmit(event) {
+      event.preventDefault();
       if (!selectedMasechet) return;
 
-      const submitBtn = document.querySelector('#takeForm button[type="submit"]');
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.innerText = 'שומר ומאמת...';
-      }
+      const name = (document.getElementById('inputName')?.value || '').trim();
+      const phone = (document.getElementById('inputPhone')?.value || '').trim();
+      const id4 = (document.getElementById('inputId4')?.value || '').trim();
+      const email = (document.getElementById('inputEmail')?.value || '').trim();
+      const anonymous = !!document.getElementById('inputAnonymous')?.checked;
 
-      const name = document.getElementById('inputName').value.trim();
-      const phone = document.getElementById('inputPhone').value.trim();
-      const id4 = document.getElementById('inputId4').value.trim();
-      const email = document.getElementById('inputEmail').value.trim();
-      const isAnon = document.getElementById('inputAnonymous').checked;
-
-      const learnerName = isAnon ? 'החפץ בעילום שם' : name;
-      let c = selectedCycle;
-      const mId = selectedMasechet.id;
-      const idx = mId - 1;
-      const mName = selectedMasechet.name;
-      const mDafim = selectedMasechet.dafim;
-      const mSeder = selectedMasechet.seder;
-      const shulSelect = document.getElementById('inputShul');
-      const shulName = (shulSelect && shulSelect.value) ? shulSelect.value : (window.currentShulName || 'בית הכנסת בית אהרן וישראל - גרין פארק');
-
-      try {
-        const cleanP = normPhone(phone);
-        const cleanId = normId4(id4);
-        const userKey = cleanP + '_' + cleanId;
-        const totalDaf = parseDafCount(mDafim);
-
-        // Find available cycle with optimistic concurrency / ETag cascading
-        let assignedCycle = c;
-        let finalItem = null;
-        for (let targetC = c; targetC <= Math.min(c + 5, 20); targetC++) {
-          const checkRes = await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles/' + targetC + '/' + idx + '.json', {
-            headers: { 'X-Firebase-ETag': 'true' }
-          });
-          const etag = checkRes.headers.get('etag');
-          const currentItem = await checkRes.json();
-          if (currentItem && currentItem.status === 'taken') {
-            continue;
-          }
-          const publicPayload = {
-            id: mId,
-            name: mName,
-            seder: mSeder,
-            dafim: mDafim,
-            status: 'taken',
-            learner: learnerName,
-            cycle: targetC,
-            shul: shulName,
-            total_dafim: totalDaf,
-            learned_count: 0,
-            learned_pct: 0,
-            user_key: userKey,
-            phone: cleanP,
-            id4: cleanId,
-            taken_at: new Date().toISOString()
-          };
-          const putHeaders = { 'Content-Type': 'application/json' };
-          if (etag) putHeaders['if-match'] = etag;
-          const putRes = await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles/' + targetC + '/' + idx + '.json', {
-            method: 'PUT',
-            headers: putHeaders,
-            body: JSON.stringify(publicPayload)
-          });
-          if (putRes.status === 412) {
-            // Concurrent collision -> rollover seamlessly to next cycle
-            continue;
-          }
-          if (putRes.ok) {
-            assignedCycle = targetC;
-            finalItem = publicPayload;
-            break;
-          }
-        }
-
-        // 2. Save / update in learners index
-        const userRes = await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/learners/' + encodeURIComponent(userKey) + '.json');
-        let existingUser = (await userRes.json()) || { name: learnerName, phone: cleanP, id4: cleanId, masechtot: [] };
-        if (!existingUser.masechtot) existingUser.masechtot = [];
-        
-        existingUser.masechtot = existingUser.masechtot.filter(x => !(Number(x.id) === Number(mId) && Number(x.cycle) === Number(assignedCycle)));
-        existingUser.masechtot.push({
-          id: mId,
-          cycle: assignedCycle,
-          cycleHebrew: getCycleHebrew(assignedCycle),
-          masechet: mName,
-          total_dafim: totalDaf,
-          shul: shulName,
-          taken_at: new Date().toISOString()
-        });
-
-        await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/learners/' + encodeURIComponent(userKey) + '.json', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(existingUser)
-        });
-
-        // 3. Ping Endpoint 176 in background for Sheets sync & Brevo email via urlencoded (CORS-safe)
-        const formParams = new URLSearchParams({
-          action: 'take',
-          id: String(mId),
-          cycle: String(assignedCycle),
-          masechet: mName,
-          pages: mDafim,
-          seder: mSeder,
-          name: name,
-          phone: phone,
-          id4: id4,
-          email: email,
-          is_anon: isAnon ? '1' : '',
-          shul: shulName
-        });
-        fetch('https://api.contreal.io/api/endpoints/ep_oTSK3d4yucfbJ-JG?key=ctk_xSCiL0iRt7OZys-HzeClk3Krj1H_gwsrEftDygRXsws', {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: formParams.toString()
-        }).catch(err => console.warn('Background sync ping:', err));
-
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.innerText = 'אישור וקבלת המסכת';
-        }
-
-        const assignedCycleHebrew = getCycleHebrew(assignedCycle);
-
-        // Local state update
-        ensureCycleExists(assignedCycle);
-        const cycleList = cyclesData[assignedCycle];
-        if (cycleList) {
-          const item = cycleList.find(x => x.id === mId);
-          if (item) {
-            item.status = 'taken';
-            item.learner = learnerName;
-          }
-        }
-
-        closeModal();
-        renderCycleTabs();
-        renderGrid();
-
-        // Show Digital Confirmation Card Modal
-        showConfirmationModal({
-          shul: shulName,
-          masechet: mName,
-          dafim: mDafim,
-          seder: mSeder,
-          cycleHebrew: assignedCycleHebrew,
-          cycle: assignedCycle,
-          learner: learnerName,
-          timestamp: Date.now(),
-          id: mId,
-          wasCascaded: assignedCycle !== c
-        });
-
-      } catch (err) {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.innerText = 'אישור וקבלת המסכת';
-        }
-        console.error('Take error:', err);
-        alert('חלה שגיאה בתקשורת עם השרת.');
-      }
-    }
-
-    async function releaseMasechet(id, cycle) {
-      if (!window.isGabbai) {
-        alert('פעולה זו מורשית לגבאים בלבד.');
+      if (!name || !phone || !id4) {
+        alert('אנא מלא את כל שדות החובה.');
         return;
       }
-      if (!confirm('האם אתה בטוח שברצונך לשחרר את המסכת?')) return;
-      const c = cycle || currentCycle;
-      const idx = id - 1;
-      const pin = localStorage.getItem('shas_gabbai_pin') || (window.currentShulGabbaiPin || '7700');
+
+      const submitBtn = event.target.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'רושם התחייבות...';
+      }
 
       try {
-        // 1. Fetch current record to get user_key and details
-        let uKey = null;
-        try {
-          const curRes = await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles/' + c + '/' + idx + '.json');
-          const curData = await curRes.json();
-          if (curData && curData.user_key) {
-            uKey = curData.user_key;
-          } else if (curData && curData.phone && curData.id4) {
-            uKey = normPhone(curData.phone) + '_' + normId4(curData.id4);
-          }
-        } catch (e) {
-          console.warn('Error reading current public item:', e);
-        }
-
-        // 2. Direct Firebase RTDB release public_cycles
-        await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles/' + c + '/' + idx + '.json', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            status: 'available',
-            learner: '',
-            cycle: c,
-            learned_count: 0,
-            learned_pct: 0,
-            user_key: null,
-            phone: null,
-            id4: null
-          })
+        const actorId = 'user-' + phone.replace(/[^0-9]/g, '');
+        await api('selfRegister', {
+          actorId,
+          name,
+          phone,
+          last4: id4,
+          email,
+          anonymous
         });
 
-        // 3. Delete progress
-        await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/progress/' + c + '_' + idx + '.json', {
-          method: 'DELETE'
+        const itemId = String(selectedMasechet.id);
+        await api('commit', {
+          actorId,
+          itemId,
+          requestedCycle: 1,
+          idempotencyKey: 'idem-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8)
         });
 
-        // 4. Prune from learners index
-        if (uKey) {
-          try {
-            const uRes = await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/learners/' + encodeURIComponent(uKey) + '.json');
-            const uData = await uRes.json();
-            if (uData && Array.isArray(uData.masechtot)) {
-              uData.masechtot = uData.masechtot.filter(x => !(Number(x.id) === Number(id) && Number(x.cycle) === Number(c)));
-              await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/learners/' + encodeURIComponent(uKey) + '.json', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(uData)
-              });
-            }
-          } catch (e) {
-            console.warn('Error pruning learners record:', e);
-          }
-        }
+        closeModal();
+        await fetchShasData();
 
-        // 5. Background Sheets sync via urlencoded (CORS-safe)
-        const formParams = new URLSearchParams({
-          action: 'release',
-          id: String(id),
-          cycle: String(c),
-          pin: pin
+        showConfirmationModal({
+          masechet: selectedMasechet.name,
+          dafim: selectedMasechet.dafim,
+          learner: anonymous ? 'החפץ בעילום שם' : name,
+          code: 'SK-' + selectedMasechet.id + '-1-' + Math.random().toString(36).substring(2, 6).toUpperCase()
         });
-        fetch('https://api.contreal.io/api/endpoints/ep_oTSK3d4yucfbJ-JG?key=ctk_xSCiL0iRt7OZys-HzeClk3Krj1H_gwsrEftDygRXsws', {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: formParams.toString()
-        }).catch(e => console.warn('Sheets release sync:', e));
-
-        ensureCycleExists(c);
-        const item = cyclesData[c].find(x => x.id === id);
-        if (item) {
-          item.status = 'available';
-          item.learner = '';
-          item.learned_count = 0;
-          item.learned_pct = 0;
+      } catch (err) {
+        alert('שגיאה ברישום המסכת: ' + (err.message || 'אנא נסה שוב מאוחר יותר'));
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'אישור וקבלת המסכת';
         }
-        renderCycleTabs();
-        renderGrid();
-        alert('המסכת שוחררה בהצלחה וחזרה למאגר.');
-      } catch (e) {
-        console.error('Release failed:', e);
-        alert('שגיאה בתקשורת: ' + e.message);
       }
     }
 
-    // CONFIRMATION MODAL FUNCTIONS
-    function showConfirmationModal(data) {
-      lastCertData = data;
-      const code = 'SK-' + data.cycle + '-' + data.id + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-      const dateStr = new Date(data.timestamp).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' });
-
-      document.getElementById('cCertShul').innerText = data.shul;
-      document.getElementById('cCertMasechet').innerText = 'מסכת ' + data.masechet;
-      document.getElementById('cCertCycle').innerText = data.cycleHebrew;
-      document.getElementById('cCertDafim').innerText = 'סדר ' + data.seder + ' | ' + data.dafim;
-      const lEl = document.getElementById("cCertLearner");
-      if (lEl) lEl.innerText = (data.learner === "החפץ בעילום שם") ? "החפץ בעילום שם" : ("ר' " + data.learner);
-      document.getElementById('cCertCode').innerText = code;
-      document.getElementById('cCertTime').innerText = dateStr;
-
-      const cascadeEl = document.getElementById('cCertCascadeNotice');
-      if (cascadeEl) {
-        if (data.wasCascaded) {
-          cascadeEl.style.display = 'block';
-          cascadeEl.innerText = 'אשריך! נרשמת למסכת ' + data.masechet + ' ב' + data.cycleHebrew;
-        } else {
-          cascadeEl.style.display = 'none';
-        }
+    async function releaseMasechet(masechetId) {
+      if (!confirm('האם אתה בטוח שברצונך לבטל את קבלת המסכת?')) return;
+      try {
+        await api('cancel', {
+          itemId: String(masechetId),
+          cycle: 1
+        });
+        await fetchShasData();
+      } catch (err) {
+        alert('שגיאה בביטול: ' + err.message);
       }
+    }
 
-      document.getElementById('confirmModal').classList.add('open');
+    function showConfirmationModal(data) {
+      const cCertMasechet = document.getElementById('cCertMasechet');
+      if (cCertMasechet) cCertMasechet.innerText = 'מסכת ' + data.masechet;
+      const cCertDafim = document.getElementById('cCertDafim');
+      if (cCertDafim) cCertDafim.innerText = data.dafim;
+      const cCertLearner = document.getElementById('cCertLearner');
+      if (cCertLearner) cCertLearner.innerText = data.learner;
+      const cCertCode = document.getElementById('cCertCode');
+      if (cCertCode) cCertCode.innerText = data.code;
+      const cCertTime = document.getElementById('cCertTime');
+      if (cCertTime) cCertTime.innerText = new Date().toLocaleDateString('he-IL');
+
+      window.lastConfirmedData = data;
+      const modal = document.getElementById('confirmModal');
+      if (modal) modal.style.display = 'flex';
     }
 
     function closeConfirmModal() {
-      document.getElementById('confirmModal').classList.remove('open');
+      const modal = document.getElementById('confirmModal');
+      if (modal) modal.style.display = 'none';
     }
 
     function shareOnWhatsApp() {
-      if (!lastCertData) return;
-      const text = '*אישור קבלת מסכת - חלוקת הש"ס תשפ"ח* 📜\n' +
-        lastCertData.shul + '\n\n' +
-        'זכיתי לקבל על עצמי ללמוד ולסיים בעזה"י את *מסכת ' + lastCertData.masechet + '* (' + lastCertData.cycleHebrew + ', ' + lastCertData.dafim + ')!\n\n' +
-        'להצטרפות ולסיום הש"ס יחד באתר הקהילה:\n' +
-        'https://shas-karlin.surge.sh';
-
-      window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');
+      const data = window.lastConfirmedData;
+      if (!data) return;
+      const text = encodeURIComponent('זכיתי להצטרף לחלוקת הש"ס המרכזית בקהילה ולקבל על עצמי את לימוד מסכת ' + data.masechet + ' (' + data.dafim + ') לקראת ימי ההילולא קדישא! קחו גם אתם חלק בלימוד: ' + window.location.href);
+      window.open('https://api.whatsapp.com/send?text=' + text, '_blank');
     }
-
-    // Initial render and fetch
-    renderGrid();
-    fetchShasData();
-
-    // Auto-polling every 10 seconds for real-time sync across devices
-    setInterval(fetchShasData, 10000);
-  
-    // --- PERSONAL AREA LOGIC ---
-    
-    const SHAS_ENDPOINT_URL = 'https://api.contreal.io/api/endpoints/ep_oTSK3d4yucfbJ-JG?key=ctk_xSCiL0iRt7OZys-HzeClk3Krj1H_gwsrEftDygRXsws';
-
-    
-    const MISHNA_DEFINITIONS = {
-      2: {
-        isMishna: true,
-        unitName: 'פרקים',
-        chapters: [
-          'פאה א׳','פאה ב׳','פאה ג׳','פאה ד׳','פאה ה׳','פאה ו׳','פאה ז׳','פאה ח׳',
-          'דמאי א׳','דמאי ב׳','דמאי ג׳','דמאי ד׳','דמאי ה׳','דמאי ו׳','דמאי ז׳',
-          'כלאים א׳','כלאים ב׳','כלאים ג׳','כלאים ד׳','כלאים ה׳','כלאים ו׳','כלאים ז׳','כלאים ח׳','כלאים ט׳',
-          'שביעית א׳','שביעית ב׳','שביעית ג׳','שביעית ד׳','שביעית ה׳','שביעית ו׳','שביעית ז׳','שביעית ח׳','שביעית ט׳','שביעית י׳',
-          'תרומות א׳','תרומות ב׳','תרומות ג׳','תרומות ד׳','תרומות ה׳','תרומות ו׳','תרומות ז׳','תרומות ח׳','תרומות ט׳','תרומות י׳','תרומות י״א',
-          'מעשרות א׳','מעשרות ב׳','מעשרות ג׳','מעשרות ד׳','מעשרות ה׳',
-          'מעשר שני א׳','מעשר שני ב׳','מעשר שני ג׳','מעשר שני ד׳','מעשר שני ה׳',
-          'חלה א׳','חלה ב׳','חלה ג׳','חלה ד׳',
-          'ערלה א׳','ערלה ב׳','ערלה ג׳',
-          'ביכורים א׳','ביכורים ב׳','ביכורים ג׳','ביכורים ד׳'
-        ]
-      },
-      28: {
-        isMishna: true,
-        unitName: 'פרקים',
-        chapters: ['פרק א׳','פרק ב׳','פרק ג׳','פרק ד׳','פרק ה׳','פרק ו׳','פרק ז׳','פרק ח׳']
-      },
-      31: {
-        isMishna: true,
-        unitName: 'פרקים',
-        chapters: ['פרק א׳','פרק ב׳','פרק ג׳','פרק ד׳','פרק ה׳','פרק ו׳']
-      },
-      32: {
-        isMishna: true,
-        unitName: 'פרקים',
-        count: 41
-      },
-      33: {
-        isMishna: true,
-        unitName: 'מסכתות',
-        chapters: ['אבות דרבי נתן','סופרים','שמחות','כלה','כלה רבתי','דרך ארץ רבה','דרך ארץ זוטא','פרק השלום','גרים','כותים','עבדים','ספר תורה','תפילין','ציצית','מזוזה']
-      },
-      43: {
-        isMishna: true,
-        unitName: 'פרקים',
-        chapters: ['פרק א׳','פרק ב׳','פרק ג׳','פרק ד׳','פרק ה׳']
-      },
-      44: {
-        isMishna: true,
-        unitName: 'פרקים',
-        chapters: ['פרק א׳','פרק ב׳','פרק ג׳']
-      },
-      46: {
-        isMishna: true,
-        unitName: 'פרקים',
-        chapters: [
-          'כלים א׳','כלים ב׳','כלים ג׳','כלים ד׳','כלים ה׳','כלים ו׳','כלים ז׳','כלים ח׳','כלים ט׳','כלים י׳',
-          'כלים י״א','כלים י״ב','כלים י״ג','כלים י״ד','כלים ט״ו','כלים ט״ז','כלים י״ז','כלים י״ח','כלים י״ט','כלים כ׳',
-          'כלים כ״א','כלים כ״ב','כלים כ״ג','כלים כ״ד','כלים כ״ה','כלים כ״ו','כלים כ״ז','כלים כ״ח','כלים כ״ט','כלים ל׳',
-          'אהלות א׳','אהלות ב׳','אהלות ג׳','אהלות ד׳','אהלות ה׳','אהלות ו׳','אהלות ז׳','אהלות ח׳','אהלות ט׳','אהלות י׳',
-          'אהלות י״א','אהלות י״ב','אהלות י״ג','אהלות י״ד','אהלות ט״ו','אהלות ט״ז','אהלות י״ז','אהלות י״ח',
-          'נגעים א׳','נגעים ב׳','נגעים ג׳','נגעים ד׳','נגעים ה׳','נגעים ו׳','נגעים ז׳','נגעים ח׳','נגעים ט׳','נגעים י׳',
-          'נגעים י״א','נגעים י״ב','נגעים י״ג','נגעים י״ד',
-          'פרה א׳','פרה ב׳','פרה ג׳','פרה ד׳','פרה ה׳','פרה ו׳','פרה ז׳','פרה ח׳','פרה ט׳','פרה י׳','פרה י״א','פרה י״ב',
-          'טהרות א׳','טהרות ב׳','טהרות ג׳','טהרות ד׳','טהרות ה׳','טהרות ו׳','טהרות ז׳','טהרות ח׳','טהרות ט׳','טהרות י׳',
-          'מקואות א׳','מקואות ב׳','מקואות ג׳','מקואות ד׳','מקואות ה׳','מקואות ו׳','מקואות ז׳','מקואות ח׳','מקואות ט׳','מקואות י׳',
-          'מכשירין א׳','מכשירין ב׳','מכשירין ג׳','מכשירין ד׳','מכשירין ה׳','מכשירין ו׳',
-          'זבים א׳','זבים ב׳','זבים ג׳','זבים ד׳','זבים ה׳',
-          'טבול יום א׳','טבול יום ב׳','טבול יום ג׳','טבול יום ד׳',
-          'ידים א׳','ידים ב׳','ידים ג׳','ידים ד׳',
-          'עוקצין א׳','עוקצין ב׳','עוקצין ג׳'
-        ]
-      }
-    };
-
-    function parseDafCount(dafimStr, mId) {
-      if (mId && MISHNA_DEFINITIONS[mId]) {
-        const def = MISHNA_DEFINITIONS[mId];
-        return def.chapters ? def.chapters.length : (def.count || 30);
-      }
-      if (!dafimStr) return 40;
-      const parenMatch = dafimStr.match(/\((\d+)\)/);
-      if (parenMatch) return parseInt(parenMatch[1], 10);
-      if (dafimStr.includes('משניות')) {
-        return 30;
-      }
-      const words = dafimStr.trim().split(/\s+/);
-      const lastWord = words[words.length - 1].replace(/["']/g, '');
-      let val = 0;
-      const gMap = { 'א':1,'ב':2,'ג':3,'ד':4,'ה':5,'ו':6,'ז':7,'ח':8,'ט':9,'י':10,'כ':20,'ל':30,'מ':40,'נ':50,'ס':60,'ע':70,'פ':80,'צ':90,'ק':100,'ר':200,'ש':300,'ת':400 };
-      for (const ch of lastWord) {
-        if (gMap[ch]) val += gMap[ch];
-      }
-      return val > 2 ? (val - 1) : 40;
-    }
-
-    function toHebrewGematria(num) {
-      if (!num || num <= 0) return '';
-      if (num === 15) return 'ט"ו';
-      if (num === 16) return 'ט"ז';
-      const letters = [
-        [400, 'ת'], [300, 'ש'], [200, 'ר'], [100, 'ק'],
-        [90, 'צ'], [80, 'פ'], [70, 'ע'], [60, 'ס'], [50, 'נ'], [40, 'מ'], [30, 'ל'], [20, 'כ'], [10, 'י'],
-        [9, 'ט'], [8, 'ח'], [7, 'ז'], [6, 'ו'], [5, 'ה'], [4, 'ד'], [3, 'ג'], [2, 'ב'], [1, 'א']
-      ];
-      let str = '';
-      let rem = num;
-      for (const [val, lettr] of letters) {
-        while (rem >= val) {
-          str += lettr;
-          rem -= val;
-        }
-      }
-      if (str.length === 1) return str + "'";
-      return str.slice(0, -1) + '"' + str.slice(-1);
-    }
-
-    
-    function getPersonalItemLabel(mId, itemIndex) {
-      if (mId && MISHNA_DEFINITIONS[mId]) {
-        const def = MISHNA_DEFINITIONS[mId];
-        if (def.chapters && def.chapters[itemIndex - 1]) {
-          return def.chapters[itemIndex - 1];
-        }
-        return (def.unitName === 'מסכתות' ? 'מסכת ' : 'פרק ') + toHebrewGematria(itemIndex);
-      }
-      return 'דף ' + toHebrewGematria(itemIndex + 1);
-    }
-
-    function getHebrewDafLabel(dafNum) {
-      const n = dafNum + 1; // start from daf 2 (ב)
-      return 'דף ' + toHebrewGematria(n);
-    }
-
-    // State for personal area
-    let personalSession = null; // { phone, id4, learner_name, masechtot: [] }
-    let personalActiveMasechet = null;
-    let personalLearnedSet = new Set();
-    let personalTotalDafim = 0;
-    let personalSaveTimer = null;
 
     function openPersonalAreaModal() {
       const modal = document.getElementById('modalPersonalArea');
-      modal.classList.add('open');
-
-      const savedPhone = localStorage.getItem('shas_user_phone');
-      const savedId4 = localStorage.getItem('shas_user_id4');
-
-      if (savedPhone && savedId4) {
-        document.getElementById('pLoginPhone').value = savedPhone;
-        document.getElementById('pLoginId4').value = savedId4;
-        executePersonalLogin(savedPhone, savedId4, true);
-      } else {
-        showPersonalLoginView();
-      }
+      if (modal) modal.style.display = 'flex';
     }
 
     function closePersonalAreaModal() {
-      document.getElementById('modalPersonalArea').classList.remove('open');
-      if (personalSaveTimer) {
-        clearTimeout(personalSaveTimer);
-        flushPersonalProgressSync();
-      }
+      const modal = document.getElementById('modalPersonalArea');
+      if (modal) modal.style.display = 'none';
     }
 
-    function showPersonalLoginView() {
-      document.getElementById('pLoginView').style.display = 'block';
-      document.getElementById('pDashboardView').style.display = 'none';
-      document.getElementById('pLoginError').style.display = 'none';
-      const btn = document.getElementById('pBtnLogin');
-      if (btn) {
-        btn.disabled = false;
-        btn.innerText = 'כניסה לאזור האישי ⬅️';
-      }
-    }
-
-    function logoutPersonalArea() {
-      localStorage.removeItem('shas_user_phone');
-      localStorage.removeItem('shas_user_id4');
-      personalSession = null;
-      personalActiveMasechet = null;
-      personalLearnedSet = new Set();
-      document.getElementById('pLoginPhone').value = '';
-      document.getElementById('pLoginId4').value = '';
-      showPersonalLoginView();
-    }
-
-    function normPhone(p) {
-      return String(p || '').replace(/\D/g, '').replace(/^972/, '0');
-    }
-    function normId4(i) {
-      return String(i || '').replace(/\D/g, '').slice(-4);
-    }
-    async function executePersonalLogin(phoneVal, id4Val, isAuto = false) {
-      const errEl = document.getElementById('pLoginError');
-      const btn = document.getElementById('pBtnLogin');
-
-      const phone = normPhone(phoneVal);
-      const id4 = normId4(id4Val);
-
+    async function handlePersonalLoginSubmit() {
+      const phone = (document.getElementById('pLoginPhone')?.value || '').trim();
+      const id4 = (document.getElementById('pLoginId4')?.value || '').trim();
+      const errBox = document.getElementById('pLoginError');
       if (!phone || !id4) {
-        if (!isAuto) {
-          errEl.innerText = 'נא להזין מספר טלפון ו-4 ספרות אחרונות של תעודת זהות';
-          errEl.style.display = 'block';
+        if (errBox) {
+          errBox.innerText = 'אנא הזן מספר טלפון ו-4 ספרות אחרונות.';
+          errBox.style.display = 'block';
         }
         return;
       }
-
-      if (btn) {
-        btn.disabled = true;
-        btn.innerText = 'מתחבר ומאמת פרטים...';
-      }
-      errEl.style.display = 'none';
-
       try {
-        const userKey = phone + '_' + id4;
-        const res = await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/learners/' + encodeURIComponent(userKey) + '.json');
-        const data = await res.json();
-
-        if (btn) {
-          btn.disabled = false;
-          btn.innerText = 'כניסה לאזור האישי ⬅️';
-        }
-
-        if (!data || !data.masechtot || data.masechtot.length === 0) {
-          showPersonalLoginView();
-          errEl.innerText = 'לא נמצאו מסכתות רשומות לפרטים אלו';
-          errEl.style.display = 'block';
-          localStorage.removeItem('shas_user_phone');
-          localStorage.removeItem('shas_user_id4');
-          return;
-        }
-
-        // ARCHITECTURAL UNIFICATION: Cross-reference public_cycles in Firebase directly
-        const [cyclesRes, progRes] = await Promise.all([
-          fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles.json?t=' + Date.now()),
-          fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/progress.json?t=' + Date.now())
-        ]);
-        const allCycles = (await cyclesRes.json()) || {};
-        const allProgress = (await progRes.json()) || {};
-
-        // Only show masechtot that are currently status === 'taken' in public_cycles
-        const validMasechtot = [];
-        const staleMasechtot = [];
-
-        for (const m of data.masechtot) {
-          const c = Number(m.cycle) || 1;
-          const idx = Number(m.id) - 1;
-          const pubItem = (allCycles[c] && allCycles[c][idx]) ? allCycles[c][idx] : null;
-
-          if (pubItem && pubItem.status === 'taken') {
-            const prog = allProgress[c + '_' + idx] || {};
-            const learnedDafim = Array.isArray(prog.learned_dafim) ? prog.learned_dafim : [];
-            const totalD = m.total_dafim || pubItem.total_dafim || parseDafCount(m.dafim || pubItem.dafim) || 40;
-            const learnedPct = totalD > 0 ? Math.min(100, Math.round((learnedDafim.length / totalD) * 100)) : 0;
-            validMasechtot.push({
-              ...m,
-              cycle: c,
-              id: Number(m.id),
-              masechet: m.masechet || pubItem.name,
-              learned_dafim: learnedDafim,
-              learned_count: learnedDafim.length,
-              total_dafim: totalD,
-              pct: learnedPct
-            });
-          } else {
-            staleMasechtot.push(m);
-          }
-        }
-
-        // Prune stale records from learners index if any found
-        if (staleMasechtot.length > 0) {
-          data.masechtot = validMasechtot.map(x => ({
-            id: x.id,
-            cycle: x.cycle,
-            cycleHebrew: x.cycleHebrew || getCycleHebrew(x.cycle),
-            masechet: x.masechet,
-            total_dafim: x.total_dafim,
-            shul: x.shul,
-            taken_at: x.taken_at || new Date().toISOString()
-          }));
-          fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/learners/' + encodeURIComponent(userKey) + '.json', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data)
-          }).catch(e => console.warn('Pruning stale learner record:', e));
-        }
-
-        if (validMasechtot.length === 0) {
-          showPersonalLoginView();
-          errEl.innerText = 'לא נמצאו מסכתות רשומות לפרטים אלו';
-          errEl.style.display = 'block';
-          localStorage.removeItem('shas_user_phone');
-          localStorage.removeItem('shas_user_id4');
-          return;
-        }
-
-        localStorage.setItem('shas_user_phone', phone);
-        localStorage.setItem('shas_user_id4', id4);
-
-        personalSession = {
-          phone,
-          id4,
-          learner_name: data.name || '',
-          masechtot: validMasechtot
-        };
-
-        renderPersonalDashboard();
-      } catch (err) {
-        console.error('Personal login error:', err);
-        if (btn) {
-          btn.disabled = false;
-          btn.innerText = 'כניסה לאזור האישי ⬅️';
-        }
-        showPersonalLoginView();
-        errEl.innerText = 'לא נמצאו מסכתות רשומות לפרטים אלו';
-        errEl.style.display = 'block';
-      }
-    }
-
-    async function handlePersonalLoginSubmit(e) {
-      if (e) e.preventDefault();
-      const phoneInput = document.getElementById('pLoginPhone');
-      const id4Input = document.getElementById('pLoginId4');
-      const phone = phoneInput ? phoneInput.value : localStorage.getItem('shas_user_phone');
-      const id4 = id4Input ? id4Input.value : localStorage.getItem('shas_user_id4');
-      await executePersonalLogin(phone, id4, false);
-    }
-
-    function renderPersonalDashboard() {
-      if (!personalSession || !personalSession.masechtot.length) return;
-
-      document.getElementById('pLoginView').style.display = 'none';
-      document.getElementById('pDashboardView').style.display = 'block';
-
-      const welcomeName = personalSession.learner_name || 'לומד יקר';
-      document.getElementById('pLearnerNameHeader').innerText = welcomeName;
-
-      // Populate masechtot selector
-      const selectBox = document.getElementById('pPersonalMasechetSelect');
-      selectBox.innerHTML = '';
-
-      personalSession.masechtot.forEach((m, idx) => {
-        const opt = document.createElement('option');
-        opt.value = idx;
-        const cHeb = m.cycleHebrew || getCycleHebrew(m.cycle);
-        opt.textContent = 'מסכת ' + m.masechet + ' (' + cHeb + ')';
-        selectBox.appendChild(opt);
-      });
-
-      // Show/hide selector wrapper based on count
-      const selWrap = document.getElementById('pMasechetSelectWrap');
-      if (personalSession.masechtot.length > 1) {
-        selWrap.style.display = 'block';
-      } else {
-        selWrap.style.display = 'none';
-      }
-
-      // Default select first
-      selectPersonalMasechet(0);
-    }
-
-    function onPersonalMasechetChanged() {
-      const idx = parseInt(document.getElementById('pPersonalMasechetSelect').value, 10);
-      selectPersonalMasechet(idx);
-    }
-
-    function selectPersonalMasechet(index) {
-      if (!personalSession || !personalSession.masechtot[index]) return;
-      personalActiveMasechet = personalSession.masechtot[index];
-
-      // Total dafim: from masechtotBase or parseDafCount
-      const baseM = masechtotBase.find(x => x.id === personalActiveMasechet.id);
-      const totalFromBase = baseM ? parseDafCount(baseM.dafim, baseM.id) : 40;
-      personalTotalDafim = personalActiveMasechet.total_dafim > 0 ? personalActiveMasechet.total_dafim : totalFromBase;
-
-      // Learned set from server data
-      personalLearnedSet = new Set(personalActiveMasechet.learned_dafim || []);
-
-      const cHeb = personalActiveMasechet.cycleHebrew || getCycleHebrew(personalActiveMasechet.cycle);
-      document.getElementById('pCardTitle').innerText = 'מסכת ' + personalActiveMasechet.masechet + ' (' + cHeb + ')';
-
-      const syncEl = document.getElementById('pSyncStatus');
-      if (syncEl) {
-        syncEl.innerHTML = '<span style="color:#10b981;">מעודכן ומסונכרן בענן ✔️</span>';
-      }
-
-      renderPersonalGrid();
-    }
-
-    function renderPersonalGrid() {
-      const grid = document.getElementById('pDafGrid');
-      if (!grid) return;
-      grid.innerHTML = '';
-
-      for (let i = 1; i <= personalTotalDafim; i++) {
-        const btn = document.createElement('div');
-        const isDone = personalLearnedSet.has(i);
-        btn.className = 'p-daf-btn' + (isDone ? ' done' : '');
-        const mId = personalActiveMasechet ? personalActiveMasechet.id : 0;
-        btn.innerText = getPersonalItemLabel(mId, i) + (isDone ? ' ✔' : '');
-        btn.onclick = () => togglePersonalDaf(i);
-        grid.appendChild(btn);
-      }
-
-      updatePersonalProgressUI();
-    }
-
-    function togglePersonalDaf(dafNum) {
-      if (personalLearnedSet.has(dafNum)) {
-        personalLearnedSet.delete(dafNum);
-      } else {
-        personalLearnedSet.add(dafNum);
-      }
-      renderPersonalGrid();
-      schedulePersonalProgressSync();
-    }
-
-    function personalMarkAll(isAll) {
-      if (isAll) {
-        for (let i = 1; i <= personalTotalDafim; i++) {
-          personalLearnedSet.add(i);
-        }
-      } else {
-        personalLearnedSet.clear();
-      }
-      renderPersonalGrid();
-      schedulePersonalProgressSync();
-    }
-
-    function updatePersonalProgressUI() {
-      const count = personalLearnedSet.size;
-      const total = personalTotalDafim || 1;
-      const pct = Math.min(100, Math.round((count / total) * 100));
-
-      const pText = document.getElementById('pProgressText');
-      const mId = personalActiveMasechet ? personalActiveMasechet.id : 0;
-      const unitLabel = (mId && MISHNA_DEFINITIONS[mId]) ? (MISHNA_DEFINITIONS[mId].unitName || 'פרקים') : 'דפים';
-      if (pText) pText.innerText = count + ' מתוך ' + total + ' ' + unitLabel + ' (' + pct + '%)';
-
-      const pFill = document.getElementById('pProgressFill');
-      if (pFill) pFill.style.width = pct + '%';
-
-      const mBox = document.getElementById('pMilestoneBox');
-      if (mBox) {
-        if (pct === 0) {
-          mBox.innerHTML = '🌱 <strong>התחלה טובה!</strong> סמנו כל דף שנלמד והתקדמו לעבר סיום הש"ס המשותף.';
-          mBox.style.borderColor = 'var(--gold)';
-        } else if (pct < 25) {
-          mBox.innerHTML = '⚡ <strong>צעדים ראשונים!</strong> ' + count + ' דפים כבר נלמדו. כל הכבוד!';
-          mBox.style.borderColor = '#10b981';
-        } else if (pct < 50) {
-          mBox.innerHTML = '🌿 <strong>רבע מסכת מאחוריך!</strong> אשריך שאתה מחזיק בתורה הקדושה, המשך הלאה!';
-          mBox.style.borderColor = '#34d399';
-        } else if (pct < 75) {
-          mBox.innerHTML = '🔥 <strong>הגעת לחצי המסכת!</strong> חצי מהדרך כבר הושלמה, ביתר שאת וביתר עוז!';
-          mBox.style.borderColor = '#f59e0b';
-        } else if (pct < 100) {
-          mBox.innerHTML = '✨ <strong>כבר רואים את הסיום!</strong> שלושת רבעי מסכת! עוד מאמץ קל וזוכים להדרן!';
-          mBox.style.borderColor = '#d4af37';
+        const res = await api('requestLogin', { phone, last4: id4, communityId: currentCommunity });
+        if (res && res.link) {
+          alert('קישור כניסה אישי הונפק בהצלחה. הנך מועבר...');
+          window.location.href = res.link;
         } else {
-          mBox.innerHTML = '🏆 <strong>קול רינה וישועה באהלי צדיקים!</strong> זכית לסיים את כל המסכת! הדרן עלך מסכת קדושה!';
-          mBox.style.borderColor = '#10b981';
-        }
-      }
-    }
-
-    function schedulePersonalProgressSync() {
-      const syncEl = document.getElementById('pSyncStatus');
-      if (syncEl) {
-        syncEl.innerHTML = '<span style="color:#f59e0b;">שומר בענן... ⏳</span>';
-      }
-
-      if (personalSaveTimer) clearTimeout(personalSaveTimer);
-      personalSaveTimer = setTimeout(() => {
-        flushPersonalProgressSync();
-      }, 400);
-    }
-
-    async function flushPersonalProgressSync() {
-      if (!personalSession || !personalActiveMasechet) return;
-      const count = personalLearnedSet.size;
-      const total = personalTotalDafim || 1;
-      const pct = Math.min(100, Math.round((count / total) * 100));
-
-      const pCycle = personalActiveMasechet.cycle;
-      const pId = personalActiveMasechet.id;
-      const pIdx = pId - 1;
-      const progKey = pCycle + '_' + pIdx;
-
-      const progData = {
-        cycle: pCycle,
-        id: pId,
-        masechet: personalActiveMasechet.masechet || '',
-        learner: personalSession.learner_name || '',
-        learned_dafim: Array.from(personalLearnedSet),
-        count: count,
-        total: total,
-        pct: pct,
-        updated_at: new Date().toISOString()
-      };
-
-      const syncEl = document.getElementById('pSyncStatus');
-
-      try {
-        // Direct Firebase RTDB update for progress and public_cycles (CORS-safe & instant)
-        await Promise.all([
-          fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/progress/' + progKey + '.json', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(progData)
-          }),
-          fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles/' + pCycle + '/' + pIdx + '.json', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ learned_count: count, total_dafim: total, learned_pct: pct })
-          })
-        ]);
-
-        // Background sync to Endpoint 176 via urlencoded (CORS-safe non-blocking)
-        const formParams = new URLSearchParams({
-          action: 'save_progress',
-          phone: personalSession.phone,
-          id4: personalSession.id4,
-          cycle: String(pCycle),
-          id: String(pId),
-          count: String(count),
-          total: String(total),
-          pct: String(pct)
-        });
-        fetch(SHAS_ENDPOINT_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: formParams.toString()
-        }).catch(err => console.warn('Background sync ping:', err));
-
-        if (syncEl) syncEl.innerHTML = '<span style="color:#10b981;">נשמר בענן בהצלחה ✔️</span>';
-        personalActiveMasechet.learned_dafim = Array.from(personalLearnedSet);
-        personalActiveMasechet.learned_count = count;
-        personalActiveMasechet.learned_pct = pct;
-
-        if (cyclesData[personalActiveMasechet.cycle]) {
-          const m = cyclesData[personalActiveMasechet.cycle].find(x => x.id === personalActiveMasechet.id);
-          if (m) {
-            m.learned_count = count;
-            m.total_dafim = total;
-            m.learned_pct = pct;
-            renderGrid();
-          }
+          alert('הכניסה בוצעה בהצלחה.');
+          window.location.reload();
         }
       } catch (err) {
-        console.error('Error saving progress:', err);
-        if (syncEl) syncEl.innerHTML = '<span style="color:#ef4444;">שגיאת תקשורת בשמירה בענן</span>';
+        if (errBox) {
+          errBox.innerText = 'פרטי הכניסה שגויים או שטרם נרשמה מסכת עם פרטים אלו.';
+          errBox.style.display = 'block';
+        }
       }
     }
 
-    // Auto-login / auto-open personal area from direct email link
-    function checkUrlForPersonalArea() {
-      const pPersonal = urlParams.get('personal') || urlParams.get('area');
-      const pPhone = urlParams.get('phone');
-      const pId4 = urlParams.get('id4');
-      if (pPersonal === '1' || pPersonal === 'personal' || (pPhone && pId4)) {
-        setTimeout(() => {
-          openPersonalAreaModal();
-          if (pPhone && pId4) {
-            const pInput = document.getElementById('pLoginPhone');
-            const iInput = document.getElementById('pLoginId4');
-            if (pInput) pInput.value = pPhone;
-            if (iInput) iInput.value = pId4;
-            executePersonalLogin(pPhone, pId4, false);
-          }
-        }, 400);
-      }
-    }
+    document.addEventListener('DOMContentLoaded', init);
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', checkUrlForPersonalArea);
-    } else {
-      checkUrlForPersonalArea();
-    }
-</script>
+  </script>
 
   <!-- PRINTABLE REPORT FOR BULLETIN BOARD (VISIBLE ONLY IN PRINT) -->
   <div id="printableReport">

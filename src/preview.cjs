@@ -1059,7 +1059,7 @@ function createServer(opts = {}) {
     if ((req.method === 'GET' || req.method === 'HEAD') && parsedPathname === '/') {
       await serializeMutation(async () => {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.setHeader('Content-Security-Policy', "default-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com https://mishnayot-eisenstein-default-rtdb.firebaseio.com https://api.contreal.io; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self' https://mishnayot-eisenstein-default-rtdb.firebaseio.com https://api.contreal.io; frame-ancestors 'none';");
+        res.setHeader('Content-Security-Policy', "default-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self'; frame-ancestors 'none';");
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('X-Frame-Options', 'DENY');
         res.setHeader('Referrer-Policy', 'no-referrer');
