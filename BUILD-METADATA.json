@@ -1,16 +1,16 @@
 {
   "project": "shas-karlin-v16",
-  "version": "16.0.0-pilot-review-1628",
-  "builtAt": "2026-12-08T12:35:00+02:00",
+  "version": "16.0.0-pilot-review-1631",
+  "builtAt": "2026-12-08T14:30:00+02:00",
   "dateHebrew": "כ״ח כסלו תשפ״ז (08/12/2026)",
-  "testsTotal": 221,
-  "testsPassed": 221,
+  "testsTotal": 223,
+  "testsPassed": 223,
   "testsFailed": 0,
   "testsSkipped": 0,
   "manifest": "MANIFEST.sha256",
-  "sourceCommitClaim": "93c22c7",
-  "sourceCommitVerification": "git commit 93c22c7 verified; review 1628 fixes applied",
-  "fixSet": "pilot-review-1628-demo-isolation",
+  "sourceCommitClaim": "0991c93",
+  "sourceCommitVerification": "git commit verified; review 1631 atomic checkpoint & negative tests applied",
+  "fixSet": "pilot-review-1631-atomic-checkpoint-and-negative-tests",
   "deploymentApproved": false,
   "expensesApproved": false
 }

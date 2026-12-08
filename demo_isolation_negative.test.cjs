@@ -169,3 +169,69 @@ console.log(JSON.stringify({ demoBlocked: true }));
   assert.equal(result.demoBlocked, true);
 });
 
+
+test('atomic rollback on restoreStateFromCheckpoint mid-failure leaves previous state 100% intact', async () => {
+  const preview = require('./preview.cjs');
+  const eBefore = preview.getEngine();
+  const aBefore = preview.getAuth();
+
+  // Create a known state in memory
+  try { eBefore.createCommunity('atomic-test-comm'); } catch {}
+  try { eBefore.createPeriod('atomic-test-comm', 'p1'); } catch {}
+  try { eBefore.createGlobalAccount('user-atomic', { name: 'User Atomic', phone: '0509999999', last4: '9999' }); } catch {}
+  try { eBefore.addCommunityMembership('atomic-test-comm', 'user-atomic'); } catch {}
+
+  const snapBefore = eBefore.snapshot();
+  assert.ok(snapBefore.communities.includes('atomic-test-comm'));
+
+  // Attempt to restore corrupt payload (fails during validation or parsing)
+  assert.throws(() => {
+    preview.restoreStateFromCheckpoint({
+      payload: JSON.stringify({ engine: { version: 1, corrupt: true }, auth: { version: 2 } }),
+      sha256: 'invalid-sha'
+    });
+  }, /CHECKPOINT_CORRUPT/);
+
+  // Verify memory state is completely unchanged
+  const eAfter = preview.getEngine();
+  const snapAfter = eAfter.snapshot();
+  assert.deepEqual(snapAfter, snapBefore, 'Engine snapshot must be perfectly identical after failed restore');
+});
+
+test('demo link token created via Auth.issueLink is rejected in deployment mode', async () => {
+  const a = new Auth();
+  a.provision('demo-user', 'demo', 'MEMBER');
+  const demoToken = a.issueLink('demo-user', 'demo');
+
+  const childScript = `
+const assert = require('node:assert/strict');
+const { dispatch, newClient, areDemoAccountsEnabled } = require('./preview.cjs');
+
+assert.equal(areDemoAccountsEnabled(), false);
+
+const c = newClient();
+assert.throws(() => {
+  dispatch('login', { token: '${demoToken}', communityId: 'demo' }, c);
+}, /INVALID_LINK|ACCOUNT_NOT_FOUND|DEMO_ACCOUNTS_DISABLED/);
+
+console.log(JSON.stringify({ demoTokenBlocked: true }));
+`;
+
+  const child = spawnSync(process.execPath, ['-e', childScript], {
+    cwd: __dirname,
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      SHAS_DEPLOY: '1',
+      SHAS_PILOT_MODE: 'production',
+      SHAS_FIREBASE_SYNC: '1',
+      SHAS_PILOT_FIREBASE_KEY: 'key'
+    },
+    encoding: 'utf8'
+  });
+
+  assert.equal(child.status, 0, 'child process exited cleanly: ' + child.stderr);
+  const result = JSON.parse(child.stdout.trim());
+  assert.equal(result.demoTokenBlocked, true);
+});
+

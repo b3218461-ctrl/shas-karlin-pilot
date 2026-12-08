@@ -125,12 +125,6 @@ if (checkpointPath && fsLocal.existsSync(checkpointPath)) {
     if (loaded.tickets) { tickets.length = 0; tickets.push(...loaded.tickets); }
     if (loaded.auditLog) { auditLog.length = 0; auditLog.push(...loaded.auditLog); }
   }
-  if (!areDemoAccountsEnabled()) {
-    const snap = { engine: e.snapshot(), auth: a.snapshot() };
-    const sanitized = sanitizeCheckpointPayload(snap);
-    e = Engine.restore(sanitized.engine);
-    a = Auth.restore(sanitized.auth);
-  }
 } else {
   e = new Engine();
   a = new Auth();
@@ -141,18 +135,18 @@ const communityId = 'demo', periodId = 'demo';
 const scope = { communityId, periodId };
 const items = Object.fromEntries(require(path.join(_base, 'catalog.cjs')));
 
-function ensureDemoAccounts() {
+function ensureDemoAccounts(targetE = e, targetA = a) {
   if (!areDemoAccountsEnabled()) return;
-  try { e.createCommunity(communityId); } catch {}
-  try { e.createPeriod(communityId, periodId); } catch {}
+  try { targetE.createCommunity(communityId); } catch {}
+  try { targetE.createPeriod(communityId, periodId); } catch {}
   for (const [i, n] of Object.entries(items)) {
-    try { e.registerItem(communityId, periodId, i, n); } catch {}
+    try { targetE.registerItem(communityId, periodId, i, n); } catch {}
   }
 
-  try { e.createCommunity('other'); } catch {}
-  try { e.createPeriod('other', 'other'); } catch {}
+  try { targetE.createCommunity('other'); } catch {}
+  try { targetE.createPeriod('other', 'other'); } catch {}
   for (const [i, n] of Object.entries(items)) {
-    try { e.registerItem('other', 'other', i, n); } catch {}
+    try { targetE.registerItem('other', 'other', i, n); } catch {}
   }
 
   const demoEmail = process.env.SHAS_DEMO_EMAIL || 'demo@example.invalid';
@@ -166,11 +160,11 @@ function ensureDemoAccounts() {
 
   for (const acc of defAccounts) {
     try {
-      if (typeof e.upsertGlobalAccount === 'function') e.upsertGlobalAccount(acc.id, acc.profile);
-      else e.createGlobalAccount(acc.id, acc.profile);
+      if (typeof targetE.upsertGlobalAccount === 'function') targetE.upsertGlobalAccount(acc.id, acc.profile);
+      else targetE.createGlobalAccount(acc.id, acc.profile);
     } catch {}
-    try { e.addCommunityMembership(acc.comm, acc.id); } catch {}
-    try { a.provision(acc.id, acc.comm, acc.role, true, acc.pass ? { adminPassword: acc.pass } : {}); } catch {}
+    try { targetE.addCommunityMembership(acc.comm, acc.id); } catch {}
+    try { targetA.provision(acc.id, acc.comm, acc.role, true, acc.pass ? { adminPassword: acc.pass } : {}); } catch {}
   }
 }
 
@@ -179,43 +173,120 @@ if (areDemoAccountsEnabled()) {
 }
 
 function restoreStateFromCheckpoint(checkpointData) {
-  reconciliationRequired = false;
-  reconciliationReason = "";
   let chkObj = checkpointData;
   if (typeof chkObj === 'string') {
-    chkObj = JSON.parse(chkObj);
+    try {
+      chkObj = JSON.parse(chkObj);
+    } catch {
+      throw Error('CHECKPOINT_CORRUPT');
+    }
   }
-  let payloadStr = chkObj.payload;
-  if (!payloadStr && (chkObj.engine || chkObj.auth)) {
-    payloadStr = JSON.stringify(chkObj);
+
+  const isDeploy = process.env.NODE_ENV === 'production' ||
+                   process.env.SHAS_DEPLOY === 1 ||
+                   process.env.SHAS_PILOT_MODE === 'production';
+
+  let parsed = null;
+  if (isDeploy) {
+    if (!chkObj || typeof chkObj !== 'object' || typeof chkObj.payload !== 'string' || typeof chkObj.sha256 !== 'string') {
+      throw Error('CHECKPOINT_CORRUPT');
+    }
+    if (hash(chkObj.payload) !== chkObj.sha256) {
+      throw Error('CHECKPOINT_CORRUPT');
+    }
+    try {
+      parsed = JSON.parse(chkObj.payload);
+    } catch {
+      throw Error('CHECKPOINT_CORRUPT');
+    }
+  } else {
+    if (chkObj && typeof chkObj === 'object' && chkObj.payload && chkObj.sha256) {
+      const pStr = typeof chkObj.payload === 'string' ? chkObj.payload : JSON.stringify(chkObj.payload);
+      if (hash(pStr) !== chkObj.sha256) throw Error('CHECKPOINT_CORRUPT');
+      parsed = typeof chkObj.payload === 'string' ? JSON.parse(chkObj.payload) : chkObj.payload;
+    } else if (chkObj && typeof chkObj === 'object' && chkObj.engine && chkObj.auth) {
+      parsed = chkObj;
+    } else {
+      throw Error('CHECKPOINT_CORRUPT');
+    }
   }
-  if (chkObj && typeof chkObj === 'object' && chkObj.payload && chkObj.sha256) {
-    if (hash(chkObj.payload) !== chkObj.sha256) throw Error('CHECKPOINT_CORRUPT');
+
+  if (!parsed || typeof parsed !== 'object') {
+    throw Error('CHECKPOINT_CORRUPT');
   }
-  let parsed = typeof payloadStr === 'string' ? JSON.parse(payloadStr) : payloadStr;
-  if (!areDemoAccountsEnabled()) {
-    parsed = sanitizeCheckpointPayload(parsed);
+
+  // Integrity checks on engine and auth
+  if (!parsed.engine || typeof parsed.engine !== 'object' || parsed.engine.version !== 1) {
+    throw Error('INVALID_SNAPSHOT');
   }
-  if (parsed.engine) e = Engine.restore(parsed.engine);
-  if (parsed.auth) a = Auth.restore(parsed.auth);
+  if (!parsed.auth || typeof parsed.auth !== 'object' || parsed.auth.version !== 1) {
+    throw Error('INVALID_AUTH_SNAPSHOT');
+  }
+
+  // Structural integrity checks
+  if (parsed.auth.rememberedDevices !== undefined && !Array.isArray(parsed.auth.rememberedDevices)) {
+    throw Error('INVALID_REMEMBERED_DEVICES');
+  }
+  if (parsed.engine.idem !== undefined && !Array.isArray(parsed.engine.idem)) {
+    throw Error('INVALID_IDEM');
+  }
+  if (parsed.engine.audit !== undefined && !Array.isArray(parsed.engine.audit)) {
+    throw Error('INVALID_AUDIT');
+  }
+  if (parsed.outbox !== undefined && !Array.isArray(parsed.outbox) && (typeof parsed.outbox !== 'object' || parsed.outbox === null || (parsed.outbox.version !== undefined && parsed.outbox.version !== 1))) {
+    throw Error('INVALID_OUTBOX');
+  }
+  if (parsed.tickets !== undefined && !Array.isArray(parsed.tickets)) {
+    throw Error('INVALID_TICKETS');
+  }
+  if (parsed.auditLog !== undefined && !Array.isArray(parsed.auditLog)) {
+    throw Error('INVALID_AUDIT_LOG');
+  }
+
+  // Restore into temporary local instances (no side effects on module-level state)
+  const newE = Engine.restore(parsed.engine);
+  const newA = Auth.restore(parsed.auth);
+
   if (areDemoAccountsEnabled()) {
-    ensureDemoAccounts();
+    ensureDemoAccounts(newE, newA);
   }
-  s = new Service(e, a);
-  if (parsed.outbox) outbox = Outbox.restore(parsed.outbox);
-  if (parsed.tickets) {
-    tickets.length = 0;
-    tickets.push(...parsed.tickets);
+
+  const newS = new Service(newE, newA);
+
+  let newOutbox;
+  if (parsed.outbox instanceof Outbox) {
+    newOutbox = parsed.outbox;
+  } else if (parsed.outbox && typeof parsed.outbox === 'object' && parsed.outbox.version === 1) {
+    newOutbox = Outbox.restore(parsed.outbox);
+  } else if (Array.isArray(parsed.outbox)) {
+    newOutbox = parsed.outbox.slice();
+  } else {
+    newOutbox = new Outbox();
   }
-  if (parsed.auditLog) {
-    auditLog.length = 0;
-    auditLog.push(...parsed.auditLog);
-  }
-  testMailbox.clear();
+
+  const newTickets = Array.isArray(parsed.tickets) ? parsed.tickets.slice() : [];
+  const newAuditLog = Array.isArray(parsed.auditLog) ? parsed.auditLog.slice() : [];
+
+  // Write checkpoint to active checkpoint path (if configured) before committing memory state
   const activeCp = getActiveCheckpointPath();
   if (activeCp) {
     fsLocal.writeFileSync(activeCp, JSON.stringify(chkObj), { mode: 0o600 });
   }
+
+  // Atomic commit: all state variables swapped together
+  e = newE;
+  a = newA;
+  s = newS;
+  outbox = newOutbox;
+  tickets.length = 0;
+  tickets.push(...newTickets);
+  auditLog.length = 0;
+  auditLog.push(...newAuditLog);
+  testMailbox.clear();
+
+  // Release reconciliation ONLY after full success
+  reconciliationRequired = false;
+  reconciliationReason = "";
 }
 
 function resetStateToEmpty() {
@@ -1159,7 +1230,12 @@ module.exports = {
   createServer,
   areDemoAccountsEnabled,
   ensureDemoAccounts,
-  sanitizeCheckpointPayload
+  sanitizeCheckpointPayload,
+  getEngine: () => e,
+  getAuth: () => a,
+  getTickets: () => tickets,
+  getAuditLog: () => auditLog,
+  getOutbox: () => outbox
 };
 
 if (require.main === module) {
