@@ -1,9 +1,116 @@
 const fsLocal = require('node:fs'), path = require('node:path');
 const _base = fsLocal.existsSync(path.join(__dirname, 'engine.cjs')) ? __dirname : path.join(__dirname, '..');
-const { Engine } = require(path.join(_base, 'engine.cjs')), { Auth } = require(path.join(_base, 'auth.cjs')), { Service } = require(path.join(_base, 'service.cjs'));
+const { Engine, hash } = require(path.join(_base, 'engine.cjs')), { Auth } = require(path.join(_base, 'auth.cjs')), { Service } = require(path.join(_base, 'service.cjs'));
 const checkpoint = require(path.join(_base, 'checkpoint.cjs'));
+const { Outbox } = require(path.join(_base, 'outbox.cjs'));
 const checkpointPath = process.env.SHAS_DEMO_CHECKPOINT;
 function getActiveCheckpointPath() { return process.env.SHAS_DEMO_CHECKPOINT || checkpointPath; }
+
+const DEMO_ACCOUNT_IDS = new Set(['demo-member', 'demo-member-2', 'demo-admin', 'demo-super-admin', 'demo-member-other']);
+const DEMO_COMMUNITY_IDS = new Set(['demo', 'other']);
+
+function areDemoAccountsEnabled() {
+  const isDeploy = process.env.NODE_ENV === 'production' || 
+                   process.env.SHAS_DEPLOY === '1' || 
+                   process.env.SHAS_PILOT_MODE === 'production';
+  if (isDeploy) return false;
+  if (process.env.ENABLE_DEMO_ACCOUNTS === 'false') return false;
+  if (process.env.ENABLE_DEMO_ACCOUNTS === 'true') return true;
+  if (process.env.NODE_ENV === 'test') return true;
+  if (process.argv.some(a => typeof a === 'string' && (a.includes('.test.') || a.includes('--test')))) return true;
+  return false;
+}
+
+function sanitizeCheckpointPayload(payload) {
+  if (!payload || typeof payload !== 'object') return payload;
+  const copy = JSON.parse(JSON.stringify(payload));
+  if (copy.engine) {
+    if (Array.isArray(copy.engine.accounts)) {
+      copy.engine.accounts = copy.engine.accounts.filter(([id]) => !DEMO_ACCOUNT_IDS.has(id));
+    }
+    if (Array.isArray(copy.engine.members)) {
+      copy.engine.members = copy.engine.members.filter(([k]) => {
+        try {
+          const [comm, acc] = JSON.parse(k);
+          return !DEMO_ACCOUNT_IDS.has(acc) && !DEMO_COMMUNITY_IDS.has(comm);
+        } catch {
+          return true;
+        }
+      });
+    }
+    if (Array.isArray(copy.engine.communities)) {
+      copy.engine.communities = copy.engine.communities.filter(c => !DEMO_COMMUNITY_IDS.has(c));
+    }
+    if (Array.isArray(copy.engine.periods)) {
+      copy.engine.periods = copy.engine.periods.filter(([k]) => {
+        try {
+          const [comm] = JSON.parse(k);
+          return !DEMO_COMMUNITY_IDS.has(comm);
+        } catch { return true; }
+      });
+    }
+    if (Array.isArray(copy.engine.obligations)) {
+      copy.engine.obligations = copy.engine.obligations.filter(([k, ob]) => {
+        if (DEMO_COMMUNITY_IDS.has(ob?.communityId)) return false;
+        if (DEMO_ACCOUNT_IDS.has(ob?.actorId)) return false;
+        return true;
+      });
+    }
+    if (Array.isArray(copy.engine.items)) {
+      copy.engine.items = copy.engine.items.filter(itemStr => {
+        try {
+          const [comm] = JSON.parse(itemStr);
+          return !DEMO_COMMUNITY_IDS.has(comm);
+        } catch { return true; }
+      });
+    }
+    if (Array.isArray(copy.engine.units)) {
+      copy.engine.units = copy.engine.units.filter(([k]) => {
+        try {
+          const [comm] = JSON.parse(k);
+          return !DEMO_COMMUNITY_IDS.has(comm);
+        } catch { return true; }
+      });
+    }
+  }
+  if (copy.auth) {
+    if (Array.isArray(copy.auth.members)) {
+      copy.auth.members = copy.auth.members.filter(([k]) => {
+        try {
+          const [acc, comm] = JSON.parse(k);
+          return !DEMO_ACCOUNT_IDS.has(acc) && !DEMO_COMMUNITY_IDS.has(comm);
+        } catch {
+          return true;
+        }
+      });
+    }
+    if (Array.isArray(copy.auth.tokens)) {
+      copy.auth.tokens = copy.auth.tokens.filter(([tok, data]) => {
+        return !DEMO_ACCOUNT_IDS.has(data?.account) && !DEMO_COMMUNITY_IDS.has(data?.community);
+      });
+    }
+    if (Array.isArray(copy.auth.sessions)) {
+      copy.auth.sessions = copy.auth.sessions.filter(([sess, data]) => {
+        return !DEMO_ACCOUNT_IDS.has(data?.account) && !DEMO_COMMUNITY_IDS.has(data?.community);
+      });
+    }
+  }
+  return copy;
+}
+
+const clients = new Map();
+const testMailbox = new Map();
+const tickets = [];
+const auditLog = [];
+let outbox = new Outbox();
+
+let reconciliationRequired = false;
+let reconciliationReason = '';
+function isReconciliationRequired() { return reconciliationRequired; }
+function setReconciliationRequired(val, reason = '') {
+  reconciliationRequired = !!val;
+  reconciliationReason = reason || '';
+}
 
 let e, a;
 if (checkpointPath && fsLocal.existsSync(checkpointPath)) {
@@ -14,6 +121,15 @@ if (checkpointPath && fsLocal.existsSync(checkpointPath)) {
   } else {
     e = loaded.engine;
     a = loaded.auth;
+    if (loaded.outbox) outbox = loaded.outbox;
+    if (loaded.tickets) { tickets.length = 0; tickets.push(...loaded.tickets); }
+    if (loaded.auditLog) { auditLog.length = 0; auditLog.push(...loaded.auditLog); }
+  }
+  if (!areDemoAccountsEnabled()) {
+    const snap = { engine: e.snapshot(), auth: a.snapshot() };
+    const sanitized = sanitizeCheckpointPayload(snap);
+    e = Engine.restore(sanitized.engine);
+    a = Auth.restore(sanitized.auth);
   }
 } else {
   e = new Engine();
@@ -25,24 +141,8 @@ const communityId = 'demo', periodId = 'demo';
 const scope = { communityId, periodId };
 const items = Object.fromEntries(require(path.join(_base, 'catalog.cjs')));
 
-ensureDemoAccounts();
-
-const clients = new Map();
-const testMailbox = new Map();
-const tickets = [];
-const auditLog = [];
-const { Outbox } = require(path.join(_base, 'outbox.cjs'));
-let outbox = new Outbox();
-
-let reconciliationRequired = false;
-let reconciliationReason = '';
-function isReconciliationRequired() { return reconciliationRequired; }
-function setReconciliationRequired(val, reason = '') {
-  reconciliationRequired = !!val;
-  reconciliationReason = reason || '';
-}
-
 function ensureDemoAccounts() {
+  if (!areDemoAccountsEnabled()) return;
   try { e.createCommunity(communityId); } catch {}
   try { e.createPeriod(communityId, periodId); } catch {}
   for (const [i, n] of Object.entries(items)) {
@@ -74,6 +174,10 @@ function ensureDemoAccounts() {
   }
 }
 
+if (areDemoAccountsEnabled()) {
+  ensureDemoAccounts();
+}
+
 function restoreStateFromCheckpoint(checkpointData) {
   reconciliationRequired = false;
   reconciliationReason = "";
@@ -85,10 +189,18 @@ function restoreStateFromCheckpoint(checkpointData) {
   if (!payloadStr && (chkObj.engine || chkObj.auth)) {
     payloadStr = JSON.stringify(chkObj);
   }
-  const parsed = typeof payloadStr === 'string' ? JSON.parse(payloadStr) : payloadStr;
+  if (chkObj && typeof chkObj === 'object' && chkObj.payload && chkObj.sha256) {
+    if (hash(chkObj.payload) !== chkObj.sha256) throw Error('CHECKPOINT_CORRUPT');
+  }
+  let parsed = typeof payloadStr === 'string' ? JSON.parse(payloadStr) : payloadStr;
+  if (!areDemoAccountsEnabled()) {
+    parsed = sanitizeCheckpointPayload(parsed);
+  }
   if (parsed.engine) e = Engine.restore(parsed.engine);
   if (parsed.auth) a = Auth.restore(parsed.auth);
-  ensureDemoAccounts();
+  if (areDemoAccountsEnabled()) {
+    ensureDemoAccounts();
+  }
   s = new Service(e, a);
   if (parsed.outbox) outbox = Outbox.restore(parsed.outbox);
   if (parsed.tickets) {
@@ -116,7 +228,9 @@ function resetStateToEmpty() {
   tickets.length = 0;
   auditLog.length = 0;
   testMailbox.clear();
-  ensureDemoAccounts();
+  if (areDemoAccountsEnabled()) {
+    ensureDemoAccounts();
+  }
 }
 const { message, brevo, APPROVED_PILOT_RECIPIENTS } = require(path.join(_base, 'mail.cjs'));
 
@@ -150,6 +264,11 @@ function login(client, token, options = {}) {
   if (options.rememberDevice && (options.deviceId || client.deviceId)) {
     a.rememberDevice(owner, options.deviceId || client.deviceId);
   }
+  if (!areDemoAccountsEnabled() && DEMO_ACCOUNT_IDS.has(owner)) {
+    logout(client);
+    throw Error('DEMO_ACCOUNTS_DISABLED');
+  }
+
   if (options.adminPassword) {
     try {
       a.verifyAdmin(session, options.adminPassword);
@@ -157,10 +276,12 @@ function login(client, token, options = {}) {
       logout(client);
       throw err;
     }
-  } else if (owner === 'demo-admin') {
-    try { a.verifyAdmin(session, 'admin-secret-pass'); } catch {}
-  } else if (owner === 'demo-super-admin') {
-    try { a.verifyAdmin(session, 'super-secret-pass'); } catch {}
+  } else if (areDemoAccountsEnabled()) {
+    if (owner === 'demo-admin') {
+      try { a.verifyAdmin(session, 'admin-secret-pass'); } catch {}
+    } else if (owner === 'demo-super-admin') {
+      try { a.verifyAdmin(session, 'super-secret-pass'); } catch {}
+    }
   }
   return { owner, communityId: sessionComm };
 }
@@ -289,7 +410,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       const isRemembered = deviceId ? a.isDeviceRemembered(foundId, deviceId) : false;
       let userEmail = foundAccount.profile?.email ? String(foundAccount.profile.email).trim() : null;
       const demoAccountIds = new Set(['demo-member', 'demo-member-2', 'demo-admin', 'demo-super-admin', 'demo-member-other']);
-      if (demoAccountIds.has(foundId)) {
+      if (areDemoAccountsEnabled() && demoAccountIds.has(foundId)) {
         userEmail = process.env.SHAS_DEMO_EMAIL || 'demo@example.invalid';
       }
 
@@ -1035,7 +1156,10 @@ module.exports = {
   setReconciliationRequired,
   restoreStateFromCheckpoint,
   resetStateToEmpty,
-  createServer
+  createServer,
+  areDemoAccountsEnabled,
+  ensureDemoAccounts,
+  sanitizeCheckpointPayload
 };
 
 if (require.main === module) {

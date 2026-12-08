@@ -6,7 +6,7 @@
   "type": "commonjs",
   "scripts": {
     "start": "node deploy-server.cjs",
-    "test": "node --test *.test.cjs"
+    "test": "NODE_ENV=test node --test *.test.cjs"
   },
   "engines": {
     "node": ">=20.0.0"
