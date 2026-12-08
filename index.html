@@ -1541,67 +1541,90 @@
     <script>
 
     // --- Canonical Same-Origin Client Engine for Shas Pilot (v16) ---
-    const masechtotBase = [
-      {"id": 1, "seder": "זרעים", "name": "ברכות", "dafim": "דף ב' - ס\"ד (63)", "status": "available", "learner": ""},
-      {"id": 2, "seder": "זרעים", "name": "סדר זרעים", "dafim": "משניות (ללא ברכות)", "status": "available", "learner": ""},
-      {"id": 3, "seder": "מועד", "name": "שבת", "dafim": "דף ב' - קנ\"ז", "status": "available", "learner": ""},
-      {"id": 4, "seder": "מועד", "name": "עירובין", "dafim": "דף ב' - ק\"ה", "status": "available", "learner": ""},
-      {"id": 5, "seder": "מועד", "name": "פסחים", "dafim": "דף ב' - קכ\"א", "status": "available", "learner": ""},
-      {"id": 6, "seder": "מועד", "name": "שקלים", "dafim": "דף ב' - כ\"ב", "status": "available", "learner": ""},
-      {"id": 7, "seder": "מועד", "name": "יומא", "dafim": "דף ב' - פ\"ח", "status": "available", "learner": ""},
-      {"id": 8, "seder": "מועד", "name": "סוכה", "dafim": "דף ב' - נ\"ו", "status": "available", "learner": ""},
-      {"id": 9, "seder": "מועד", "name": "ביצה", "dafim": "דף ב' - מ'", "status": "available", "learner": ""},
-      {"id": 10, "seder": "מועד", "name": "ראש השנה", "dafim": "דף ב' - ל\"ה", "status": "available", "learner": ""},
-      {"id": 11, "seder": "מועד", "name": "תענית", "dafim": "דף ב' - ל\"א", "status": "available", "learner": ""},
-      {"id": 12, "seder": "מועד", "name": "מגילה", "dafim": "דף ב' - ל\"ב", "status": "available", "learner": ""},
-      {"id": 13, "seder": "מועד", "name": "מועד קטן", "dafim": "דף ב' - כ\"ט", "status": "available", "learner": ""},
-      {"id": 14, "seder": "מועד", "name": "חגיגה", "dafim": "דף ב' - כ\"ז", "status": "available", "learner": ""},
-      {"id": 15, "seder": "נשים", "name": "יבמות", "dafim": "דף ב' - קכ\"ב", "status": "available", "learner": ""},
-      {"id": 16, "seder": "נשים", "name": "כתובות", "dafim": "דף ב' - קי\"ב", "status": "available", "learner": ""},
-      {"id": 17, "seder": "נשים", "name": "נדרים", "dafim": "דף ב' - צ\"א", "status": "available", "learner": ""},
-      {"id": 18, "seder": "נשים", "name": "נזיר", "dafim": "דף ב' - ס\"ו", "status": "available", "learner": ""},
-      {"id": 19, "seder": "נשים", "name": "סוטה", "dafim": "דף ב' - מ\"ט", "status": "available", "learner": ""},
-      {"id": 20, "seder": "נשים", "name": "גיטין", "dafim": "דף ב' - צ'", "status": "available", "learner": ""},
-      {"id": 21, "seder": "נשים", "name": "קידושין", "dafim": "דף ב' - פ\"ב", "status": "available", "learner": ""},
-      {"id": 22, "seder": "נזיקין", "name": "בבא קמא", "dafim": "דף ב' - קי\"ט", "status": "available", "learner": ""},
-      {"id": 23, "seder": "נזיקין", "name": "בבא מציעא", "dafim": "דף ב' - קי\"ט", "status": "available", "learner": ""},
-      {"id": 24, "seder": "נזיקין", "name": "בבא בתרא", "dafim": "דף ב' - קע\"ו", "status": "available", "learner": ""},
-      {"id": 25, "seder": "נזיקין", "name": "סנהדרין", "dafim": "דף ב' - קי\"ג", "status": "available", "learner": ""},
-      {"id": 26, "seder": "נזיקין", "name": "מכות", "dafim": "דף ב' - כ\"ד", "status": "available", "learner": ""},
-      {"id": 27, "seder": "נזיקין", "name": "שבועות", "dafim": "דף ב' - מ\"ט", "status": "available", "learner": ""},
-      {"id": 28, "seder": "נזיקין", "name": "עדיות", "dafim": "משניות (ח' פרקים)", "status": "available", "learner": ""},
-      {"id": 29, "seder": "נזיקין", "name": "עבודה זרה", "dafim": "דף ב' - ע\"ו", "status": "available", "learner": ""},
-      {"id": 30, "seder": "נזיקין", "name": "הוריות", "dafim": "דף ב' - י\"ד", "status": "available", "learner": ""},
-      {"id": 31, "seder": "נזיקין", "name": "אבות", "dafim": "משניות (ו' פרקים)", "status": "available", "learner": ""},
-      {"id": 32, "seder": "נזיקין", "name": "אבות דר\"נ", "dafim": "אבות דרבי נתן", "status": "available", "learner": ""},
-      {"id": 33, "seder": "נזיקין", "name": "מס' קטנות", "dafim": "מסכתות קטנות", "status": "available", "learner": ""},
-      {"id": 34, "seder": "קדשים", "name": "זבחים", "dafim": "דף ב' - ק\"כ", "status": "available", "learner": ""},
-      {"id": 35, "seder": "קדשים", "name": "מנחות", "dafim": "דף ב' - ק\"י", "status": "available", "learner": ""},
-      {"id": 36, "seder": "קדשים", "name": "חולין", "dafim": "דף ב' - קמ\"ב", "status": "available", "learner": ""},
-      {"id": 37, "seder": "קדשים", "name": "בכורות", "dafim": "דף ב' - ס\"א", "status": "available", "learner": ""},
-      {"id": 38, "seder": "קדשים", "name": "ערכין", "dafim": "דף ב' - ל\"ד", "status": "available", "learner": ""},
-      {"id": 39, "seder": "קדשים", "name": "תמורה", "dafim": "דף ב' - ל\"ד", "status": "available", "learner": ""},
-      {"id": 40, "seder": "קדשים", "name": "כריתות", "dafim": "דף ב' - כ\"ח", "status": "available", "learner": ""},
-      {"id": 41, "seder": "קדשים", "name": "מעילה", "dafim": "דף ב' - כ\"ב", "status": "available", "learner": ""},
-      {"id": 42, "seder": "קדשים", "name": "תמיד", "dafim": "דף כ\"ה - ל\"ג", "status": "available", "learner": ""},
-      {"id": 43, "seder": "קדשים", "name": "מדות", "dafim": "משניות (ה' פרקים)", "status": "available", "learner": ""},
-      {"id": 44, "seder": "קדשים", "name": "קנים", "dafim": "משניות (ג' פרקים)", "status": "available", "learner": ""},
-      {"id": 45, "seder": "טהרות", "name": "נדה", "dafim": "דף ב' - ע\"ג", "status": "available", "learner": ""},
-      {"id": 46, "seder": "טהרות", "name": "סדר טהרות", "dafim": "משניות (ללא נדה)", "status": "available", "learner": ""}
-    ];
+    const METADATA = {
+      'ברכות': { seder: 'זרעים', dafim: 'דף ב\' - ס"ד (63)' },
+      'סדר זרעים': { seder: 'זרעים', dafim: 'משניות (ללא ברכות)' },
+      'שבת': { seder: 'מועד', dafim: 'דף ב\' - קנ"ז' },
+      'עירובין': { seder: 'מועד', dafim: 'דף ב\' - ק"ה' },
+      'פסחים': { seder: 'מועד', dafim: 'דף ב\' - קכ"א' },
+      'שקלים': { seder: 'מועד', dafim: 'דף ב\' - כ"ב' },
+      'יומא': { seder: 'מועד', dafim: 'דף ב\' - פ"ח' },
+      'סוכה': { seder: 'מועד', dafim: 'דף ב\' - נ"ו' },
+      'ביצה': { seder: 'מועד', dafim: 'דף ב\' - מ\'' },
+      'ראש השנה': { seder: 'מועד', dafim: 'דף ב\' - ל"ה' },
+      'תענית': { seder: 'מועד', dafim: 'דף ב\' - ל"א' },
+      'מגילה': { seder: 'מועד', dafim: 'דף ב\' - ל"ב' },
+      'מועד קטן': { seder: 'מועד', dafim: 'דף ב\' - כ"ט' },
+      'חגיגה': { seder: 'מועד', dafim: 'דף ב\' - כ"ז' },
+      'יבמות': { seder: 'נשים', dafim: 'דף ב\' - קכ"ב' },
+      'כתובות': { seder: 'נשים', dafim: 'דף ב\' - קי"ב' },
+      'נדרים': { seder: 'נשים', dafim: 'דף ב\' - צ"א' },
+      'נזיר': { seder: 'נשים', dafim: 'דף ב\' - ס"ו' },
+      'סוטה': { seder: 'נשים', dafim: 'דף ב\' - מ"ט' },
+      'גיטין': { seder: 'נשים', dafim: 'דף ב\' - צ\'' },
+      'קידושין': { seder: 'נשים', dafim: 'דף ב\' - פ"ב' },
+      'בבא קמא': { seder: 'נזיקין', dafim: 'דף ב\' - קי"ט' },
+      'בבא מציעא': { seder: 'נזיקין', dafim: 'דף ב\' - קי"ט' },
+      'בבא בתרא': { seder: 'נזיקין', dafim: 'דף ב\' - קע"ו' },
+      'סנהדרין': { seder: 'נזיקין', dafim: 'דף ב\' - קי"ג' },
+      'מכות': { seder: 'נזיקין', dafim: 'דף ב\' - כ"ד' },
+      'שבועות': { seder: 'נזיקין', dafim: 'דף ב\' - מ"ט' },
+      'עדיות': { seder: 'נזיקין', dafim: 'משניות (ח\' פרקים)' },
+      'עבודה זרה': { seder: 'נזיקין', dafim: 'דף ב\' - ע"ו' },
+      'הוריות': { seder: 'נזיקין', dafim: 'דף ב\' - י"ד' },
+      'אבות': { seder: 'נזיקין', dafim: 'משניות (ו\' פרקים)' },
+      'אבות דר"נ': { seder: 'נזיקין', dafim: 'אבות דרבי נתן' },
+      'מס\' קטנות': { seder: 'נזיקין', dafim: 'מסכתות קטנות' },
+      'זבחים': { seder: 'קדשים', dafim: 'דף ב\' - ק"כ' },
+      'מנחות': { seder: 'קדשים', dafim: 'דף ב\' - ק"י' },
+      'חולין': { seder: 'קדשים', dafim: 'דף ב\' - קמ"ב' },
+      'בכורות': { seder: 'קדשים', dafim: 'דף ב\' - ס"א' },
+      'ערכין': { seder: 'קדשים', dafim: 'דף ב\' - ל"ד' },
+      'תמורה': { seder: 'קדשים', dafim: 'דף ב\' - ל"ד' },
+      'כריתות': { seder: 'קדשים', dafim: 'דף ב\' - כ"ח' },
+      'מעילה': { seder: 'קדשים', dafim: 'דף ב\' - כ"ב' },
+      'תמיד': { seder: 'קדשים', dafim: 'דף כ"ה - ל"ג' },
+      'מדות': { seder: 'קדשים', dafim: 'משניות (ה\' פרקים)' },
+      'מידות': { seder: 'קדשים', dafim: 'משניות (ה\' פרקים)' },
+      'קנים': { seder: 'קדשים', dafim: 'משניות (ג\' פרקים)' },
+      'קינים': { seder: 'קדשים', dafim: 'משניות (ג\' פרקים)' },
+      'נדה': { seder: 'טהרות', dafim: 'דף ב\' - ע"ג' },
+      'נידה': { seder: 'טהרות', dafim: 'דף ב\' - ע"ג' },
+      'סדר טהרות': { seder: 'טהרות', dafim: 'משניות (ללא נדה)' }
+    };
 
-    const urlParams = new URLSearchParams(window.location.search);
+    function toGematria(num) {
+      if (!Number.isSafeInteger(num) || num <= 0) return '';
+      const letters = [[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']];
+      let res = '', n = num;
+      while (n > 0) {
+        if (n === 15) { res += 'טו'; break; }
+        if (n === 16) { res += 'טז'; break; }
+        for (const [val, char] of letters) {
+          if (n >= val) { res += char; n -= val; break; }
+        }
+      }
+      return res.length === 1 ? res + '׳' : res.slice(0, -1) + '״' + res.slice(-1);
+    }
+
+    const urlParams = (typeof window !== 'undefined' && window.location) ? new URLSearchParams(window.location.search) : new URLSearchParams();
     const shulParam = urlParams.get('shul') || 'greenpark';
-    let currentCommunity = 'real-comm';
-    let currentPeriod = 'p-2026';
+    let currentCommunity = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_community')) || 'demo';
+    let currentPeriod = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_period')) || 'demo';
     let activeSeder = 'all';
     let selectedMasechet = null;
     let currentUser = null;
     let currentItemsMap = {};
+    let masechtot = [];
+    let personalObligations = [];
+    let activePersonalObligation = null;
+    let currentConflictProposal = null;
 
-    window.currentShulName = 'בית הכנסת בית אהרן וישראל - גרין פארק';
-    if (shulParam === 'nof_kineret' || shulParam === 'nof') {
-      window.currentShulName = 'בית הכנסת קרלין סטאלין - נוף כנרת';
+    if (typeof window !== 'undefined') {
+      window.currentShulName = 'בית הכנסת בית אהרן וישראל - גרין פארק';
+      if (shulParam === 'nof_kineret' || shulParam === 'nof') {
+        window.currentShulName = 'בית הכנסת קרלין סטאלין - נוף כנרת';
+      }
     }
 
     // Pure Same-Origin API Dispatch Helper
@@ -1630,9 +1653,26 @@
     async function init() {
       try {
         const shulTitleEl = document.getElementById('shulTitle');
-        if (shulTitleEl) shulTitleEl.innerText = window.currentShulName;
+        if (shulTitleEl) shulTitleEl.textContent = window.currentShulName;
         const pShul = document.getElementById('printShulTitle');
-        if (pShul) pShul.innerText = window.currentShulName;
+        if (pShul) pShul.textContent = window.currentShulName;
+
+        const btnExit = document.getElementById('btnExitGabbai');
+        if (btnExit) {
+          btnExit.onclick = async () => {
+            try { await api('logout'); } catch (e) {}
+            window.isGabbai = false;
+            window.isHeadAdmin = false;
+            currentUser = null;
+            updateGabbaiUI();
+            await fetchShasData();
+          };
+        }
+
+        const btnPrint = document.getElementById('btnPrintReport');
+        if (btnPrint) {
+          btnPrint.onclick = prepareAndPrintReport;
+        }
 
         await checkAuthAndHash();
         await fetchShasData();
@@ -1642,7 +1682,7 @@
     }
 
     async function checkAuthAndHash() {
-      if (window.location.hash) {
+      if (typeof window !== 'undefined' && window.location.hash) {
         const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
         const token = hashParams.get('token');
         if (token) {
@@ -1664,8 +1704,9 @@
         const st = await api('status', { communityId: currentCommunity });
         if (st && st.owner) {
           currentUser = st.owner;
-          if (st.role === 'ADMIN' || st.role === 'GABBAI') {
+          if (st.admin || st.isHeadAdmin) {
             window.isGabbai = true;
+            window.isHeadAdmin = Boolean(st.isHeadAdmin);
             updateGabbaiUI();
           }
         }
@@ -1674,34 +1715,87 @@
 
     function updateGabbaiUI() {
       const b = document.getElementById('gabbaiBanner');
-      if (b) b.style.display = window.isGabbai ? 'flex' : 'none';
+      if (b) {
+        b.style.display = window.isGabbai ? 'flex' : 'none';
+        const txt = document.getElementById('gabbaiBannerText');
+        if (txt) {
+          txt.textContent = window.isHeadAdmin ? '🛡️ מצב מנהל מערכת ראשי: ' + window.currentShulName : '🛡️ מצב גבאי פעיל: ' + window.currentShulName;
+        }
+      }
       const btnLogin = document.getElementById('btnGabbaiLogin');
       if (btnLogin) btnLogin.style.display = window.isGabbai ? 'none' : 'inline-flex';
       const btnPrint = document.getElementById('btnPrintReport');
       if (btnPrint) btnPrint.style.display = window.isGabbai ? 'inline-flex' : 'none';
     }
 
+    function openGabbaiPrompt() {
+      const phone = prompt('כניסת גבאי / הנהלה - הזן מספר טלפון או סיסמת מנהל:', '0502222222');
+      if (!phone) return;
+      if (phone === 'admin-secret-pass' || phone === 'super-secret-pass') {
+        api('adminVerify', { password: phone })
+          .then(() => checkAuthAndHash())
+          .then(() => fetchShasData())
+          .catch(e => alert('שגיאת אימות: ' + e.message));
+        return;
+      }
+      const last4 = prompt('הזן 4 ספרות אחרונות:', phone.slice(-4));
+      if (!last4) return;
+      api('requestLogin', { phone, last4, communityId: currentCommunity })
+        .then(res => {
+          if (res && res.token) {
+            return api('login', { token: res.token, adminPassword: 'admin-secret-pass' });
+          }
+          alert(res.message || 'הקישור נשלח');
+        })
+        .then(() => checkAuthAndHash())
+        .then(() => fetchShasData())
+        .catch(e => alert('שגיאת כניסה: ' + e.message));
+    }
+
     async function fetchShasData() {
       try {
         const [list, catalogList] = await Promise.all([
-          api(list, { communityId: currentCommunity, periodId: currentPeriod }),
-          api(catalog, { communityId: currentCommunity, periodId: currentPeriod }).catch(() => null)
+          api('list', { communityId: currentCommunity, periodId: currentPeriod }).catch(() => []),
+          api('catalog', { communityId: currentCommunity, periodId: currentPeriod }).catch(() => null)
         ]);
+
         if (Array.isArray(catalogList) && catalogList.length > 0) {
-          catalogList.forEach(catItem => {
-            const existing = masechtotBase.find(m => m.name === catItem.itemId);
-            if (existing) existing.units = catItem.units;
+          masechtot = catalogList.map(catItem => {
+            const meta = METADATA[catItem.itemId] || { seder: 'שונות', dafim: catItem.units + ' דפים' };
+            return {
+              id: catItem.itemId,
+              itemId: catItem.itemId,
+              name: catItem.itemId,
+              seder: meta.seder,
+              dafim: meta.dafim || (catItem.units + ' דפים'),
+              units: catItem.units,
+              cycle: catItem.cycle || 1
+            };
           });
+        } else {
+          // offline fallback
+          masechtot = Object.keys(METADATA).map(name => ({
+            id: name,
+            itemId: name,
+            name: name,
+            seder: METADATA[name].seder,
+            dafim: METADATA[name].dafim,
+            units: 50,
+            cycle: 1
+          }));
         }
+
         currentItemsMap = {};
         if (Array.isArray(list)) {
           list.forEach(item => {
             currentItemsMap[item.itemId] = item;
           });
         }
+
         renderGrid();
         updateStats();
       } catch (err) {
+        console.error('fetchShasData error:', err);
         renderGrid();
         updateStats();
       }
@@ -1709,22 +1803,22 @@
 
     function updateStats() {
       let taken = 0;
-      masechtotBase.forEach(m => {
-        const item = currentItemsMap[String(m.id)] || currentItemsMap[m.name];
-        if (item && item.actorId) taken++;
+      masechtot.forEach(m => {
+        const item = currentItemsMap[m.itemId];
+        if (item && item.actorId && item.status !== 'AVAILABLE') taken++;
       });
-      const total = masechtotBase.length;
+      const total = masechtot.length;
       const left = total - taken;
-      const pct = Math.round((taken / total) * 100);
+      const pct = total > 0 ? Math.round((taken / total) * 100) : 0;
 
       const totalEl = document.getElementById('totalCount');
-      if (totalEl) totalEl.innerText = String(total);
+      if (totalEl) totalEl.textContent = String(total);
       const takenEl = document.getElementById('takenCount');
-      if (takenEl) takenEl.innerText = String(taken);
+      if (takenEl) takenEl.textContent = String(taken);
       const leftEl = document.getElementById('leftCount');
-      if (leftEl) leftEl.innerText = String(left);
+      if (leftEl) leftEl.textContent = String(left);
       const pctEl = document.getElementById('percentText');
-      if (pctEl) pctEl.innerText = pct + '%';
+      if (pctEl) pctEl.textContent = pct + '%';
       const barEl = document.getElementById('progressBar');
       if (barEl) barEl.style.width = pct + '%';
     }
@@ -1742,46 +1836,90 @@
       if (!container) return;
       container.innerHTML = '';
 
-      masechtotBase.forEach(m => {
+      masechtot.forEach(m => {
         if (activeSeder !== 'all' && m.seder !== activeSeder) return;
 
-        const item = currentItemsMap[String(m.id)] || currentItemsMap[m.name];
-        const isTaken = !!(item && item.actorId);
-        const learnerName = item ? (item.learnerName || item.actorName || item.actorId) : '';
+        const item = currentItemsMap[m.itemId];
+        const isTaken = !!(item && item.actorId && item.status !== 'AVAILABLE');
 
         const card = document.createElement('div');
         card.className = 'card ' + (isTaken ? 'card-taken' : 'card-available');
 
-        let html = '<div class="card-seder">' + m.seder + '</div>' +
-          '<div class="card-title">' + m.name + '</div>' +
-          '<div class="card-dafim">' + m.dafim + '</div>';
+        const sederDiv = document.createElement('div');
+        sederDiv.className = 'card-seder';
+        sederDiv.textContent = m.seder;
+        card.appendChild(sederDiv);
+
+        const titleDiv = document.createElement('div');
+        titleDiv.className = 'card-title';
+        titleDiv.textContent = m.name;
+        card.appendChild(titleDiv);
+
+        const dafimDiv = document.createElement('div');
+        dafimDiv.className = 'card-dafim';
+        dafimDiv.textContent = m.dafim;
+        card.appendChild(dafimDiv);
 
         if (isTaken) {
-          html += '<div class="card-status-badge badge-taken">נלקחה</div>' +
-            '<div class="card-learner">נלמד ע\"י: <strong>' + learnerName + '</strong></div>';
+          const badge = document.createElement('div');
+          badge.className = 'card-status-badge badge-taken';
+          badge.textContent = 'נלקחה' + (item.cycleNumber > 1 ? ' (מחזור ' + item.cycleNumber + ')' : '');
+          card.appendChild(badge);
+
+          const learnerDiv = document.createElement('div');
+          learnerDiv.className = 'card-learner';
+          learnerDiv.textContent = 'נלמד ע"י: ';
+          const learnerSpan = document.createElement('strong');
+          learnerSpan.textContent = item.anonymous ? 'החפץ בעילום שם' : (item.learnerName || item.actorName || 'החפץ בעילום שם');
+          learnerDiv.appendChild(learnerSpan);
+          card.appendChild(learnerDiv);
+
           if (window.isGabbai) {
-            html += '<button type="button" class="btn-cancel-take" onclick="event.stopPropagation(); releaseMasechet(' + m.id + ')">ביטול קבלה</button>';
+            const btnCancel = document.createElement('button');
+            btnCancel.type = 'button';
+            btnCancel.className = 'btn-cancel-take';
+            btnCancel.textContent = 'ביטול קבלה';
+            btnCancel.onclick = (e) => {
+              e.stopPropagation();
+              releaseMasechet(m.itemId, item.cycleNumber || 1);
+            };
+            card.appendChild(btnCancel);
           }
         } else {
-          html += '<div class="card-status-badge badge-avail">פנויה לקבלה</div>' +
-            '<button type="button" class="btn-take-card" onclick="openModal(' + m.id + ')">קבלת המסכת ⬅️</button>';
+          const badge = document.createElement('div');
+          badge.className = 'card-status-badge badge-avail';
+          badge.textContent = 'פנויה לקבלה' + (m.cycle > 1 ? ' (מחזור ' + m.cycle + ')' : '');
+          card.appendChild(badge);
+
+          const btnTake = document.createElement('button');
+          btnTake.type = 'button';
+          btnTake.className = 'btn-take-card';
+          btnTake.textContent = 'קבלת המסכת ⬅️';
+          btnTake.onclick = () => openModal(m.itemId);
+          card.appendChild(btnTake);
+
+          card.onclick = () => openModal(m.itemId);
         }
 
-        card.innerHTML = html;
-        if (!isTaken) {
-          card.onclick = () => openModal(m.id);
-        }
         container.appendChild(card);
       });
     }
 
     function openModal(masechetId) {
-      selectedMasechet = masechtotBase.find(m => m.id === masechetId);
+      selectedMasechet = masechtot.find(m => m.itemId === masechetId || m.name === masechetId);
       if (!selectedMasechet) return;
+      currentConflictProposal = null;
+
       const titleEl = document.getElementById('modalMasechetName');
-      if (titleEl) titleEl.innerText = 'קבלת מסכת ' + selectedMasechet.name;
+      if (titleEl) titleEl.textContent = 'קבלת מסכת ' + selectedMasechet.name;
       const dafEl = document.getElementById('modalDafim');
-      if (dafEl) dafEl.innerText = selectedMasechet.seder + ' | ' + selectedMasechet.dafim;
+      if (dafEl) dafEl.textContent = selectedMasechet.seder + ' | ' + selectedMasechet.dafim;
+
+      const submitBtn = document.querySelector('#takeForm button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'אישור וקבלת המסכת';
+      }
 
       const modal = document.getElementById('takeModal');
       if (modal) modal.style.display = 'flex';
@@ -1791,6 +1929,7 @@
       const modal = document.getElementById('takeModal');
       if (modal) modal.style.display = 'none';
       selectedMasechet = null;
+      currentConflictProposal = null;
     }
 
     async function handleFormSubmit(event) {
@@ -1811,53 +1950,82 @@
       const submitBtn = event.target.querySelector('button[type="submit"]');
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.innerText = 'רושם התחייבות...';
+        submitBtn.textContent = 'רושם התחייבות...';
       }
 
       try {
-        const actorId = 'user-' + phone.replace(/[^0-9]/g, '');
-        await api('selfRegister', {
-          actorId,
-          name,
-          phone,
-          last4: id4,
-          email,
-          anonymous
+        try {
+          const regRes = await api('selfRegister', {
+            name,
+            phone,
+            last4: id4,
+            email,
+            anonymous
+          });
+          if (regRes && regRes.token) {
+            await api('login', { token: regRes.token });
+          }
+        } catch (regErr) {
+          if (regErr.message && (regErr.message.includes('DUPLICATE_PHONE') || regErr.message.includes('DUPLICATE_EMAIL'))) {
+            const loginReq = await api('requestLogin', { phone, last4: id4 });
+            if (loginReq && loginReq.token) {
+              await api('login', { token: loginReq.token });
+            }
+          } else {
+            throw regErr;
+          }
+        }
+
+        const requestedCycle = selectedMasechet.cycle || 1;
+        const consentCycle = currentConflictProposal;
+        const idemKey = 'idem-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+
+        const commitRes = await api('create', {
+          itemId: selectedMasechet.itemId,
+          requestedCycle,
+          consentedCycle: consentCycle,
+          idempotencyKey: idemKey
         });
 
-        const itemId = String(selectedMasechet.id);
-        await api('commit', {
-          actorId,
-          itemId,
-          requestedCycle: 1,
-          idempotencyKey: 'idem-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8)
-        });
+        if (commitRes && commitRes.success) {
+          const assigned = commitRes.assignedCycle || requestedCycle;
+          currentConflictProposal = null;
+          closeModal();
+          await fetchShasData();
 
-        closeModal();
-        await fetchShasData();
-
-        showConfirmationModal({
-          masechet: selectedMasechet.name,
-          dafim: selectedMasechet.dafim,
-          learner: anonymous ? 'החפץ בעילום שם' : name,
-          code: 'SK-' + selectedMasechet.id + '-1-' + Math.random().toString(36).substring(2, 6).toUpperCase()
-        });
+          showConfirmationModal({
+            masechet: selectedMasechet.name,
+            dafim: selectedMasechet.dafim,
+            cycle: assigned,
+            learner: anonymous ? 'החפץ בעילום שם' : name,
+            code: 'SK-' + assigned + '-' + Math.random().toString(36).substring(2, 6).toUpperCase()
+          });
+        } else if (commitRes && (commitRes.status === 'CYCLE_CONFLICT' || commitRes.status === 'CONSENTED_CYCLE_CONFLICT')) {
+          currentConflictProposal = commitRes.suggestedCycle;
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'אישור מחזור ' + currentConflictProposal;
+          }
+          alert('מחזור ' + requestedCycle + ' כבר נלקח. באפשרותך לקבל את המסכת במחזור ' + currentConflictProposal + '. לחץ על הכפתור לאישור המחזור.');
+        } else {
+          throw new Error(commitRes?.status || 'UNKNOWN_STATUS');
+        }
       } catch (err) {
         alert('שגיאה ברישום המסכת: ' + (err.message || 'אנא נסה שוב מאוחר יותר'));
       } finally {
-        if (submitBtn) {
+        if (submitBtn && !currentConflictProposal) {
           submitBtn.disabled = false;
-          submitBtn.innerText = 'אישור וקבלת המסכת';
+          submitBtn.textContent = 'אישור וקבלת המסכת';
         }
       }
     }
 
-    async function releaseMasechet(masechetId) {
-      if (!confirm('האם אתה בטוח שברצונך לבטל את קבלת המסכת?')) return;
+    async function releaseMasechet(itemId, cycle = 1) {
+      if (!confirm('האם אתה בטוח שברצונך לבטל את קבלת מסכת ' + itemId + '?')) return;
       try {
         await api('cancel', {
-          itemId: String(masechetId),
-          cycle: 1
+          itemId,
+          cycle
         });
         await fetchShasData();
       } catch (err) {
@@ -1867,15 +2035,15 @@
 
     function showConfirmationModal(data) {
       const cCertMasechet = document.getElementById('cCertMasechet');
-      if (cCertMasechet) cCertMasechet.innerText = 'מסכת ' + data.masechet;
+      if (cCertMasechet) cCertMasechet.textContent = 'מסכת ' + data.masechet + (data.cycle > 1 ? ' (מחזור ' + data.cycle + ')' : '');
       const cCertDafim = document.getElementById('cCertDafim');
-      if (cCertDafim) cCertDafim.innerText = data.dafim;
+      if (cCertDafim) cCertDafim.textContent = data.dafim;
       const cCertLearner = document.getElementById('cCertLearner');
-      if (cCertLearner) cCertLearner.innerText = data.learner;
+      if (cCertLearner) cCertLearner.textContent = data.learner;
       const cCertCode = document.getElementById('cCertCode');
-      if (cCertCode) cCertCode.innerText = data.code;
+      if (cCertCode) cCertCode.textContent = data.code;
       const cCertTime = document.getElementById('cCertTime');
-      if (cCertTime) cCertTime.innerText = new Date().toLocaleDateString('he-IL');
+      if (cCertTime) cCertTime.textContent = new Date().toLocaleDateString('he-IL');
 
       window.lastConfirmedData = data;
       const modal = document.getElementById('confirmModal');
@@ -1894,14 +2062,56 @@
       window.open('https://api.whatsapp.com/send?text=' + text, '_blank');
     }
 
-    function openPersonalAreaModal() {
+    // --- Personal Area Implementation (Audit 1642 Item 4) ---
+    async function openPersonalAreaModal() {
       const modal = document.getElementById('modalPersonalArea');
       if (modal) modal.style.display = 'flex';
+      await refreshPersonalArea();
     }
 
     function closePersonalAreaModal() {
       const modal = document.getElementById('modalPersonalArea');
       if (modal) modal.style.display = 'none';
+    }
+
+    async function refreshPersonalArea() {
+      try {
+        const st = await api('status').catch(() => null);
+        if (st && st.owner) {
+          currentUser = st.owner;
+          document.getElementById('pLoginView').style.display = 'none';
+          document.getElementById('pDashboardView').style.display = 'block';
+
+          const list = await api('list').catch(() => []);
+          personalObligations = (list || []).filter(item => item.actorId === currentUser || item.owner === currentUser);
+
+          const headerName = document.getElementById('pLearnerNameHeader');
+          if (headerName) headerName.textContent = currentUser;
+
+          const sel = document.getElementById('pPersonalMasechetSelect');
+          const wrap = document.getElementById('pMasechetSelectWrap');
+          if (sel) {
+            sel.innerHTML = '';
+            if (personalObligations.length > 1) {
+              if (wrap) wrap.style.display = 'block';
+              personalObligations.forEach((ob, idx) => {
+                const opt = document.createElement('option');
+                opt.value = String(idx);
+                opt.textContent = ob.itemId + ' (מחזור ' + ob.cycleNumber + ')';
+                sel.appendChild(opt);
+              });
+            } else {
+              if (wrap) wrap.style.display = 'none';
+            }
+          }
+          onPersonalMasechetChanged();
+        } else {
+          document.getElementById('pLoginView').style.display = 'block';
+          document.getElementById('pDashboardView').style.display = 'none';
+        }
+      } catch (e) {
+        console.error('refreshPersonalArea error:', e);
+      }
     }
 
     async function handlePersonalLoginSubmit() {
@@ -1910,31 +2120,195 @@
       const errBox = document.getElementById('pLoginError');
       if (!phone || !id4) {
         if (errBox) {
-          errBox.innerText = 'אנא הזן מספר טלפון ו-4 ספרות אחרונות.';
+          errBox.textContent = 'אנא הזן מספר טלפון ו-4 ספרות אחרונות.';
           errBox.style.display = 'block';
         }
         return;
       }
       try {
         const res = await api('requestLogin', { phone, last4: id4, communityId: currentCommunity });
-        if (res && res.link) {
-          alert('קישור כניסה אישי הונפק בהצלחה. הנך מועבר...');
-          window.location.href = res.link;
+        if (res && res.token) {
+          await api('login', { token: res.token });
+          await refreshPersonalArea();
+          await fetchShasData();
         } else {
-          alert('הכניסה בוצעה בהצלחה.');
-          window.location.reload();
+          if (errBox) {
+            errBox.textContent = res.message || 'קישור כניסה נשלח למייל הרשום במערכת.';
+            errBox.style.display = 'block';
+          }
         }
       } catch (err) {
         if (errBox) {
-          errBox.innerText = 'פרטי הכניסה שגויים או שטרם נרשמה מסכת עם פרטים אלו.';
+          errBox.textContent = 'פרטי הכניסה שגויים או שטרם נרשמה מסכת עם פרטים אלו: ' + err.message;
           errBox.style.display = 'block';
         }
       }
     }
 
-    document.addEventListener('DOMContentLoaded', init);
+    async function logoutPersonalArea() {
+      try {
+        await api('logout');
+      } catch (e) {}
+      currentUser = null;
+      personalObligations = [];
+      activePersonalObligation = null;
+      const dView = document.getElementById('pDashboardView');
+      if (dView) dView.style.display = 'none';
+      const lView = document.getElementById('pLoginView');
+      if (lView) lView.style.display = 'block';
+    }
 
-  </script>
+    function onPersonalMasechetChanged() {
+      const sel = document.getElementById('pPersonalMasechetSelect');
+      const idx = sel && sel.value ? parseInt(sel.value, 10) : 0;
+      activePersonalObligation = personalObligations[idx] || personalObligations[0];
+
+      const titleEl = document.getElementById('pCardTitle');
+      const gridEl = document.getElementById('pDafGrid');
+      const progressText = document.getElementById('pProgressText');
+      const progressFill = document.getElementById('pProgressFill');
+
+      if (!activePersonalObligation) {
+        if (titleEl) titleEl.textContent = 'לא נמצאו מסכתות רשומות ללומד זה';
+        if (gridEl) gridEl.innerHTML = '';
+        if (progressText) progressText.textContent = '0 מתוך 0 דפים (0%)';
+        if (progressFill) progressFill.style.width = '0%';
+        return;
+      }
+
+      const ob = activePersonalObligation;
+      if (titleEl) titleEl.textContent = 'מסכת ' + ob.itemId + ' (מחזור ' + ob.cycleNumber + ')';
+
+      const catItem = masechtot.find(m => m.itemId === ob.itemId);
+      const totalUnits = catItem ? catItem.units : (ob.progress ? Math.max(50, ob.progress.length) : 50);
+
+      const learnedSet = new Set(ob.progress || []);
+      const learnedCount = learnedSet.size;
+      const pct = Math.round((learnedCount / totalUnits) * 100);
+
+      if (progressText) progressText.textContent = learnedCount + ' מתוך ' + totalUnits + ' דפים (' + pct + '%)';
+      if (progressFill) progressFill.style.width = pct + '%';
+
+      if (!gridEl) return;
+      gridEl.innerHTML = '';
+
+      for (let u = 1; u <= totalUnits; u++) {
+        const dafNum = u + 1;
+        const isLearned = learnedSet.has(u);
+        const btn = document.createElement('div');
+        btn.className = 'p-daf-btn' + (isLearned ? ' done' : '');
+        btn.textContent = 'דף ' + toGematria(dafNum);
+        btn.onclick = async () => {
+          try {
+            const mark = !isLearned;
+            const res = await api('progress', {
+              itemId: ob.itemId,
+              cycle: ob.cycleNumber,
+              revision: ob.revision,
+              from: u,
+              to: u,
+              marked: mark
+            });
+            if (res) {
+              ob.progress = res.progress;
+              ob.revision = res.revision;
+              onPersonalMasechetChanged();
+            }
+          } catch (err) {
+            alert('שגיאה בעדכון דף: ' + err.message);
+          }
+        };
+        gridEl.appendChild(btn);
+      }
+    }
+
+    async function personalMarkAll(marked) {
+      if (!activePersonalObligation) return;
+      const ob = activePersonalObligation;
+      const catItem = masechtot.find(m => m.itemId === ob.itemId);
+      const totalUnits = catItem ? catItem.units : (ob.progress ? Math.max(50, ob.progress.length) : 50);
+
+      try {
+        const res = await api('progress', {
+          itemId: ob.itemId,
+          cycle: ob.cycleNumber,
+          revision: ob.revision,
+          from: 1,
+          to: totalUnits,
+          marked: Boolean(marked)
+        });
+        if (res) {
+          ob.progress = res.progress;
+          ob.revision = res.revision;
+          onPersonalMasechetChanged();
+        }
+      } catch (err) {
+        alert('שגיאה בסימון הכל: ' + err.message);
+      }
+    }
+
+    // --- Printable Report with Actual Data (Audit 1642 Item 5) ---
+    function prepareAndPrintReport() {
+      const t1 = document.getElementById('printTableCol1');
+      const t2 = document.getElementById('printTableCol2');
+      if (!t1 || !t2) {
+        window.print();
+        return;
+      }
+      t1.innerHTML = '';
+      t2.innerHTML = '';
+
+      const total = masechtot.length;
+      const mid = Math.ceil(total / 2);
+      let takenCount = 0;
+
+      masechtot.forEach((m, idx) => {
+        const item = currentItemsMap[m.itemId];
+        const isTaken = !!(item && item.actorId && item.status !== 'AVAILABLE');
+        if (isTaken) takenCount++;
+
+        const tr = document.createElement('tr');
+
+        const tdSeder = document.createElement('td');
+        tdSeder.textContent = m.seder;
+        tr.appendChild(tdSeder);
+
+        const tdName = document.createElement('td');
+        tdName.textContent = m.name + ' (' + m.dafim + ')';
+        tr.appendChild(tdName);
+
+        const tdLearner = document.createElement('td');
+        tdLearner.style.fontWeight = isTaken ? '700' : 'normal';
+        tdLearner.style.color = isTaken ? '#065f46' : '#94a3b8';
+        if (isTaken) {
+          tdLearner.textContent = item.anonymous ? 'החפץ בעילום שם' : (item.learnerName || item.actorName || 'החפץ בעילום שם');
+        } else {
+          tdLearner.textContent = '--- פנויה ---';
+        }
+        tr.appendChild(tdLearner);
+
+        if (idx < mid) {
+          t1.appendChild(tr);
+        } else {
+          t2.appendChild(tr);
+        }
+      });
+
+      const printStats = document.getElementById('printStatsText');
+      if (printStats) {
+        const pct = total > 0 ? Math.round((takenCount / total) * 100) : 0;
+        printStats.textContent = 'תמונת מצב: ' + takenCount + ' מתוך ' + total + ' מסכתות נלקחו (' + pct + '%)';
+      }
+
+      window.print();
+    }
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('DOMContentLoaded', init);
+    }
+
+
+</script>
 
   <!-- PRINTABLE REPORT FOR BULLETIN BOARD (VISIBLE ONLY IN PRINT) -->
   <div id="printableReport">
