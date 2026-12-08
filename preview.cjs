@@ -701,12 +701,13 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
     case 'commit': {
       const freeCycle = e.findFirstFreeCycle(targetCommunity, targetPeriod, input.itemId);
       const inputIdem = input.idempotencyKey || ('idem-' + require('node:crypto').randomUUID());
-      const res = s.create(session, { ...q, requestedCycle: input.requestedCycle || freeCycle, idempotencyKey: inputIdem });
+      const res = s.create(session, { ...q, requestedCycle: input.requestedCycle || freeCycle, consentedCycle: input.consentedCycle ?? null, idempotencyKey: inputIdem });
       return {
         success: res.success,
         status: res.status,
         itemId: input.itemId,
         cycle: res.assignedCycle,
+        suggestedCycle: res.suggestedCycle,
         record: res.record
       };
     }
