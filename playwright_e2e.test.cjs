@@ -146,6 +146,40 @@ test('E2E Playwright: full cycle test covering self-registration, commit, cycle 
     });
 
     // -------------------------------------------------------------
+    // 4b. Public Catalog Display: Verify public names vs anonymous in HTTP response and Browser DOM
+    // -------------------------------------------------------------
+    const catalogRes = await fetch(baseUrl + '/api', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'catalog', input: {} })
+    });
+    const catalogData = await catalogRes.json();
+    assert.equal(catalogData.ok, true, 'Catalog response ok');
+
+    const eruvinItem = catalogData.data.find(x => x.itemId === 'עירובין');
+    const berachotItem = catalogData.data.find(x => x.itemId === 'ברכות');
+    assert.ok(eruvinItem, 'Catalog must contain עירובין');
+    assert.ok(berachotItem, 'Catalog must contain ברכות');
+    assert.deepEqual(eruvinItem.holders, ['לומד אנונימי'], 'Anonymous learner must be displayed as לומד אנונימי');
+    assert.deepEqual(berachotItem.holders, ['חבר קהילה לדוגמה'], 'Public learner name must be displayed when not anonymous');
+
+    // Verify no PII leak in catalog response
+    const catalogRawStr = JSON.stringify(catalogData);
+    assert.equal(catalogRawStr.includes('0509876543'), false, 'Catalog must not leak phone');
+    assert.equal(catalogRawStr.includes('0501111111'), false, 'Catalog must not leak phone');
+    assert.equal(catalogRawStr.includes(regTestEmail), false, 'Catalog must not leak email');
+    assert.equal(catalogRawStr.includes('actorId'), false, 'Catalog must not leak actorId');
+    assert.equal(catalogRawStr.includes('לומד עצמאי חדש'), false, 'Catalog must not leak real name of anonymous user');
+
+    // Verify browser DOM cards render public vs anonymous names
+    await page.waitForSelector('.tractate-card[data-item-id="ברכות"] .card-learner');
+    await page.waitForSelector('.tractate-card[data-item-id="עירובין"] .card-learner');
+    const domBerachotLearner = await page.$eval('.tractate-card[data-item-id="ברכות"] .card-learner', el => el.textContent);
+    const domEruvinLearner = await page.$eval('.tractate-card[data-item-id="עירובין"] .card-learner', el => el.textContent);
+    assert.equal(domBerachotLearner, 'נלקח ע״י: חבר קהילה לדוגמה');
+    assert.equal(domEruvinLearner, 'נלקח ע״י: לומד אנונימי');
+
+    // -------------------------------------------------------------
     // 5. Personal Area and Page-Grid Progress
     // -------------------------------------------------------------
     await page.waitForSelector('#own article');

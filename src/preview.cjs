@@ -696,7 +696,30 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       };
     }
 
-    case 'catalog': return Object.entries(items).map(([itemId, units]) => ({ itemId, units, cycle: e.findFirstFreeCycle(targetCommunity, targetPeriod, itemId) }));
+    case 'catalog': {
+      const snap = e.snapshot();
+      const accountsMap = new Map(snap.accounts);
+      return Object.entries(items).map(([itemId, units]) => {
+        const freeCycle = e.findFirstFreeCycle(targetCommunity, targetPeriod, itemId);
+        const holders = [];
+        for (let cycleNum = 1; cycleNum < freeCycle; cycleNum++) {
+          const ob = e.getObligation(targetCommunity, targetPeriod, itemId, cycleNum);
+          if (ob && ob.actorId) {
+            const acc = accountsMap.get(ob.actorId);
+            const isAnon = acc?.profile?.anonymous === true;
+            let name = 'לומד אנונימי';
+            if (!isAnon && acc?.profile?.name && typeof acc.profile.name === 'string' && acc.profile.name.trim()) {
+              const clean = acc.profile.name.trim().replace(/[<>]/g, '');
+              if (!(/@|\.com|\.org|\.net|\.il|\d{7,}/.test(clean)) && clean.length > 0) {
+                name = clean.slice(0, 50);
+              }
+            }
+            holders.push(name);
+          }
+        }
+        return { itemId, units, cycle: freeCycle, holders };
+      });
+    }
     case 'stats': return s.publicStats(currentScope);
     case 'commit': {
       const freeCycle = e.findFirstFreeCycle(targetCommunity, targetPeriod, input.itemId);

@@ -1,6 +1,11 @@
-node_modules/
-.env
-*.tmp
+
+# Temporary files and backups
 *-checkpoint-state.json
-shas-firebase-state.json
+*.tmp
 .DS_Store
+.env
+backups/
+email_body.html
+gen_email.cjs
+node_modules/
+shas-firebase-state.json
