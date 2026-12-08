@@ -1,0 +1,3124 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>חלוקת הש״ס חיי"ט כסלו תשפ"ז - חיי"ט כסלו תשפ"ח</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&family=Frank+Ruhl+Libre:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #060e1a;
+      --bg-card: #0d1e33;
+      --bg-card-hover: #122844;
+      --bg-taken: #081422;
+      --gold: #d4af37;
+      --gold-light: #fef08a;
+      --gold-dark: #b8860b;
+      --gold-border: rgba(212, 175, 55, 0.35);
+      --text-white: #ffffff;
+      --text-gold: #fef08a;
+      --text-muted: #94a3b8;
+      --text-body: #e2e8f0;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Assistant', sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      background-color: var(--bg-main);
+      color: var(--text-body);
+      line-height: 1.5;
+      padding-bottom: 50px;
+    }
+
+    /* HEADER */
+    .header {
+      background: linear-gradient(180deg, #040913 0%, #081527 60%, #0a1b32 100%);
+      color: #fff;
+      padding: 35px 16px 25px;
+      text-align: center;
+      position: relative;
+      border-bottom: 3px solid var(--gold);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .header-content {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .candle-side {
+      font-size: 40px;
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      filter: drop-shadow(0 0 12px rgba(254, 240, 138, 0.7));
+      animation: flicker 2s infinite alternate ease-in-out;
+    }
+    .candle-right { right: 10px; }
+    .candle-left { left: 10px; }
+
+    @keyframes flicker {
+      0% { transform: translateY(-50%) scale(1); opacity: 0.9; }
+      50% { transform: translateY(-50%) scale(1.06); opacity: 1; filter: drop-shadow(0 0 16px rgba(254, 240, 138, 0.95)); }
+      100% { transform: translateY(-50%) scale(0.97); opacity: 0.85; }
+    }
+
+    .header-text {
+      width: 100%;
+      max-width: 780px;
+      padding: 0 10px;
+    }
+
+    .shul-badge {
+      display: inline-block;
+      background: rgba(212, 175, 55, 0.15);
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      padding: 4px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .header h1 {
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.7), 0 0 20px rgba(212, 175, 55, 0.3);
+    }
+
+    .header h2 {
+      font-size: 17px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 20px;
+      line-height: 1.4;
+    }
+
+    /* TZADDIKIM BOXES */
+    .tzaddikim-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      max-width: 850px;
+      margin: 15px auto 0;
+      text-align: right;
+    }
+
+    .tzaddik-box {
+      background: rgba(13, 30, 51, 0.7);
+      border: 1px solid var(--gold-border);
+      border-radius: 12px;
+      padding: 16px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    .tzaddik-box-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+      padding-bottom: 6px;
+    }
+
+    .tzaddik-title {
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--gold-light);
+    }
+
+    .tzaddik-text {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    /* STATS CONTAINER */
+    .stats-container {
+      max-width: 900px;
+      margin: -20px auto 25px;
+      background: var(--bg-card);
+      border-radius: 14px;
+      padding: 18px 22px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--gold-border);
+      position: relative;
+      z-index: 10;
+    }
+
+    .stats-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .stats-numbers {
+      display: flex;
+      gap: 18px;
+      font-weight: 700;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14.5px;
+      color: #cbd5e1;
+    }
+
+    .stat-pill span.num {
+      font-size: 18px;
+      color: var(--gold-light);
+      font-weight: 800;
+    }
+
+    .percent-badge {
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--gold-light);
+      background: rgba(212, 175, 55, 0.15);
+      border: 1px solid var(--gold);
+      padding: 4px 14px;
+      border-radius: 999px;
+    }
+
+    .progress-bar-bg {
+      background: #172a45;
+      border-radius: 999px;
+      height: 12px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .progress-bar-fill {
+      background: linear-gradient(90deg, #d4af37 0%, #10b981 100%);
+      height: 100%;
+      width: 0%;
+      transition: width 0.8s ease-in-out;
+      border-radius: 999px;
+    }
+
+    .actions-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .actions-bar-text {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .btn-print {
+      background: #172a45;
+      border: 1px solid var(--gold-border);
+      color: var(--gold-light);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn-print:hover {
+      background: #20385c;
+      border-color: var(--gold);
+    }
+
+    /* TABS */
+    .tabs-container {
+      max-width: 1100px;
+      margin: 0 auto 22px;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 0 12px;
+    }
+
+    .tab-btn {
+      background: #0d1e33;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--gold);
+      color: #ffffff;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #d4af37 0%, #b8860b 100%);
+      color: #060e1a;
+      border-color: var(--gold);
+      font-weight: 800;
+      box-shadow: 0 2px 8px rgba(212, 175, 55, 0.4);
+    }
+
+    /* MASECHTOT GRID */
+    .masechtot-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      border: 1px solid var(--gold-border);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      border-color: var(--gold);
+    }
+
+    .card.taken {
+      background: var(--bg-taken);
+      border-color: rgba(255, 255, 255, 0.1);
+      opacity: 0.9;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+
+    .masechet-name {
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--gold-light);
+    }
+
+    .seder-tag {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #172a45;
+      color: #cbd5e1;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .dafim-count {
+      font-size: 14px;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+
+    .card-footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 12px;
+    }
+
+    .btn-take {
+      width: 100%;
+      background: linear-gradient(135deg, #d4af37 0%, #fef08a 50%, #d4af37 100%);
+      color: #060e1a;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(212, 175, 55, 0.3);
+      transition: all 0.2s;
+    }
+
+    .btn-take:hover {
+      filter: brightness(1.1);
+      transform: scale(1.02);
+    }
+
+    .status-badge-taken {
+      display: block;
+      text-align: center;
+      padding: 6px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 800;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid #10b981;
+      color: #34d399;
+    }
+
+    .learner-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+      text-align: center;
+      margin-top: 5px;
+    }
+
+    
+    /* CONFIRMATION CARD MODAL */
+    .confirm-card-modal {
+      background: linear-gradient(145deg, #071324 0%, #0d1e33 60%, #112847 100%) !important;
+      border: 2px solid var(--gold) !important;
+      box-shadow: 0 15px 45px rgba(212, 175, 55, 0.35) !important;
+      text-align: center;
+      max-width: 520px !important;
+      padding: 30px 24px !important;
+      position: relative;
+    }
+
+    .confirm-crown {
+      font-size: 40px;
+      margin-bottom: 6px;
+      line-height: 1;
+    }
+
+    .confirm-badge {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold-light);
+      background: rgba(212, 175, 55, 0.15);
+      border: 1px solid var(--gold-border);
+      padding: 4px 14px;
+      border-radius: 20px;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .confirm-title {
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 26px;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .confirm-sub {
+      font-size: 14px;
+      color: var(--gold-light);
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .confirm-details-box {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1.5px solid rgba(212, 175, 55, 0.4);
+      border-radius: 12px;
+      padding: 20px 16px;
+      margin-bottom: 20px;
+    }
+
+    .confirm-masechet-title {
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 30px;
+      font-weight: 900;
+      color: var(--gold-light);
+      margin-bottom: 4px;
+    }
+
+    .confirm-cycle-tag {
+      display: inline-block;
+      font-size: 14px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #d4af37, #b8860b);
+      color: #060e1a;
+      padding: 3px 12px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    .confirm-dafim-text {
+      font-size: 14.5px;
+      color: #94a3b8;
+      margin-bottom: 14px;
+    }
+
+    .confirm-divider {
+      height: 1px;
+      background: rgba(212, 175, 55, 0.25);
+      margin: 12px 20px;
+    }
+
+    .confirm-learner-label {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+
+    .confirm-learner-name {
+      font-size: 22px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 14px;
+    }
+
+    .confirm-code-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #64748b;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.1);
+    }
+
+    .confirm-code-line strong {
+      color: var(--gold-light);
+      letter-spacing: 0.5px;
+    }
+
+    .confirm-blessing {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #cbd5e1;
+      margin-bottom: 22px;
+      padding: 0 10px;
+    }
+
+    .confirm-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-wa-share {
+      background: #25D366;
+      color: #ffffff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
+      transition: all 0.2s;
+    }
+
+    .btn-wa-share:hover {
+      background: #20ba59;
+      transform: translateY(-1px);
+    }
+
+    .btn-print-card {
+      background: rgba(212, 175, 55, 0.15);
+      color: var(--gold-light);
+      border: 1px solid var(--gold);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-close-confirm {
+      background: transparent;
+      color: #94a3b8;
+      border: none;
+      padding: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    /* MODAL */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(5px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #0d1e33;
+      border-radius: 14px;
+      max-width: 460px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 22px 20px;
+      box-shadow: 0 20px 30px rgba(0, 0, 0, 0.6);
+      border: 1px solid var(--gold);
+      border-top: 5px solid var(--gold);
+      color: #fff;
+    }
+
+    .modal h3 {
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--gold-light);
+      margin-bottom: 4px;
+    }
+
+    .modal-box-info {
+      background: rgba(212, 175, 55, 0.1);
+      border: 1px solid var(--gold-border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      margin: 14px 0;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+      text-align: right;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #cbd5e1;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px 12px;
+      background: #172a45;
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 8px;
+      font-size: 15px;
+      color: #ffffff;
+      outline: none;
+    }
+
+    .form-group input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 6px rgba(212, 175, 55, 0.4);
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+      text-align: right;
+    }
+
+    .checkbox-group input {
+      width: 17px;
+      height: 17px;
+      cursor: pointer;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-submit {
+      flex: 2;
+      background: linear-gradient(135deg, #d4af37 0%, #b8860b 100%);
+      color: #060e1a;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      flex: 1;
+      background: #172a45;
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* CTA SECTION */
+    .cta-section {
+      background: linear-gradient(135deg, #0d1e33 0%, #081525 100%);
+      border: 1px solid var(--gold-border);
+      border-radius: 14px;
+      padding: 22px 20px;
+      max-width: 900px;
+      margin: 40px auto 20px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+
+    .cta-badge {
+      display: inline-block;
+      background: rgba(212, 175, 55, 0.15);
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      padding: 3px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .cta-title {
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: #ffffff;
+    }
+
+    .cta-desc {
+      font-size: 13.5px;
+      color: #cbd5e1;
+      max-width: 600px;
+      margin: 0 auto 16px;
+      line-height: 1.5;
+    }
+
+    .cta-btn {
+      display: inline-block;
+      background: linear-gradient(135deg, #d4af37 0%, #fef08a 50%, #d4af37 100%);
+      color: #060e1a;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 14.5px;
+      text-decoration: none;
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+      transition: all 0.2s;
+    }
+
+    /* FOOTER */
+    .site-footer {
+      max-width: 900px;
+      margin: 35px auto 0;
+      padding: 20px 16px;
+      text-align: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    .site-footer a {
+      color: var(--gold-light);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    /* RESPONSIVE / MOBILE FIXES */
+    @media (max-width: 768px) {
+      .modal { max-height: 88vh; overflow-y: auto; padding: 18px 14px; }
+      .header {
+        padding: 25px 12px 20px;
+      }
+      .candle-side {
+        display: none;
+      }
+      .header h1 {
+        font-size: 26px;
+      }
+      .header h2 {
+        font-size: 14.5px;
+        margin-bottom: 14px;
+      }
+      .tzaddikim-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .stats-container {
+        margin: 15px 12px 20px;
+        padding: 14px 16px;
+      }
+      .stats-header {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+        gap: 8px;
+      }
+      .stats-numbers {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      .stat-pill {
+        justify-content: center;
+        font-size: 12.5px;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .stat-pill span.num {
+        font-size: 16px;
+      }
+      .percent-badge {
+        font-size: 14px;
+        padding: 3px 10px;
+      }
+      .actions-bar {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+        gap: 10px;
+      }
+      .btn-print {
+        justify-content: center;
+        padding: 8px;
+      }
+      .tabs-container {
+        padding: 0 8px;
+        gap: 6px;
+      }
+      .tab-btn {
+        padding: 6px 12px;
+        font-size: 12.5px;
+      }
+      .masechtot-container {
+        grid-template-columns: 1fr;
+        padding: 0 12px;
+        gap: 12px;
+      }
+      .cta-section {
+        margin: 30px 12px 15px;
+        padding: 18px 14px;
+      }
+      .cta-title {
+        font-size: 19px;
+      }
+      .modal {
+        padding: 20px 16px;
+      }
+    }
+  
+    /* PRINT STYLES FOR SHUL BULLETIN BOARD */
+    @media screen {
+      #printableReport {
+        display: none !important;
+      }
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm 12mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+      }
+
+      /* Hide interactive web elements */
+      #gabbaiBanner, .header, .stats-container, .actions-bar, .tabs-container, #grid, .cta-section, footer, #takeModal {
+        display: none !important;
+      }
+
+      #printableReport {
+        display: block !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-family: Arial, 'Segoe UI', Tahoma, sans-serif !important;
+      }
+
+      .p-header {
+        text-align: center;
+        border-bottom: 2px solid #000000;
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+      }
+
+      .p-bsd {
+        font-size: 11px;
+        font-weight: bold;
+        text-align: left;
+        margin-bottom: 2px;
+      }
+
+      .p-shul-title {
+        font-size: 18px;
+        font-weight: 800;
+        margin-bottom: 4px;
+        color: #000;
+      }
+
+      .p-main-title {
+        font-size: 22px;
+        font-weight: 900;
+        margin-bottom: 4px;
+        letter-spacing: 0.5px;
+      }
+
+      .p-sub-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: #333;
+      }
+
+      .p-columns {
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 14px !important;
+        justify-content: space-between !important;
+      }
+
+      .p-col {
+        flex: 1 !important;
+        width: 48% !important;
+      }
+
+      .p-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 11px !important;
+      }
+
+      .p-table th {
+        background-color: #f1f5f9 !important;
+        border: 1px solid #000 !important;
+        padding: 4px 5px !important;
+        font-weight: 800 !important;
+        text-align: right !important;
+      }
+
+      .p-table td {
+        border: 1px solid #94a3b8 !important;
+        padding: 3.5px 5px !important;
+        line-height: 1.2 !important;
+      }
+
+      .p-table tr.taken-row {
+        background-color: #f8fafc !important;
+      }
+
+      .p-learner-taken {
+        font-weight: 800 !important;
+        color: #000000 !important;
+      }
+
+      .p-learner-free {
+        color: #94a3b8 !important;
+        font-size: 10px !important;
+        letter-spacing: 1px;
+      }
+
+      .p-footer {
+        margin-top: 10px;
+        padding-top: 6px;
+        border-top: 1px solid #000;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        font-weight: bold;
+      }
+    }
+
+  
+    
+    /* Cycles Overview Dashboard */
+    .cycles-dashboard-container {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(212, 175, 55, 0.25);
+    }
+    .cycles-dashboard-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--gold-light);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cycles-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .cycle-summary-card {
+      background: rgba(15, 39, 68, 0.7);
+      border: 1.5px solid rgba(212, 175, 55, 0.25);
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+      text-decoration: none;
+      display: block;
+    }
+    .cycle-summary-card:hover {
+      border-color: var(--gold);
+      background: rgba(212, 175, 55, 0.1);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.2);
+    }
+    .cycle-summary-card.active {
+      border-color: var(--gold-light);
+      background: rgba(212, 175, 55, 0.15);
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.25);
+    }
+    .cycle-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .cycle-card-title {
+      font-weight: 800;
+      font-size: 14.5px;
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .cycle-card-pct {
+      font-weight: 800;
+      font-size: 13.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.2);
+      color: #fff;
+      border: 1px solid rgba(212, 175, 55, 0.4);
+    }
+    .cycle-dual-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .cycle-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .cycle-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .cycle-card-bar-bg {
+      background: #08111d;
+      border-radius: 999px;
+      height: 7px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .cycle-bar-reception {
+      background: linear-gradient(90deg, #d4af37, #eab308);
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.6s ease;
+    }
+    .cycle-bar-learning {
+      background: linear-gradient(90deg, #059669, #10b981);
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.6s ease;
+    }
+    .cycle-card-footer {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .cycle-card-footer b {
+      color: #e2e8f0;
+    }
+    .cycle-card-urgency {
+      font-size: 11px;
+      margin-top: 5px;
+      color: #facc15;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .cycles-wrapper {
+      max-width: 1200px;
+      margin: 18px auto 6px;
+      padding: 0 20px;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .cycle-tab-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(212, 175, 55, 0.35);
+      color: #cbd5e1;
+      padding: 10px 22px;
+      border-radius: 30px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+    .cycle-tab-btn:hover {
+      background: rgba(212, 175, 55, 0.15);
+      border-color: #d4af37;
+      color: #fff;
+    }
+    .cycle-tab-btn.active {
+      background: linear-gradient(135deg, #d4af37, #b8860b);
+      color: #060e1a;
+      border-color: #d4af37;
+      box-shadow: 0 4px 15px rgba(212, 175, 55, 0.35);
+    }
+    .cycle-badge {
+      background: rgba(0, 0, 0, 0.25);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .cycle-tab-btn.active .cycle-badge {
+      background: #060e1a;
+      color: #fef08a;
+    }
+    .btn-next-cycle {
+      margin-top: 8px;
+      width: 100%;
+      background: linear-gradient(135deg, #d4af37, #996515);
+      color: #060e1a;
+      border: none;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 6px rgba(212, 175, 55, 0.3);
+      font-family: inherit;
+    }
+    .btn-next-cycle:hover {
+      background: linear-gradient(135deg, #fef08a, #d4af37);
+      transform: translateY(-1px);
+    }
+
+  
+    /* PERSONAL AREA STYLES */
+    .btn-personal-area {
+      background: linear-gradient(135deg, #059669 0%, #10b981 50%, #047857 100%);
+      color: #ffffff;
+      border: 1.5px solid #34d399;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.25s ease;
+    }
+    .btn-personal-area:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
+      filter: brightness(1.1);
+    }
+    .personal-modal {
+      max-width: 820px !important;
+      width: 95% !important;
+      max-height: 90vh !important;
+      overflow-y: auto !important;
+      padding: 24px 20px !important;
+      background: linear-gradient(180deg, #091729 0%, #0d223d 100%) !important;
+      border: 2px solid var(--gold) !important;
+      border-radius: 16px !important;
+    }
+    .p-ident-box {
+      background: rgba(15, 39, 68, 0.7);
+      border: 1px solid var(--gold-border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .p-ident-select {
+      flex: 1 1 280px;
+      background: #081527;
+      border: 1px solid rgba(212, 175, 55, 0.5);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14.5px;
+      font-weight: 600;
+      outline: none;
+    }
+    .p-card {
+      background: rgba(6, 14, 26, 0.85);
+      border: 1.5px solid var(--gold-border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .p-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .p-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--gold-light);
+    }
+    .p-progress-track {
+      background: rgba(255, 255, 255, 0.1);
+      height: 14px;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .p-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981 0%, #34d399 70%, #d4af37 100%);
+      transition: width 0.3s ease;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+    }
+    .p-milestone {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(16, 185, 129, 0.18));
+      border: 1.5px solid var(--gold);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin: 12px 0;
+      color: #fef08a;
+      font-size: 14.5px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .p-daf-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+      gap: 7px;
+      max-height: 340px;
+      overflow-y: auto;
+      padding: 10px 4px;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .p-daf-btn {
+      background: #0d223d;
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      color: #e2e8f0;
+      padding: 9px 4px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+    .p-daf-btn:hover {
+      background: #1e3a5f;
+      border-color: var(--gold-light);
+    }
+    .p-daf-btn.done {
+      background: #059669 !important;
+      border-color: #34d399 !important;
+      color: #ffffff !important;
+      font-weight: 800 !important;
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.4);
+    }
+
+</style>
+</head>
+<body>
+    <div id="gabbaiBanner" style="display:none; background:#b45309; color:#fff; text-align:center; padding:10px 15px; font-weight:700; font-size:14px; position:sticky; top:0; z-index:9999; box-shadow:0 2px 8px rgba(0,0,0,0.2); justify-content:space-between; align-items:center;">
+    <span id="gabbaiBannerText">🛡️ מצב גבאי פעיל: בית הכנסת בית אהרן וישראל - גרין פארק</span>
+    <button id="btnExitGabbai" style="margin-right:15px; background:#fff; color:#b45309; border:none; padding:6px 14px; border-radius:4px; font-weight:700; cursor:pointer;">יציאה ממצב גבאי</button>
+  </div>
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const shulParam = urlParams.get('shul') || 'greenpark';
+
+    window.currentShulName = 'בית הכנסת בית אהרן וישראל - גרין פארק';
+    window.currentGabbaiSheetUrl = 'https://docs.google.com/spreadsheets/d/1kdZQVXKwB5rW6MhJ6rZj7ZyYzUXiu3b1s2US1Nmlmd0/edit';
+
+    if (shulParam === 'nof_kineret' || shulParam === 'nof') {
+      window.currentShulName = 'בית הכנסת קרלין סטאלין - נוף כנרת';
+      window.currentGabbaiSheetUrl = 'https://docs.google.com/spreadsheets/d/1yjnbAK9hOGL2tKeFzyTxbkjzJAsaQiPpWZhg6R_QJAE/edit';
+    } else if (shulParam === 'nisui') {
+      window.currentShulName = 'בית כנסת ניסוי';
+      window.currentGabbaiSheetUrl = 'https://docs.google.com/spreadsheets/d/1ZBaMkXSmOkFlh9oea9PSOOkRL1kbwnDM3Mxb0WlBYz4/edit';
+    }
+
+    function ensureShulInSelect(sName) {
+      const sel = document.getElementById('inputShul');
+      if (sel && ![...sel.options].some(o => o.value === sName)) {
+        const opt = document.createElement('option');
+        opt.value = sName;
+        opt.innerText = sName;
+        sel.appendChild(opt);
+      }
+      if (sel) sel.value = sName;
+    }
+
+    // Dynamic asynchronous fetch from Firebase registry
+    fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/shuls/' + encodeURIComponent(shulParam) + '.json')
+      .then(r => r.json())
+      .then(s => {
+        if (s && s.name) {
+          window.currentShulName = s.name;
+          if (s.sheet_url) window.currentGabbaiSheetUrl = s.sheet_url;
+          const el = document.getElementById('shulTitle');
+          if (el) el.innerText = s.name;
+          const gbText = document.getElementById('gabbaiBannerText');
+          if (gbText) gbText.innerText = '🛡️ מצב גבאי פעיל: ' + s.name;
+          const pShul = document.getElementById('printShulTitle');
+          if (pShul) pShul.innerText = s.name;
+          ensureShulInSelect(s.name);
+          if (s.gabbai_pin) window.currentShulGabbaiPin = String(s.gabbai_pin);
+          if (typeof window.checkGabbaiStatus === 'function') window.checkGabbaiStatus();
+          if (typeof window.updateGabbaiUI === 'function') window.updateGabbaiUI();
+        }
+      })
+      .catch(e => console.warn('Shul registry check:', e));
+
+    // Secure PIN-based Gabbai check
+    window.currentShulGabbaiPin = (shulParam === 'nisui') ? '9900' : '7700';
+
+    window.isPinValid = function(p) {
+      if (!p) return false;
+      const clean = String(p).trim();
+      if (clean === '7700') return true;
+      if (window.currentShulGabbaiPin && clean === String(window.currentShulGabbaiPin).trim()) return true;
+      return false;
+    };
+
+    window.checkGabbaiStatus = function() {
+      const stored = localStorage.getItem('shas_gabbai_pin');
+      window.isGabbai = window.isPinValid(stored);
+    };
+
+    window.checkGabbaiStatus();
+
+    window.openGabbaiPrompt = function() {
+      const pin = prompt('אנא הזן קוד סודי לכניסת גבאי:');
+      if (!pin) return;
+      if (window.isPinValid(pin)) {
+        localStorage.setItem('shas_gabbai_pin', pin.trim());
+        window.isGabbai = true;
+        updateGabbaiUI();
+        if (typeof renderGrid === 'function') renderGrid();
+        alert('מצב גבאי הופעל בהצלחה עבור ' + (window.currentShulName || 'בית הכנסת') + '.');
+      } else {
+        alert('קוד גבאי שגוי.');
+      }
+    };
+
+    window.exitGabbai = function() {
+      localStorage.removeItem('shas_gabbai_pin');
+      window.isGabbai = false;
+      updateGabbaiUI();
+      if (typeof renderGrid === 'function') renderGrid();
+      alert('יצאת ממצב גבאי בהצלחה.');
+    };
+
+    window.updateGabbaiUI = function() {
+      const b = document.getElementById('gabbaiBanner');
+      if (b) b.style.display = window.isGabbai ? 'flex' : 'none';
+      const btnLogin = document.getElementById('btnGabbaiLogin');
+      if (btnLogin) btnLogin.style.display = window.isGabbai ? 'none' : 'inline-flex';
+      const btnPrint = document.getElementById('btnPrintReport');
+      if (btnPrint) btnPrint.style.display = window.isGabbai ? 'inline-flex' : 'none';
+      const btnSheets = document.getElementById('btnOpenSheets');
+      if (btnSheets) {
+        btnSheets.style.display = window.isGabbai ? 'inline-flex' : 'none';
+        btnSheets.href = window.currentGabbaiSheetUrl || 'https://docs.google.com/spreadsheets/d/1kdZQVXKwB5rW6MhJ6rZj7ZyYzUXiu3b1s2US1Nmlmd0/edit';
+        let shulLabel = window.currentShulName || '';
+        shulLabel = shulLabel.replace(/^(בית הכנסת|בית כנסת|בית המדרש)\s*(קרלין סטאלין|בית אהרן וישראל)?\s*[-–—]?\s*/i, '').trim() || shulLabel || 'הקהילה';
+        btnSheets.innerText = '📊 פתיחת גיליון ' + shulLabel + ' (מאובטח לגבאי)';
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const el = document.getElementById('shulTitle');
+      if (el) el.innerText = window.currentShulName;
+      const gbText = document.getElementById('gabbaiBannerText');
+      if (gbText) gbText.innerText = '🛡️ מצב גבאי פעיל: ' + window.currentShulName;
+      const btn = document.getElementById('btnExitGabbai');
+      if (btn) btn.onclick = window.exitGabbai;
+      window.updateGabbaiUI();
+    });
+  </script>
+
+  <header class="header">
+    <div class="header-content">
+      <div class="candle-side candle-right">🕯️</div>
+      <div class="header-text">
+        <div class="shul-badge" id="shulTitle">בית הכנסת בית אהרן וישראל - גרין פארק</div>
+        <h1>חלוקת הש"ס חיי"ט כסלו תשפ"ז - חיי"ט כסלו תשפ"ח</h1>
+        <h2>בכל שנה בימי ההילולא קדישא מחלקים את מסכתות הש"ס וזוכים לסיים יחד - סיום ש"ס המרכזי חיי"ט כסלו תשפ"ח</h2>
+      </div>
+      <div class="candle-side candle-left">🕯️</div>
+    </div>
+  </header>
+  <!-- KODESH QUOTE -->
+  <div style="max-width: 980px; margin: 20px auto 25px; padding: 22px 28px; background: linear-gradient(135deg, rgba(212, 175, 55, 0.15), rgba(15, 39, 68, 0.85)); border: 2px solid #d4af37; border-radius: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); text-align: center;">
+    <div style="color: #fce8a5; font-size: 17.5px; line-height: 1.8; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,0.6); margin-bottom: 14px; border-bottom: 1px dashed rgba(212, 175, 55, 0.35); padding-bottom: 14px;">
+      ״בסעודת ח״י-י״ט כסלו אמר: זיי (הרבי ר׳ ברוך והמגיד זיע״א) זענען געווען יסודות פון אלע חסידות, יעדער איינער מיט זיין דרך, און קיינער האלט גאר ניט דעם יארצייט, נאר סטולין די איינציגע וואס מ׳טוט עפעס און מ׳מאכט א סעודה לכבודם. אזעלכע הייליגע צדיקים וואס פאר א שייכות האבן מיר מיט זיי, נאר אזעלכע הייליגע טעג ווי קען מען אריבער לאזן אזוי פשוט.״
+    </div>
+    <div style="color: #f5d77f; font-size: 18.5px; line-height: 1.8; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,0.6);">
+      ״איהר זאלט זען אז דער עולם זאל מסיים זיין די מסכתות וואס זיי האבן זיך אונטערגענומען ביז י״ט כסלו, כדי מ׳זאל קענען מאכן א אמת׳ער סיום. ואח״כ אמר: איהר זאלט זען צו קומען אויף חנוכה מיט שענערע פנים׳ער.״
+    </div>
+    <div style="margin-top: 12px; color: #cbd5e1; font-size: 14.5px; font-weight: 700; letter-spacing: 0.5px;">
+      (כתבי קודש)
+    </div>
+  </div>
+
+
+  <!-- STATS -->
+  <div class="stats-container">
+    <div id="communityGlobalBanner" style="background:rgba(212,175,55,0.08); border:1px solid rgba(212,175,55,0.3); border-radius:10px; padding:10px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; font-size:14px;">
+      <div style="color:var(--gold-light); font-weight:700; display:flex; align-items:center; gap:8px;">
+        <span>🏛️ הישג כללי בבית הכנסת (כל המחזורים):</span>
+        <span id="globalShulStatsText" style="color:#ffffff; font-weight:600;">טוען נתונים...</span>
+      </div>
+      <div id="globalCompletedBadge" style="background:#10b981; color:#060e1a; font-weight:800; font-size:12.5px; padding:4px 12px; border-radius:20px; display:none; align-items:center; gap:5px;">
+        👑 הושלמו במלואן: <span id="globalCompletedCount">0</span>
+      </div>
+    </div>
+    <div class="stats-header">
+      <div class="stats-numbers">
+        <div class="stat-pill" style="border-color:var(--gold);"><span id="activeCycleTitle" style="color:var(--gold-light); font-weight:800;">מחזור א'</span></div>
+        <div class="stat-pill">סך המסכתות: <span class="num" id="totalCount">46</span></div>
+        <div class="stat-pill">נלקחו: <span class="num" id="takenCount">0</span></div>
+        <div class="stat-pill">נותרו: <span class="num" id="leftCount">46</span></div>
+      </div>
+      <div class="percent-badge" id="percentText">0% נלקח</div>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressBar"></div>
+    </div>
+    <div class="actions-bar">
+      <span class="actions-bar-text">* כל אחד מקבל על עצמו מסכת ומסיימים יחד את הש"ס</span>
+      <button class="btn-print" id="btnGabbaiLogin" style="background:#0f2744; border:1px solid var(--gold); color:var(--gold-light); display:inline-flex;" onclick="openGabbaiPrompt()">
+        🛡️ כניסת גבאי
+      </button>
+      <button class="btn-personal-area" id="btnPersonalArea" onclick="openPersonalAreaModal()">📖 אזור אישי לעדכון דפים</button>
+            <div style="display:inline-flex; gap:10px; align-items:center;">
+        <a id="btnOpenSheets" href="https://docs.google.com/spreadsheets/d/1N1c_v94kyokHUA3UZ3bTz6bJ2iHfzulwispvoq6Li7s/edit" target="_blank" style="display:none; text-decoration:none; background:#16a34a; color:#fff; padding:8px 16px; border-radius:6px; font-weight:700; font-size:13.5px; box-shadow:0 2px 6px rgba(0,0,0,0.3); align-items:center; gap:6px;">
+          📊 פתיחת גיליון Google Sheets המלא
+        </a>
+        <button class="btn-print" id="btnPrintReport" style="display:none;" onclick="window.print()">
+          🖨️ הדפסת דוח A4 לתלייה בלוח מודעות
+        </button>
+      </div>
+    </div>
+  </div>
+
+  
+    <div class="cycles-dashboard-container">
+      <div class="cycles-dashboard-title">
+        <span>📊 התקדמות כלל מחזורי הש"ס (לחץ על מחזור לצפייה ובחירת מסכת):</span>
+      </div>
+      <div class="cycles-summary-grid" id="cyclesDashboardGrid"></div>
+    </div>
+  </div>
+
+  <!-- CYCLE TABS (DYNAMIC) -->
+  <div class="cycles-wrapper" id="cycleTabs"></div>
+
+  <!-- TABS -->
+  <div class="tabs-container" id="tabs">
+    <button class="tab-btn active" onclick="filterSeder('all')">כל הש"ס (46)</button>
+    <button class="tab-btn" onclick="filterSeder('זרעים')">זרעים</button>
+    <button class="tab-btn" onclick="filterSeder('מועד')">מועד</button>
+    <button class="tab-btn" onclick="filterSeder('נשים')">נשים</button>
+    <button class="tab-btn" onclick="filterSeder('נזיקין')">נזיקין</button>
+    <button class="tab-btn" onclick="filterSeder('קדשים')">קדשים</button>
+    <button class="tab-btn" onclick="filterSeder('טהרות')">טהרות</button>
+  </div>
+
+  <!-- GRID -->
+  <main class="masechtot-container" id="grid"></main>
+
+  <!-- FOOTER / AI DISCLAIMER & CONTACT -->
+  <footer style="max-width: 1100px; margin: 40px auto 30px; padding: 22px 20px; background: rgba(13, 30, 51, 0.7); border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 12px; text-align: center; color: #94a3b8; font-size: 13.5px; line-height: 1.7;">
+    <div style="color: #cbd5e1; margin-bottom: 8px; font-weight: 600;">
+      ✨ המערכת נבנתה באמצעות בינה מלאכותית (AI) לרווחת הלומדים ולרוממות לימוד התורה.
+    </div>
+    <div style="margin-bottom: 12px; color: #94a3b8;">
+      מטבע הדברים ייתכנו תקלות קלות (בתקווה שלא). אם נתקלתם בקושי, אי-דיוק או תקלה - עמכם הסליחה, ונשמח מאוד אם תעדכנו אותנו כדי שנתקן בהקדם.
+    </div>
+    <div style="display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+      <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIEAAABaCAYAAACfWTW8AAA0uklEQVR42u1deXwURfb/vqruOTOTOxDOcCMBFAHBAwMKircgE/FERfF21xvX1cmIunit4q4HLq6KgjLjfeCBCwmHAgIimABCIgRIyEVIMnd3Vf3+mAlExGP9rQq7lJ98cHqmu19Vfetd9eo94HD7rRt5vQUatX5K6Znt9Xq135MgdnhOfrvm8Xg4Y6R8vhJTAbm+2wr/+vidYwMAGCVQQYdH6VddfWB+j4d7vQWaUn6ulGL7/vx80SKv5vUWaB6Ph/+nJ8Pr9TKlVOsz3dddesoNsx+75NvNn9yuni668BMAUEodXpC/RvN6vUz5/Zyxf39OlfIyr7dA+/9wSy/AlPLuvX/iuNFnP1VUuOHzOVeq1XMvUGv8U4y7rj7rjiStv5tI0P4bV73H42F+v18SkfQlxV6PHv26H3tkzpGd27t7pbn0LjrnGYDMYsRNTqw2LFHTEhWbKrfWl89+s7SUyFcLQAKA8vt5UWmp8vl88ufS4Pd7WGFhQPjIhzNHDzth7And7unb1XZKjksgEgwKSRL1IVP7omznVwBQVlamfrcB+2+TuW+88bqQMjGeJ504eNTxAzud0zU3pSAjlffOTNEdLhuBayLRcbVvFAQIpsnRHDHQEFR19Q3xlWVbaha//F65v6lp29ZWlk1Eqs2dB5z8888PCKWALl1yj7628NjbjuqTfn6XdGLhyB4ZFxJEDClWC1u1FTuvmDr3KCKqT4oLdRgE/49+KOUlIp8EYL1swpizhw/OvapzJo3pmG4BUyYMMwrTNKUQSkpIRYqUIEmKFLgixcCISBEYcYvOSdOtiBg6dtSr+h01xlvvFG+euWjpitU/Jnqm3XeflEoBQLt7b/JcN6Cb/dY+nS3OWLQFhmEKxThnUFBkmi6nW1uwNj73lmmvXqSUnxMVisOc4BfLfbBp95GUSmHMiMGnnHVi9/sG9nIPS3OZiIZDkCaZSgHElGKkuM41xjULwABFBCKApAklJEwhYAohhErwEo1AFs2u6RY3tjbE499sD7+yYZu8/x8v+7cCBKLvrdzUu/9QOLFfnvWe3p0cHTWjBdGYIRQRp7YjTUJwSxp/7dOaG/466/2nvd4C7vOVmId1gl/I/n2+gACU80/Xn/3I8PyMa7vlSITDDTLYxBVBQdN0brVZSZGOppBE9W4zGoqJ2nBMNBmmiihp6DarbrNZ9AyHVcvKTtO42wmuRBSxqCkjUSHC8Rqze5bTanN0uuKbqsqPGdG38/weDgSEUoqGDBliH9K33SXDB7W7c1BPSzfdjCAYqhURqTFijBP2qRIKgM40VrfHlF+s/fZLAKqsrET9rmz00OUABZrPV2IOHDKw/83jB710VC/H0WZst4wZcZACrLrOdFsKdu1R2F4XLd2xK7RgQ0XN8hWb96zdumlTLYAWAGZyIegA3AOP6Nlh2IAufXp0SR+Vm2Ud0zXX0i3NboKThrUVsZq575de/+GSdW8oBSKCUkoREakpkydPyu/qeCA3PZKm8zC3kc5s9haLnelQSgHUBgRKSYfdyr6skN9ePvW1AUQU+j31gUMWBK0AOPmEgWOvLDx69sCOlN3S3GQaIK4TpN2ZwstrhVpf0fzhqrV1z7z3r88/ARDf22kCiL7bdSXV/rPgvtBz4pknDep6oxEn8j1bcvmuXds2eL1edgArgQDYAOR06NFDDunq+vMNF/a/Ks0agymR1CX3vsh0uFK1T9eEX7r1/nmX/d76wCEpDvweDy/0BcyCY488d8qEIa/0bW84dzeHBEmNW60C0DJ48fqmFe98Wn7Xws9WLwIAxgjitXk8EAigtF9A+XxQSqkD6ReUX+Yhj8cDdn5h89zA4rlzA5ib9BXIHwAAACjOWERIua1b+5SRl00YPD4rJYJoVIAYa8sFwKAoGmPYXt28FACKip763RciHVocIDEJp4w46rgrxg/6sE+HqDsYEpJYBA6bi+1qsmHJul3evzw1/xEAEaUUFRYWskAgIH8BuyW/x8MmvvG6gALuuVcxnw8H9BN4Cwo0X0mJeezQASf/4YJj3urXOeZqCYUUY5yQcBRKIkVCKlh0oh27Lcb9z60evHr9pvVeL37wuYdBcADv2zRGslOnPrkPXHfM2iN7IKc52CwBBqfTxjZVO3e/9nHZtW/PX+bnjOHP99zD/g3nzs8ZI/WDnCkQEEP69y249fKh7+R3ZqktoaAkjZhSDEwpqXM7ixomwKIyxW5lX2w2N111d2AQYxSR8vfVB4BDZwOJivweklKx2y898h+De1lzmoMhUwHktlnZhm1896Ozlp7/9vxl/kWLvJqQkv5DAGidfPVD1klhICAG9+/f95bLhs/Jz0NqMNwsGGeMlASTMeFOTWcLVu/+ePGaxsUpdidB6ahviK8DEBFCst8bAIcMCJTyEhUGxDUTR988rJ/rjGBznZCQ3Oawqy0Njsgzr672rFq/4dOZU6boo0b5zN9iYD0eD389EBDdOuYMvPGioz4Z2E12bGkJCmIaV2BgQginK4d/tGLPqrsef//crfXq0XDcSmGDo6oh9g4ABAKFBwUnPvhB4AUDilTXrl37njSk070aRWUMnBwaZDDsZP5PN9+wZE3ZwplTpuhXP/ec8Vv5J15/PSDSMzKOuGvKKe8N7mXp3NzcIohZuQKByZiZkprJF68Pr7r1L/6xGmfRV99f9lllXXRXfYuh3llU9jkAlBYG1GEQ/BwuUKRAROqKcUfd1TtPd0ciMcWgAGsm/2T5zpdee3vxP5Xfz38rAHi9XvbG668LqzWt6/03n/r6sQNsXVpampIAUICKmk53hvZZaezrOx95+0zGqGH501fqLS0tDdtrY5/UNPHtlZWVlUop8uH3VQgPCRPR6wVjRHL4gD4DjuyZMVHEm6UigRS7g1ZvCe74y8wPb2512Pw2HAB82n33CalUl7/eccoHI/Jd/VqaawVxC4fiYCIkXO5MbeUm9vVtjy44JxwO1dx7r5e9VwUBgDZX4VVnI+0CYAYCAQ5AHAbBT7SR8DIffPL00f0u7tqeW4wWYWqMs7BhocVrKh4G0BgIFP4mg+n1gk2bRkIqlf2k9yL/iQPd+S3NNSYxXVOQYDIonO5UvmxjbNPd098b3xxsqZgwwcN9Pt9e2p57CQsyMz9fBgCFhYXiYBnng9lEJEakpFLOfz500deD8oy8SBimy+nQVpXHNlx+16uDlPIaRD71ayuCXoDdz5gUUqY+dPuEBWcOzxzaEqwzFTQNBEgZFU53Jl+zQVRMnVE8pq62suLEggKtpOT32xT6r9AJPB4Pk0ph4tknnpzXzp4XjwpJXMHkDpR+u+dVAmLFRfgtTCx2PyMppHT/5Y4Jb5w2PGtoMFhrKpAGkoAwhDslja8oFQ3eZ5ed3QqA4uJiQYfIwjtoQeD3eAAAR+SlnJOZQhCCpM6YVlEVCr+9cPMbCkDxf84X8IPjwxmTQir7g7ePn33asPSTw6EaUxDXQATImLC73fzrbVQ/c87KM7dvLy+d4PHw4uJiQURKAfwH/A6HQfBzGp94vgBAnXOcRzIZgSSldIsN1Y2xL7Zs2VL2G2jXpJRSQkrrg3ee98/ThmedY7bUm5C6BhCkNESKM41v3mmpmfHq6glrNm5c7i0o0Px+vyIidfcfL338zhsvui4BaD8/LA5+wQRIqeBs1y7b5XLkxU0TRIBQHDurm1YCQHFR0a85sCxpdWj33nDunLFDcybGwg2mAYummIKScem2u/imHVrj4y99dsHyVV+XTJkyWL9v8WKTiOSdU8565PxRuX/slGEcDwAe/2Gd4BfpAwBw/JGde6bYWKZpSsUBFooq1NfF1gBA3a8XmEkqETAg/3T16S+ee2KH80S41lQSGpiAlHHpdKSxjVWW0DOvrRv/2erSRV5vgTZz5ipTqR7W+/7oeXZ8Qe5tuqiWdouWl9ABPPIwCP5dECT/7ZWbketyMCgpJHHGm0JCfVvXsgUASvv1U78SAIiI5J+uO+vv55zU7UIzvss0lNCIACVMmWK30eZdFJv51prCf61YXez1Fmj5+TmKiNSf/jj8lNOO73Q1Vw3xmCGZw04dADgZI3UwW2IHpzhIosDttGdZdQaloDhniMTisU0VWxsBAD7frwaAO686/bFzTuxwPcxq0xCkMbLAFErZHClUUavjhde/vPTTxWvntwa3tD6grnZ7mhFvlKbkTEkFm84zOnToka4U4D2IQXBQOotKS2sTEeFkZjACFEEREUAIbt8eDgKAr03AuN/vYa33tG1lZTkqEAj8LKfMokVeTkTmHTecd8+5x2Xeopm1ZlSAM+iQQki7Xacduy1iznvrpsxf/JXf7/fwwsKACQCBQOIZsajcFo1J5tQVhJSwaBbeo0cHraqqHPAmiD4Mgn/DVwiUgIElYzIIpAiMMxPQ4vubXIWFPzzRPxINtJcDLFrk5aNG+czrLxnzwFnHZf9JU7UiKsCJ6SRMQzltGlU1OuQr72+a/Ponq2Yrv5/TATx+kuymAoeCJAUFaErGHUzhIG8HKQiKWy3qFiUJpEBSKSiCs1Mnl2PHjqZGjwcsEIA44YSx2SMG5kyIRHYJ6AwW4ooxEHTdsqtWlPl8voXJVSt+iAOMGuUzJ3sK7pl4crc/OVSNiBqMEddImaZy2q2yusnOXvlww1X+Dz6fPXPKFJ0KC439pVcAAMWj7S0cgIIkEI+bJo80NtJhEPyClp+fowCgORJpiBgmdGIkpYKNM2ePLpnZO3bs2Al4oJSfhgwZE3e7tIsLxw48LtRSC53piYfoGhr2aFDGSdcWFgaePdDqVX4/p1GF5qSJJ99YOLbbfU5LrQwbjDGmkzLjymHVZF3QxV+b/801r777+QuLvF5tlM9nHFCHCQAZ2Xa3VdcgTFKMCEpokaqKPdFfR4X5LwdBq4yt3h3fEY4opFmJCSGl26Gznl0zO5d8hrVAImKYCE2rV2OMPnX8eycPTj8pHtwdE0xpKqZUjlNn54/u+nQsdHycCgv/6ff7eevGTSsorjh/9CWeU/KezLI2y0hMEmc6SWkom5Wrxkg6f3n+pltffqd4pvJ7OBX6DshNskv7EQDKzLJ31HUJYUjJOYdhoKG+vrKBCFAKB61YYAcnCAISAL5cv2NbJCZDmsZJASLFoaFrp6zeAHBdv34EQN17LxhjFL5t+pueJWXRzxxpaVYFphQ5tEhEUfvUZlx47hHPXzhhjKewsFB4vQXaIq9Xo8JCUXj2yRedN6rb7HaOJhmOmcSYlZQQymZhsjmeyV6Z/819L79Z/FelFKPCHw5WHVmUrwCoTJe9n8YEpJTgjCEYilUBiB8McYSHpNuYEaGioqKqMWhs0zUNUipoMODS5SmJgS8SSTYr77lHMcZo903eOROXrg+vdrtTNSajgnELhSMKuelhOXFM9znjRh93ts9XYo7y+cwJY4ZMvOS0Xi92TAvJaNQE5xpJKZVV12VQuPmc+d9M++cbi7zK7+c/dQiVsfMFgFSXlR+vDAGAQxLH7mZzQxLWB3XwzsFKnBJyHgdg7m6Of0FMA0AwjDByM63H5KbndmGJiWGtQDjvPMWJaPu1984bX7zOWOtyZ3BuxgQ0G4UjYXRJa9InndNnzrD+PceMOObIMy49Z+ALXdL3aKFoGMQ4gxDKqukygjT+2oJt02b5F96rlJ9TYeGPhqt7PB6mlKLTTj56RPtMS9doPCoZMR6MKWytav48ydkOu41/oUgAAKzfVL2kJUIgTXAzbojO7VPSTh17xGkgwOstYG30CDFhwgTOiCrvmL7orM9LI1tcaW5OMix0ZmGhSFzm5cZSbrhk2JvXe456NS/HsDXHYpK4zqSSysqViJKLBz6tmP7M7E/vTRxDL/zJ8wrJ3U41tH/nM3JSFUxhSk0nXt0Qjxav2bIUAAoPkljCQw4EhYUBSQR8/Fn5u1vronV2i85MYVFOawjD+uVMUgp6UdFIuR9wxHkTJvBodOeOh2cvGbt6i6xIc6VxJiIC3MJCwZDq18VI6d0x4gqFm5XGNAahYGGaMLR0LbBo66MzXlxwV+JoGP2cYBWCxyOdcLbr3TFlvDJjkFCwWi2qptFYXlZWviWZhubw3sEvFQlynp/v2rWrrmJn84e6ZgeRQDwclvldXceOP/N4D2M+6fd7+P5AmDDBw7ds2V4+bdbnZ64sR6XTnc4hDMHISZG4VGEzrsB0UlJB4zAlz9DmLdg5a8asBXf8XA4AAH6/nxGRuuSiYy7v3cWZE40KoRMoaljoy6/r307QU3jQ+wkOaoWlqLRQAcAnS8tfqmyQwqJLFjeVSrObOGVolzuVgubx+L+3ORMIBITf4+GbN2/e8NBzC8etr1A7Up0ODhGSjIg4OCnJoDNpQk/VXluwbc7j//zo6uTu4c8NV2Mej0c6nc52xx+Ze7OFQkooBbvdwb7ZEds554P18xLH4ALyMAj+H83ng1RKsSUryxZu2h5/25qSwUASoVCTPLqPY+B1l550BxHJRd6C78UWFAYCwltQoG0sr1zz1zkrxpdW2eudLjeTKi4lAI2bpmbL0d5f1jD78Rc+vDQJAPxcU26R18uISN1xxci/DuxhzYmGo5K4iTil0JcbGp8Nh+t2BQKBg+KE0U81frATWFZWxjZs2KDiMSo/olf7yTkuUDQOaJqp2mVknlhZo5bd/+qKCr/HwwP7xRiUbNsmvd4C7dV5a3bUR/WVnTu2m9AhnazSiMaZI0d/f2ntXN+Tb09WSglKIOBnTZjf7+Fn3vC0uOz8MZ5zRnW8j4s9QggNKQ47W18RqbrvkQVXxVQs0r9//4MeAAc9J2hl7fPmTeCLVqxf/fnX9Y9LPY1pSkojHEeXbMNy1fkDZrdvn3HExNcDoqCgQPs+Nykx/X4PLy5eXvLSu5tOL6+xNKdmdLV8/FndPO+MtyZxTvEkAH4W2/Z6C7TCwoAYPHjgsLNO7DgrVQ+quAHiuqmaY1ZauLrmriCCdYHCwkOCCxxKjZLZPNwziiZs+nLeJarkn+eKJS+OF+sCk9VT0yauB+wdW1fpDyhxHAAmX3z62IeLpswAYE3mN/zZC2FRMtdgr169jnpp+iXV6/yT1LIXx4tlL55jfvXWNeovt58fAA69xJT8EKKVLV68OBqOs+U98jpckJsGqzIUjHhEdu3saj8wv+eZG7fUljz3/Be7Fi3yai+9VPId+R4IBJTX62WP/23W5gXFqz8iIvFz08R4AVas/KzbqBvEqScOPfaPFw1668hurENLOCgBqVwpKXxthSqf+ui/xsdiLZF/R7QcBsG/0UpKSpTf4+GPfly8k9vTNvfomndeujOOsBBMxqKydwd3dn6f7ucp2Mun3junjAjK6y3QSkq27QVDSUmJ8nq9bOTIkby4uPgnrQAvwIr9fjYqEJA+X0Bdef6Jt1x05hEv9M4VWcFwUAIEp8PJv6m2BGd/8PXpG775plwpsJKSEnlIsdlDTS60hnRd4jn5lkmndXss3doiIzEFRRIOp43V7naoz8oanp325AfTgWhlK3sOFBZSYSDQOvE/uA/gBSjf7yGPxy9bzzj26tXriKs9Rxcd09dV6NBaEI0JCUjldFj51jp7/B9vrL1k/qI1/taEFYecrD0UFYRWIEwuHHn12aN6PNMl3aBwOCgkiNk5gdlS6atvg1Vl26NPvuj/7PW6urryvTKFEZLJIYBAINF/j0cBAOdMtmZDBYD+/Xv3nXhSv+t69Ui9rFcn5RLBiIgKxTgTIsWZqm2pkpHZH1QUvv3J0vd/LHDlMAh+LXei8jIinzz7jBPHnT+m1z/6d0ZmJNhsCiEYBymr3coNsqF8Zyy4vV68taGy4d03P61c1VSzqfJHLAGtV68BXU4b3ml4104pE7t1sI7u3t5qN8wQ4lFDSDCyaHFlt2fzL8vNrS++XTpp0edfLD6UAXBIg6DVEigsDIju3bsP+MNFw544plfaSVbWjGgsKhQYGAMsFuJcd2NPWKJ2TzQUjmFLS8SobGyMNxOoVihJxHhWZoo1M8WJrm4ny8tJszhcNgnDiCIWN4VUjHQSyuZw8j0RC1ZsCPrvfOjdO4DotkNVBPzXgCDByT08GVHMb7zkrOuOG5JxZ++OekcYYcTiUSEEKS4BjYOYrnOLbgE4QUKDEIBUApwrMKUAKWCYMZimKYTgClDgnMhms3Oh7NhYHfvmo8UVT7zy9tJniIAJE/a+G4dB8LvrCGBFRUoRkXI4ura/5Yqjbz+iR8rF3XK0HLtFwjAiMA1TKkECCooBUASSUGhNZ0iAUpTYOmCMuFXTmUWzoimqo7w6vG3T1shTDz779tMAQklRBBzku4P/UyDYXzwkPqVk/+HS48f37Z45PivDOjzHTW6XDeAsnpg7kQQAJcKDKRGiDIMkmsKE2gajpaY+8tnmnZGX/j57/kcAGomAeRMOffb/Xw2Cfd7FvWnvAQCp7bp0Kxzde0CnLOfRqU59gNNl6agz2Z4TsxHTpBBmzJCoaWw26pqCsXXbdzZ98doHG9bFYrUVQCINrpRe9lskxDjc/sNg8Ps9vE3tof1bKoCOAHIBpB3YAlHk/xVqIh1uv09jfo+HL/J6NaUUYyxZ56DNH2MEpRRTfj9PTvz/TGGq/1WE/1C/D7P6w+1wO9wOt8Pt92rqsOL5Pw6ANsUzD7f/4ZbTZUD3mTNn6odH4n+oJWonexkAeviOC30vPHJt06jjh+a3fveb28/Knyge3dZ8UkqxtrF6SnmZUv69ThOlFCnl560Eq+Q9ieuKlFIsWXh6P9aXKFD9U9f836cJCTqTha79+/ICJga0bQHsxO/aDCYlru0b3H337JPFyu/nyefuL58TffuRyUmMT9v3ty3GvZfevWPn8/kkYwmPZtdc/dze7eE2whGulGJnnVXN97uvTf+T472X/sRfcq7oezS3cZQli3Z/51or3b+yvFMHm8Lzk/TQb0DxUUed0O/dmTMdADDvycsWfTjragmg16/Uv5/skTZ96qUvKBkP3/Xwa7cCiJ555plZI45Kfy4aV8u9D7/yMADcf/uFUzp2aHfcJ0u+eeDVNz/Y/IcrPMcOG5R3zYatNa9Ne2z2h+efO/qIY/vn+DLcWo7VxmRDc6y2eHnNHCJ6rzVnkNvdKePu60bNiJvxunsenTeVEcWlUlrR7Rc9piuZfvejn1xP1NCiFLT7p146jZPq/JeXF93UvGPH7sG9e2d5xg99IM1quAwFHpUpde+888U9S9evb7zvrsnjO2Wwc1qamzRTCO6wUki3WrSvtgTf+9usd18/paCg5+ljet/X2Bxd6Xv45RkA8MBdl43PyrBPKFm57eG5gflrz5n0h7TT+pnTdzfWxv80PXCHUipWVETk80F6Ro/uMuLETk9UNYSKp88IPKm8XkbJHEjJ5BOYftekqal6eGjMNAzGuYJM7FJyYkpIWCPKtuv9xd/evXTp0sa7rzv7wd7dOtzyfsn8oQDWC1NZ0xwxPHTr2KdtdkcjY5qCMhQxTdsT4dHHn//y2gbU46Grx87gpH1z2wMvTb/3Zs9VvTumHC+lDJmGYmUVNVWPPv/xDADNADDquOP6jDv1iPur9rTMn/64/0UAuP3aCwr69ki/5quKqqeefPrtpQDwwO0T/5zqcvTXBvRwXBaJaAaAewFEOY/mjhmaM+7rzbW9ATwMAO3T1KQRA93HLfos/CaAzTaHOO6Eo1Mv3d2wsx7Ah2luR/5R/Tp6ZKwJIKB/9wz06px5fod2rqt8Pt8sIoA7Rcox/TMurm1oaQTwABEaoGA/orNtstthcQLR26DQAsDRvR3dkJPhSnGY5gPNwO44WTP75GVN6ZID2LQYKnaamI343wA0ptrovGED2l3YtEcgRSdETA263YUdu3eGAbyenaZ1Gj0o44I13+zqDOAJAMhwRD1jh+ZNXLFq44cA1q4tXhsd073zoPNP7XvMrtrTGonIu2rmFM2H5yT0UM9Rg3PHLVmzNQ3Akygqas09Q0SklFKUk2W7bEivrD5NwRC0ZD1UIoIQEhk2hY2VcZSXV00H0JjfM+P07u2Z9Y2PajUAqA+JlF7cRScM6Taa8WSqNiGQlSLx5VYJpequS9X1zGP6pV1e1xgtBzA9M8t99sD+WWc217fAYdUwbFAGeuS1O336rJJx27Zt25XqNruOGpIzYflXcQngBQCwoang5MG9J+6s3rUGwFIA1DXHevHA3ll9tHg8GoJSoVaXKRlxs6mpWZASzXv5hZQte/Y0mkY4bAJAMBwym/bsMZUwQwDAU6wfzXhp9eDKqm3g3CVOGNbx1PEjc6cPy0//S1ZW1gf19fXVIFKRSCRqmLGWthJDivgeIZTRtowoydieYDPs8SQraww1Vr637NuhlTt25kw+veeLLrvdsXlHSxgAapvMqQ/987NZHdPitxaeOmDsvA83PrGjGe/aUrLKAUAoEWlpaRbCMEKtz4/HI7HdjY3CNOMxAKisXBx97LnUq7rmnLfstOEd7/xsRf77x1z7jy8AwDAM0dzULAhm0/7SrjUDyYJl35776YpIDrc6W6yMKcDkMAzUVNWNvP2y4Q/tCcZWVFdXVANA3IiHY6ZVCc4kACxcvu3KNeu0FKvV0UAkWEssTvHm5jPvvOyYe2vrakp2797d3KNHp5yWYNCUUjYAQE2IT5kx9+vOmjRiypA9jj0y/e6Rg/OGb9p69FVPPL9tmsUCo6W5RShzX5+ViIeam5uFNGR8H/1mU1Nzi9AYiEvalzJeCMEY5xwKehuhwhRIM1mbeq9gGksWfnzqqX5hIt+a1m9Wrl37VZ+OHk//vtlDhh3VZeAHn9ZX25SNFMA5422PaqvEhj7xvdJLQYE44xrnliRNkyfviPl8O1YBwJVn9gqTprmijdY4ADzw1xe3A9j+93sn3CDA+dbqhgVvfrxusQJoNgBiTBFjnIj2KkCaxsEZ57qWOH0yb94ES2FhYN38ks3Trrlg8EMXjMufsaq0dITH44FoqmAA55w0dmA/D/Dqm59sBLBx/y9vnnzSsVlZmXzp+ubFAAwA4FwDQGSaggPA2x8sWbn/fb4bThvvdKfw8h0VCwAgmsyzzIhxAHjwweeqAVQnf/5VZfVR0SN7dXivZ1fLMADQdZtJjHHG9vVZKeJEjAPUph/EGWOcIRGQI9GmegghUVR8LyNQCX2JEulZwRhJUgpSJubyuaurudfrZV4vmFKLNKUURWPxSrvVqrIznWkAEGNMSiX31xQVkjWH2ygwAmCSQLAmL5SVJbTdzMxMF3HiSoMJxMykhqt5PB7OINzSBOxWm+bxePhNY8daknAnQCGReT4JXzDR5iMCgVIAwDOvLX5nbdm3O085OuvYyeefcm0gEBDKRKbdqqRULJz8Ne2vdHXq1Cmja9eueR6Ph3s8Hq7UIs3r9bKenXNOj0Rj2LCltnhfj5kwhQSRyZNau7bvPj8fDOjdu2ScXl3bohYuL1+U4FxxpQhQyZ1NpRR5PB4+ZcoU3e/xcKs1tSoUjzOXTbMDgA4uFBSUkvtolYnJJ9obTk2JM7j0/e1SIqtSSkjVBgRKSglISdSGOxChlRP0viBX+Xw+maj0OVISkeKMxwEi3nq+hSiRwCtRbv47YVkJthrcW4SSSMn9tXTGmGxoaDC/r+zmJ7OWklRQMOJCBQIBkeFyJeg3AZVAwr5nkSRdI1gsFgDA669viE8aN/KMN5+evKR71/YdhYhi9LD2vlHHD7z0rILuf3A4rGx7VeRLACgqKm1jYiVecdsVBXMfvOWM0oqKqo6BQEAwdpLp8/nSMtMswyp3NbW8sWDluuSRNzAizWrhEGKvaSYDgYDo1y+giAqFMbBvt3bZ9iN31QY3rduw+UsCEI+TTK4SmeAmTAUCAZGbmysKAwERioc1AsA4TyisuhJKqQNuhh+oyDNTjFoNowRSzDB3ONOYAdvew53EuCsuHCxkyj0AoHNiRBJcZwcIs0qsFM40g6AgkgxGGM26lIoxYqIN1+FSmCyZ3a11cDklEaosluh+do4gMAX1fUNOMkCAwOyOaNvrkVij3W53M7DUvZlQW2I2o6ZFQzRqVYnJbO8oGNr5713b27PnzP/62cCSnbP75bkz7rz0qJeOOrLzCf9auavM/976OUSEA2VHTbPH23XLYQ7OQymt4Bgz4sghebmujJr65nXhcLim9axDY5QZ9UEdFostup8LiQHAqcf3Gtkp28Uqqxv+BSAOAixKESnC/uW+ysrKKLlAlAKBlJmYQ2gCYCDVJpuq3OfQaYthBfp+HsOOeR3lqm/Mz9eX7pnaWmmsfDffXPbxxk/ef3/FcgCwaNYIiBANR9wHskOJAKmEDijFGE8mgLYBCd7/Hdava1y0LV6dnQ0ogCso0zRNEwD69YN6fS/liWIUwH7pYlUyRb3iAgA6pKcrAMhq18Uo+WL3mtUbK6cl693Te0t3ev+1Yuc/ahuDmwFgxPAOfbt2Ss1bvq565bOvLL0WgLtnh4yTj+/frv2L725448HnPryKCM1JMr8HAiGUEY2Zqm1VtqPys052p1hVZW1kAQBZXFSkAZCBBV9fyjlljBhx6voPPlnWCioqKioSPp8PXbNsF4QiEstKd32U7O/eGds/2KFfMtM7Eam2Dg5TSAb1ncrwtL/PxusFI5JKKfkdEEgAyN7cf9O1s3wnAjCfnp1ILDz9iTlTAMRao2yjhqo2TQklVQcAauTIs8jrLU48a3UjKQXBdEvHqCGpZU+sEQDsRIogoRSoQ4cOlp07r9KIfDaN63YFxTMz7by+PsyIyKLrFqchRLiqqioKAB2qB3O58FF27F13cQIpKMUAwQ7kFZHKIAD4tLFRAkDJSmPV83NnDW9VzACokpKSXQB27fXdt3M6nTaLslisVUopYoyaF35eeUf/nl3m9Oye1SdpCbAfzGJCif+EEK0ePta3S8aJjS1xWrEpOB8Ank7mTigpWbEVwNaFC5d/d90QyXRbeueOOc7hFVVN9e998u2SVj8EJfgApDTZDznlWEL5S1TnlpIkJIhAi7xe7eRp95muVLvJGYNhmHoykSeb8zBShWkK1sZLpgDAV+Izichs43ZVRAkAFBUlcrMu/bzimx01u2Wn9o6Tgcw+REMMn6/E9PlKTBpytZGXlzcsL9c6tLo6GFr8WUVFQrnRhM6VMuJxVFVVBYl85qkjjhrRKdeZXt8iljY0RKqISJ53yrDz8jo63DUN8Y0A9jBGuPq51QaNGmUuX748EpUGKUgOmNp3fbsJZWN/xG/Z8lGMERn7+eTJ6/Wy1nwGumJxqeKkWzQiIiXlIu3ld5bNLV6x6dMRR7U/8qbLTruHiKTf7zngJEgGJQkwIxEOABkdO3bISU8duKO6ueFf//pqC9G+BJ1eL9j++wN+v4cAYNzZg47P65Jpq6oLlgCNTXJh4ig85ykmgUGJ77r3W/+Hc0mkEj4GABCxOAOAoGGIUT6fKaVCZqbrpIZgVC1dvX0pFRaKEUOPPqlLu5S86sZIg9ZGwaE2rOM7si+hRSY+J0XE5pVfdfvoojP6nP7yw6d8VFreMDdumJuV0qTdivxB/XIu7NYp2/bqB1seq2mq2UoEOJ1cQlEs3ak7rr949N0ZLt0ysG+Wx85CcldlHW6dcvpNLpscMDS/08WG4vTZl7ueA2AM6d7DfdxJR0xKcyt3U0NMT7OQi0vE7XbJIpG2RrupSArBDuCqlkl/fdvF4/P5lMeTGPxgPKJzBsEZCQBY/dyrxIjw4ttf3HZEr8ylY4/vcOPizzoFCgsDX7Q57PI9LmTRE4rmKYM7D+3Y3mlb9mXTv4CmxiQXkUAiBc/+Oe8TeZcIA3ukjtE51JbKlo8A4LlXqxMr2yIYIwjOvyuKWnWChMWjBJRQAGCa0iLiUZmlm8cVXX/KQykOfWB+T9vYHTW7QoPyc88efVzeBUd0c13iznBp7yyrfVlLyIHvKVrqBz8TgYik/90tk91O7bXjB+UWDOrX8U/CFBBQ4IzQHIzgtU/K3/H97a17Wt2sDgZLMG5J6d3JknLledn3MFJoCQdRXR/H2FF9R1t0NppBobK2Wcx9f+PfXnpz4StEwM5IpN2IY7o/md/JglBUwYIwNlaa6JqdrTZWNuyTg2S3MUcG11Oc8R+y53+opVjsBiypPBQJugFg8JSZQqQ3cioMfFWyvOrvUy4YNvWay8Y9fM3Tb53u9/tjrbJW4wm9hKRkTCmkpDgNAOiel3eq5khnO+vKP0pYFCN/LI0dMUYSSE3Lys4dv7Ne0cIvtnwOAHM3bVIAIMM6V1oKjyuyASAhJNrqHyImmdRTuGJRHQAszlQylJP1PcLSp39//Q4hBWrrm5Cbne684ry8u0gqNDYH8cHirbMffe7tP2sK/17mZQIUlKKybWW7bpleNnriWSNO7Nc760idjHYx09QBW+Xqr2rWv7fo88VEMMnnIwBI2Zay84uNTRd+UdqczkRcKWJm426jJhKJq3YdUjradS1Vmrz6g8WbV3+1YUNpkuOgffv2W5esKr/088+C2YrrUSKymHA0tuvWrm5j5Ua01hcq36XuqvusqlfUTF+fsP1/OmtY629yewxa98GyXZfV1e3Zule4FEJ5Aeb754f3WVzpa4XGbZ3QCa0rOqmAJV3HEkophEKGAoCQqb0wZ/6G5cvWb3snsfpLxI/vswE9e2ZHNuyM3rT22z3NGzaUlyb0h8R9dXWW7Z+urLo8Yph1CfGcQGEr/UFh3fBm8bfX2C2urwHAalhXL13f6GkJNbhhmtKUFN2+pa4hr1uOOy21Pjcqzdi6bxq/+uCTJSuJALz99OXB15+8dBcScfg/a9epDYJ/eI+a0b/zrIN99/FH6Xxu2jkrF754lTEoP/+IQyuqKWGpaRaL3SlF1PILJkxJqcjj8bDr+vWjkfn5CgCKSkuprKxMJVGq9lOAeNsyNfllOSoAoF+/WkpUOykGUCLbrrYD3pef871qJ16vl+Xn51Nh4c9LRLl/8/v9vLS0VB3AD0CtCuEPHT/nyprqcqRr9pycOEpL4fV6tfz8MlX4I5nRD0xDIgbjQO/x+z08EEgk8jrQgvR6CzgwUraanPsrsYEA4PEApaX9CChGWVmOIkroQPTg1EsfMk0Rv/fROUU4SKp4H0oriYjU1OvOu8mVkpLvX7H1zq9KSvbs3QU53A63QwfNfj/3+w+eMq6/hj6glKL/ZOze/jT6/R6eDNOj/zT9v0fM4XdkZCLWsE18XIKg1lg51up0aY3Vaw2eVN+J70vGxam9cW/sh3IN/tTA73+/UqDWWMbW79vS698vzrFtjF1rzJ3f7+fqO7GTiXf8jMGnH1tYre/Z1/99QGylP0nDAWn9OeBoHfe249Hax9Z3JXZ397333+jfz1MS6QABeb9wGRAATJo0Ke3Ka64/8z/NEa6/5qKzp1w2zvOfiN8748IL06+8+vpxbf3xrUC86ZrJF15+4fmn/Sc5wOVXXj1uzLhxOf+/4f3xph2goyqzT5+U2yeeeo/G0C4ai7UsWbb20Y9LVmy9/uqL7woHY++kZJxQzvnXDz7xxD/+dNdtN3hiMr5q/frw9kH9bQ88/PisqTdPmXRjS6j51RZTUvucrEtn/O35B2699Zr+ndNwe2NT2Bo39RV/eeL5J9pkFQcAWK1Wu8uu5QN4v6ioiBLMJxGjeO2kCwd36uK8yZQsvru+ZeWMmXP/MXXq9b1dVvuQu32Pzr3t5pvO65RtPXVXTXXD6x/UF23Z8pFxx02Tbitb9vXfHXZrp7R0593333n5Gbuj+PivM1549e47brzNYZFHE2Tzyq83z3j77U83/PG6Sy7JdGtjpbAZO+tq333uxTfe/F5dxaamdEeW+zgAbxUVFTEAql+iHhNcLtY7M9V9wfS7rx6/p2nPp9P/Pm/en2+/7tbnX3nrmSlTxvXesyfWfcaM5z/+063XTnrwsWeevuWGiy4QUlR8vqpiw8jh/S59+MkXn0qGrO19nYUZIzMslnUAalvB4fP55B03XzNRSXz57keLqs4789SLHnzsyWdPPbUgb+jA/ndAxHKqa+teev6Vd9677bpJY53uDOab/vj8qbdee50ZCQ9KT7O1X7Op9O433li6zuv1MvZ9rqvYSQMHhqXZdPqW8k3bg8GWjsOGHnEzAGSm0EVOW3zA3/72h1iOS46cev2Ep0W0abJDie4LFrwScqfoPa6//KxZqWnahWmpbjNDNzpn2nExAARrtvN4PHr2mq/K3k93W6/48/WX9Sci9R22FApBIz34XZKKGQC407UT4pFon9Kvyz7KTnfe5xk+3N5UVz3IiLfcDACkxdZtLv9mrsXCTp08sfsFAKTTTre6ci1dPvh4+awvVm8YFw6FhzIV6w0AW7fuKPl2a8WseCyS06dz+xsSe9gt3SBj3b7duvWTXt06ewHoRUVF30ml73CQKU0hEp7AosR+i89nAsC26q2PlH6zpTAebRrCNbMzAGRlOMafddZZes3O6ozsVMttnbLduS4nLgSAVJdlXHaGc4CUoVS323rVgSwKi87CqakWY595nE8A4GCxKTkZWs9YS30Hhx67DQDOOOWYK43Y7iM3b9z8fo8OOdMBUJpbP9ZhNccDQKrVvBBmmBr31Jcf3a/vHwBg5Eh8DwQIBAIUCAREJBLZFIlG3xcR8WY8Fu+ScMLH98RCocgVV1zhCgZjobQU13l2ZqZ+uHh+MWcMf572zNndOueMCUeavn706Zd2OZ02MuOR3QCwZs3KmrjJN7+3YNUrkXDz1sZQQ/v9/d8hAMTpgKZVJBJhUVOu8L+z5A1Tip2uDvacpkh00666pvkA8MgjMzc/9fw7xbubgn6C6AMAwaj2okqxN5aVlcXf/mTJeovDEf3qy69nA0Cfnl3PnvXKhwsb65sWR8MRFwA072naIZUqfzHw4dxIPBrJzMy0teVUCScYV5qW2B5Pcqu9XPSVVxaE/G8t2sxsKcaq1VvnAOCRSFPIKutcz856a5kyDZmXlzMmESQEHhLWDyprI+VOZ1ZjTDlfwgHCQDRNl7Y2n0tLSxUA1DTH5m/e2Vjdrl0GIzKbAVBDdc3inIzcupI19SsMadYOHdo3Y3td84od9U3LAcAwjOaapt0PV1Zunc1BVgAYWZevtP2Vr6KiInXFFRM7WKwpA0S0UVE2b0eaNREoYk2xa45QNEWPd2fMHl264stzTjh+8Mz+/U9xr1r1YuSqSRdMrK1r2N6uXUa/goICTUiuaVZ7GgAMPvbEU4WSHQYPHqyDW9IMQ1gONNl6Mjrm+9c1w2WznHrjlHOvtTssnSLgllfnzl8LJGok3jB58vHZadogzYaLY5LdCQCPzJh1Z4LTLKR7br/6csbFtwuWrPsWAKxMjJl81ll/Zw5LGmOaAoD2HbqO4hooIyPDLQ1ptdvt5vc2o6RoDcfbX4Zzn88n/nzzFTcqoW/+eMnqagB2brHqDofGpkyZYuMqaj17zIg/ByNyNgD58MPPvtQKoJKSkr/iOzEfiWYIk4dNsRdsraLpmX/MfRQALjxn9ACu2zUA2jc7bWvSXQ0LzxnT449Rk7TmZhWf+bx//t7NRluKfXeT7Hlkr/yLAJ3v23xq04qKisjn80mbLSUnFNcDr7y7YE0IloVNMfYsAOyO0IwmWDaFmsXO3U3xl94vXlWypbrlsUxXZhoRsbSMtL4ZOTnFgjneLy+P6U0tfHPtbmMWAKSmduCNLfK+1atXm/Ut7G+Nzbxsfx+/zWaTZtuUogCKiooFAESa+Ue6w/FWZnZa77BhPPHN56U7k9aJBgBxiHbcyobsqG6Y6X3wmY+JvmNeKVNzbt7REJveytq/3bHnuc/Lyw3Bbe+1xPgcALC6csp21sUf3717d7Bmj/FYjx47jP03oISQZBjiQEVFJQBFumttecWux5LviSiW+cinyyqqdZj9DGnbYEpt6n2PzLy7Vd9p3cZP0vo9LmgYJguFBB1IcSQC0jr2/jYiHUUADLebUnJzMztl52QGv9y49fpNmza1JE8Z0eDBg1lz3Pqo050d7JzXe2soRM8nPbzq/wAAq/6LX9XpCgAAAABJRU5ErkJggg==" alt="שרוליק אייזנשטיין" style="height: 44px; width: auto; vertical-align: middle; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.5));" />
+      <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px;">
+        <span style="color: var(--gold-light); font-weight: 700;">ליצירת קשר ודיווח:</span>
+        <span style="color: #ffffff; font-weight: 800; font-size: 14px;">שרוליק אייזנשטיין</span>
+        <a href="https://wa.me/972584218461?text=%D7%A9%D7%9C%D7%95%D7%9D%20%D7%A9%D7%A8%D7%95%D7%9C%D7%99%D7%A7%2C%20%D7%A4%D7%95%D7%A0%D7%94%20%D7%91%D7%A0%D7%95%D7%92%D7%A2%20%D7%9C%D7%90%D7%AA%D7%A8%20%D7%97%D7%9C%D7%95%D7%A7%D7%AA%20%D7%94%D7%A9%D7%A1" target="_blank" style="color: #10b981; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; background: rgba(16, 185, 129, 0.12); padding: 5px 12px; border-radius: 6px; border: 1px solid rgba(16, 185, 129, 0.35);">
+          💬 וואטסאפ: 058-4218461
+        </a>
+        <a href="tel:0584218461" style="color: #cbd5e1; text-decoration: none; font-weight: 600;">
+          📞 058-4218461
+        </a>
+        <a href="mailto:b3218461@gmail.com" style="color: #cbd5e1; text-decoration: none; font-weight: 600;">
+          ✉️ b3218461@gmail.com
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL -->
+  <div class="modal-overlay" id="takeModal">
+    <div class="modal">
+      <h3 id="modalMasechetName">קבלת מסכת</h3>
+      <p style="font-size: 13.5px; color: var(--gold-light); margin-bottom: 10px;" id="modalDafim">סדר זרעים | ס"ד דפים</p>
+
+      <div class="modal-box-info">
+        <div style="font-size: 15px; font-weight: 700; color: #ffffff; margin-bottom: 3px;">
+          האם הנך מקבל על עצמך את לימוד המסכת?
+        </div>
+        <div style="font-size: 12.5px; color: #cbd5e1;">
+          לקראת ימי ההילולא קדישא חיי"ט כסלו תשפ"ח הבעל"ט
+        </div>
+      </div>
+
+      <form id="takeForm" onsubmit="handleFormSubmit(event)">
+        <div class="form-group">
+          <label>בית כנסת *</label>
+          <select id="inputShul" style="width:100%; padding:10px 14px; border-radius:8px; background:#0f2744; color:#fff; border:1px solid var(--gold-border); font-size:14px; font-weight:600; outline:none; cursor:pointer;">
+            <option value="בית הכנסת בית אהרן וישראל - גרין פארק">בית הכנסת בית אהרן וישראל - גרין פארק</option>
+            <option value="בית הכנסת קרלין סטאלין - נוף כנרת">בית הכנסת קרלין סטאלין - נוף כנרת</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>שם מלא *</label>
+          <input type="text" id="inputName" required placeholder="למשל: ישראל אייזנשטיין">
+        </div>
+        <div class="form-group">
+          <label>מספר טלפון *</label>
+          <input type="tel" id="inputPhone" required placeholder="050-0000000">
+        </div>
+        <div class="form-group">
+          <label>4 ספרות אחרונות של ת.ז. (לאזור האישי) *</label>
+          <input type="text" id="inputId4" maxlength="4" pattern="[0-9]{4}" required placeholder="1234">
+        </div>
+        <div class="form-group">
+          <label>כתובת מייל (לתזכורות תקופתיות)</label>
+          <input type="email" id="inputEmail" placeholder="your@email.com">
+        </div>
+        <div class="checkbox-group">
+          <input type="checkbox" id="inputAnonymous">
+          <label for="inputAnonymous" style="margin-bottom: 0; cursor: pointer;">החפץ בעילום שם (שמי לא יפורסם ברשימת המסיימים)</label>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn-submit">אישור וקבלת המסכת</button>
+          <button type="button" class="btn-cancel" onclick="closeModal()">ביטול</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+    <!-- DIGITAL CONFIRMATION CARD MODAL -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal confirm-card-modal">
+      <div class="confirm-crown">👑</div>
+      <div class="confirm-badge" id="cCertShul">בית הכנסת בית אהרן וישראל - גרין פארק</div>
+      <h2 class="confirm-title">אישור קבלת מסכת - חלוקת הש"ס</h2>
+      <div class="confirm-sub">סיום ש"ס בבלי המרכזי | חיי"ט כסלו תשפ"ח</div>
+
+      <div class="confirm-details-box">
+        <div class="confirm-masechet-title" id="cCertMasechet">מסכת ברכות</div>
+        <div class="confirm-cycle-tag" id="cCertCycle">מחזור א'</div>
+        <div class="confirm-dafim-text" id="cCertDafim">סדר זרעים | דף ב' - ס"ד</div>
+        <div class="confirm-divider"></div>
+        <div id="cCertCascadeNotice" style="display:none; background:rgba(212,175,55,0.18); border:1px solid var(--gold); border-radius:8px; padding:8px 12px; margin-bottom:12px; color:var(--gold-light); font-size:14px; font-weight:700;"></div>
+        <div class="confirm-learner-label">המסכת התקבלה באהבת התורה ע"י:</div>
+        <div class="confirm-learner-name" id="cCertLearner" style="font-size:20px; font-weight:800; color:#fef08a; margin-bottom:12px;">ר' פלוני</div>
+        <div class="confirm-code-line">
+          <span>אסמכתא דיגיטלית: <strong id="cCertCode">SK-1-1-ABC</strong></span>
+          <span id="cCertTime">22/11/2026, 12:00</span>
+        </div>
+      </div>
+
+      <div class="confirm-blessing">
+        יהי רצון שזכות לימוד התורה תעמוד להשפעות טובות, שפע ברכה והצלחה ורוממות בכל העניינים!
+      </div>
+
+      <div class="confirm-actions">
+        <button type="button" class="btn-wa-share" id="btnWaShare" onclick="shareOnWhatsApp()">
+          <span>📱</span> שיתוף בוואטסאפ
+        </button>
+        <button type="button" class="btn-print-card" onclick="window.print()">
+          🖨️ שמירה / הדפסה
+        </button>
+        <button type="button" class="btn-close-confirm" onclick="closeConfirmModal()">
+          סגירה
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA BUSINESS DIAGNOSIS -->
+  <div class="cta-section">
+    <div class="cta-badge">הזדמנות מיוחדת לבעלי עסקים בקהילה</div>
+    <h3 class="cta-title">רוצה סדר, מיקוד ותהליכים שעובדים בעסק שלך?</h3>
+    <p class="cta-desc">
+      קבל שאלון אבחון עסקי מקיף וייחודי למיפוי צווארי בקבוק, ייעול תהליכים ומקסום תוצאות - במתנה וללא עלות, ישירות משרוליק אייזנשטיין.
+    </p>
+    <a href="https://srulik-eisenstein.surge.sh" target="_blank" class="cta-btn">
+      למילוי שאלון האבחון העסקי ללא עלות ⬅️
+    </a>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <p>
+      אפיון, חשיבה מערכתית ואוטומציה:
+      <a href="https://srulik-eisenstein.surge.sh" target="_blank"><strong>ישראל (שרוליק) אייזנשטיין</strong></a>
+      - ייעול תהליכים ופתרונות טכנולוגיים לעסקים וארגונים
+    </p>
+  </footer>
+
+  <script>
+    const masechtotBase = [{"id": 1, "seder": "זרעים", "name": "ברכות", "dafim": "דף ב' - ס\"ד (63)", "status": "available", "learner": ""}, {"id": 2, "seder": "זרעים", "name": "סדר זרעים", "dafim": "משניות (ללא ברכות)", "status": "available", "learner": ""}, {"id": 3, "seder": "מועד", "name": "שבת", "dafim": "דף ב' - קנ\"ז", "status": "available", "learner": ""}, {"id": 4, "seder": "מועד", "name": "עירובין", "dafim": "דף ב' - ק\"ה", "status": "available", "learner": ""}, {"id": 5, "seder": "מועד", "name": "פסחים", "dafim": "דף ב' - קכ\"א", "status": "available", "learner": ""}, {"id": 6, "seder": "מועד", "name": "שקלים", "dafim": "דף ב' - כ\"ב", "status": "available", "learner": ""}, {"id": 7, "seder": "מועד", "name": "יומא", "dafim": "דף ב' - פ\"ח", "status": "available", "learner": ""}, {"id": 8, "seder": "מועד", "name": "סוכה", "dafim": "דף ב' - נ\"ו", "status": "available", "learner": ""}, {"id": 9, "seder": "מועד", "name": "ביצה", "dafim": "דף ב' - מ'", "status": "available", "learner": ""}, {"id": 10, "seder": "מועד", "name": "ראש השנה", "dafim": "דף ב' - ל\"ה", "status": "available", "learner": ""}, {"id": 11, "seder": "מועד", "name": "תענית", "dafim": "דף ב' - ל\"א", "status": "available", "learner": ""}, {"id": 12, "seder": "מועד", "name": "מגילה", "dafim": "דף ב' - ל\"ב", "status": "available", "learner": ""}, {"id": 13, "seder": "מועד", "name": "מועד קטן", "dafim": "דף ב' - כ\"ט", "status": "available", "learner": ""}, {"id": 14, "seder": "מועד", "name": "חגיגה", "dafim": "דף ב' - כ\"ז", "status": "available", "learner": ""}, {"id": 15, "seder": "נשים", "name": "יבמות", "dafim": "דף ב' - קכ\"ב", "status": "available", "learner": ""}, {"id": 16, "seder": "נשים", "name": "כתובות", "dafim": "דף ב' - קי\"ב", "status": "available", "learner": ""}, {"id": 17, "seder": "נשים", "name": "נדרים", "dafim": "דף ב' - צ\"א", "status": "available", "learner": ""}, {"id": 18, "seder": "נשים", "name": "נזיר", "dafim": "דף ב' - ס\"ו", "status": "available", "learner": ""}, {"id": 19, "seder": "נשים", "name": "סוטה", "dafim": "דף ב' - מ\"ט", "status": "available", "learner": ""}, {"id": 20, "seder": "נשים", "name": "גיטין", "dafim": "דף ב' - צ'", "status": "available", "learner": ""}, {"id": 21, "seder": "נשים", "name": "קידושין", "dafim": "דף ב' - פ\"ב", "status": "available", "learner": ""}, {"id": 22, "seder": "נזיקין", "name": "בבא קמא", "dafim": "דף ב' - קי\"ט", "status": "available", "learner": ""}, {"id": 23, "seder": "נזיקין", "name": "בבא מציעא", "dafim": "דף ב' - קי\"ט", "status": "available", "learner": ""}, {"id": 24, "seder": "נזיקין", "name": "בבא בתרא", "dafim": "דף ב' - קע\"ו", "status": "available", "learner": ""}, {"id": 25, "seder": "נזיקין", "name": "סנהדרין", "dafim": "דף ב' - קי\"ג", "status": "available", "learner": ""}, {"id": 26, "seder": "נזיקין", "name": "מכות", "dafim": "דף ב' - כ\"ד", "status": "available", "learner": ""}, {"id": 27, "seder": "נזיקין", "name": "שבועות", "dafim": "דף ב' - מ\"ט", "status": "available", "learner": ""}, {"id": 28, "seder": "נזיקין", "name": "עדיות", "dafim": "משניות (ח' פרקים)", "status": "available", "learner": ""}, {"id": 29, "seder": "נזיקין", "name": "עבודה זרה", "dafim": "דף ב' - ע\"ו", "status": "available", "learner": ""}, {"id": 30, "seder": "נזיקין", "name": "הוריות", "dafim": "דף ב' - י\"ד", "status": "available", "learner": ""}, {"id": 31, "seder": "נזיקין", "name": "אבות", "dafim": "משניות (ו' פרקים)", "status": "available", "learner": ""}, {"id": 32, "seder": "נזיקין", "name": "אבות דר\"נ", "dafim": "אבות דרבי נתן", "status": "available", "learner": ""}, {"id": 33, "seder": "נזיקין", "name": "מס' קטנות", "dafim": "מסכתות קטנות", "status": "available", "learner": ""}, {"id": 34, "seder": "קדשים", "name": "זבחים", "dafim": "דף ב' - ק\"כ", "status": "available", "learner": ""}, {"id": 35, "seder": "קדשים", "name": "מנחות", "dafim": "דף ב' - ק\"י", "status": "available", "learner": ""}, {"id": 36, "seder": "קדשים", "name": "חולין", "dafim": "דף ב' - קמ\"ב", "status": "available", "learner": ""}, {"id": 37, "seder": "קדשים", "name": "בכורות", "dafim": "דף ב' - ס\"א", "status": "available", "learner": ""}, {"id": 38, "seder": "קדשים", "name": "ערכין", "dafim": "דף ב' - ל\"ד", "status": "available", "learner": ""}, {"id": 39, "seder": "קדשים", "name": "תמורה", "dafim": "דף ב' - ל\"ד", "status": "available", "learner": ""}, {"id": 40, "seder": "קדשים", "name": "כריתות", "dafim": "דף ב' - כ\"ח", "status": "available", "learner": ""}, {"id": 41, "seder": "קדשים", "name": "מעילה", "dafim": "דף ב' - כ\"ב", "status": "available", "learner": ""}, {"id": 42, "seder": "קדשים", "name": "תמיד", "dafim": "דף כ\"ה - ל\"ג", "status": "available", "learner": ""}, {"id": 43, "seder": "קדשים", "name": "מדות", "dafim": "משניות (ה' פרקים)", "status": "available", "learner": ""}, {"id": 44, "seder": "קדשים", "name": "קנים", "dafim": "משניות (ג' פרקים)", "status": "available", "learner": ""}, {"id": 45, "seder": "טהרות", "name": "נדה", "dafim": "דף ב' - ע\"ג", "status": "available", "learner": ""}, {"id": 46, "seder": "טהרות", "name": "סדר טהרות", "dafim": "משניות (ללא נדה)", "status": "available", "learner": ""}];
+
+    
+    function getCycleHebrew(c) {
+      const gematria = ["", "א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ז'", "ח'", "ט'", "י'", "יא'", "יב'", "יג'", "יד'", "טו'", "טז'", "יז'", "יח'", "יט'", "כ'"];
+      if (c <= 20) return 'מחזור ' + gematria[c];
+      return 'מחזור ' + c;
+    }
+
+    const cyclesData = {};
+
+    function ensureCycleExists(c) {
+      if (!cyclesData[c]) {
+        cyclesData[c] = masechtotBase.map(m => ({
+          id: m.id,
+          seder: m.seder,
+          name: m.name,
+          dafim: m.dafim,
+          status: 'available',
+          learner: '',
+          cycle: c
+        }));
+      }
+    }
+
+    // Initialize cycle 1 only
+    ensureCycleExists(1);
+
+    let currentCycle = 1;
+    let currentFilter = 'all';
+    let selectedMasechet = null;
+    let selectedCycle = 1;
+    let lastCertData = null;
+
+    function renderCycleTabs() {
+      const container = document.getElementById('cycleTabs');
+      const dashGrid = document.getElementById('cyclesDashboardGrid');
+      if (container) container.innerHTML = '';
+      if (dashGrid) dashGrid.innerHTML = '';
+
+      // Dynamically detect highest active cycle across all data
+      let highestActive = 1;
+      const cycleKeys = Object.keys(cyclesData).map(Number).filter(n => n > 0).sort((a,b)=>a-b);
+      for (const c of cycleKeys) {
+        if (cyclesData[c] && cyclesData[c].some(m => m.status === 'taken' || m.status === 'completed')) {
+          highestActive = Math.max(highestActive, c);
+        }
+      }
+      // Dynamic cycles: show ONLY cycles that actually have taken/completed masechtot (minimum 1)
+      const displayCount = Math.min(20, Math.max(1, highestActive));
+      for (let c = 1; c <= displayCount; c++) {
+        ensureCycleExists(c);
+      }
+
+      for (let c = 1; c <= displayCount; c++) {
+        const cList = cyclesData[c] || [];
+        const total = 46;
+        const cTaken = cList.filter(x => x.status === 'taken' || x.status === 'completed').length;
+        const cCompleted = cList.filter(x => x.status === 'completed').length;
+        const leftToTake = total - cTaken;
+        const leftToComplete = total - cCompleted;
+
+        const pctTaken = Math.round((cTaken / total) * 100);
+        const pctCompleted = Math.round((cCompleted / total) * 100);
+        const cHebrew = getCycleHebrew(c);
+
+        let icon = '📖';
+        if (c === 1) icon = '🏆';
+        else if (c === 2) icon = '🥈';
+        else if (c === 3) icon = '🥉';
+        else icon = '✨';
+
+        // 1. Render Tab Button
+        if (container) {
+          const btn = document.createElement('button');
+          btn.className = 'cycle-tab-btn' + (c === currentCycle ? ' active' : '');
+          btn.id = 'tabCycle' + c;
+          btn.onclick = () => switchCycle(c);
+
+          let badgeHtml = '<span class="cycle-badge" id="cBadge' + c + '">' +
+            '📥 ' + pctTaken + '% | 📖 ' + pctCompleted + '%' +
+          '</span>';
+
+          if (leftToTake <= 8 && leftToTake > 0) {
+            badgeHtml += ' <span style="font-size:11px; background:#ef4444; color:#fff; padding:2px 7px; border-radius:10px; margin-right:4px; font-weight:800;">🔥 נותרו ' + leftToTake + '!</span>';
+          } else if (leftToTake === 0 && leftToComplete > 0) {
+            badgeHtml += ' <span style="font-size:11px; background:#10b981; color:#fff; padding:2px 7px; border-radius:10px; margin-right:4px; font-weight:800;">⚡ כל המסכתות נלקחו!</span>';
+          } else if (leftToComplete === 0) {
+            badgeHtml += ' <span style="font-size:11px; background:#f59e0b; color:#060e1a; padding:2px 7px; border-radius:10px; margin-right:4px; font-weight:800;">👑 ש"ס הושלם!</span>';
+          }
+
+          btn.innerHTML = icon + ' ' + cHebrew + ' ' + badgeHtml;
+          container.appendChild(btn);
+        }
+
+        // 2. Render Dashboard Card with BOTH reception and learning bars
+        if (dashGrid) {
+          const card = document.createElement('div');
+          card.className = 'cycle-summary-card' + (c === currentCycle ? ' active' : '');
+          card.onclick = () => switchCycle(c);
+
+          let urgencyText = '';
+          if (leftToComplete === 0) {
+            urgencyText = '<div class="cycle-card-urgency" style="color:#f59e0b; font-weight:800;">👑 סיום הש"ס הושלם ונלמד במלואו! מזל טוב!</div>';
+          } else if (leftToTake === 0) {
+            urgencyText = '<div class="cycle-card-urgency" style="color:#10b981;">⚡ כל הש"ס נלקח! ' + leftToComplete + ' מסכתות בתהליך סיום!</div>';
+          } else if (leftToTake <= 10) {
+            urgencyText = '<div class="cycle-card-urgency">🔥 קרוב לסיום הש"ס! רק ' + leftToTake + ' מסכתות נותרו לקבלה!</div>';
+          } else {
+            urgencyText = '<div class="cycle-card-urgency" style="color:#94a3b8; font-weight:500;">סיום ש"ס נוסף בהתהוות</div>';
+          }
+
+          card.innerHTML = 
+            '<div class="cycle-card-header">' +
+              '<span class="cycle-card-title">' + icon + ' ' + cHebrew + '</span>' +
+              '<span class="cycle-card-pct">' + pctTaken + '% נלקח</span>' +
+            '</div>' +
+            '<div class="cycle-dual-bars">' +
+              '<div class="cycle-bar-row">' +
+                '<div class="cycle-bar-label">' +
+                  '<span>📥 קבלת מסכתות (' + cTaken + '/' + total + ')</span>' +
+                  '<span>' + pctTaken + '%</span>' +
+                '</div>' +
+                '<div class="cycle-card-bar-bg">' +
+                  '<div class="cycle-bar-reception" style="width:' + pctTaken + '%;"></div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="cycle-bar-row">' +
+                '<div class="cycle-bar-label">' +
+                  '<span>📖 סיום לימוד בפועל (' + cCompleted + '/' + total + ')</span>' +
+                  '<span>' + pctCompleted + '%</span>' +
+                '</div>' +
+                '<div class="cycle-card-bar-bg">' +
+                  '<div class="cycle-bar-learning" style="width:' + pctCompleted + '%;"></div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="cycle-card-footer">' +
+              '<span>פנויות לקבלה: <b>' + leftToTake + '</b></span>' +
+              '<span>נותרו ללימוד: <b>' + leftToComplete + '</b></span>' +
+            '</div>' +
+            urgencyText;
+
+          dashGrid.appendChild(card);
+        }
+      }
+    }
+
+    function switchCycle(c) {
+      ensureCycleExists(c);
+      currentCycle = c;
+      document.querySelectorAll('.cycle-tab-btn').forEach(btn => btn.classList.remove('active'));
+      const activeBtn = document.getElementById('tabCycle' + c);
+      if (activeBtn) activeBtn.classList.add('active');
+      renderGrid();
+    }
+
+    function getNextCycleForMasechet(mId) {
+      let c = 1;
+      while (true) {
+        ensureCycleExists(c);
+        const item = cyclesData[c].find(x => x.id === mId);
+        if (!item || item.status !== 'taken') {
+          return c;
+        }
+        c++;
+      }
+    }
+
+    
+    async function toggleCompleteMasechet(mId, cycle, isCompleted) {
+      if (!window.isGabbai) return;
+      const idx = mId - 1;
+      const newStatus = isCompleted ? 'taken' : 'completed';
+      try {
+        // Direct Firebase RTDB update
+        await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles/' + cycle + '/' + idx + '.json', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: newStatus })
+        });
+
+        // Background Sheets sync
+        const formParams = new URLSearchParams({
+          action: 'complete',
+          id: String(mId),
+          cycle: String(cycle),
+          uncomplete: isCompleted ? '1' : ''
+        });
+        fetch('https://api.contreal.io/api/endpoints/ep_oTSK3d4yucfbJ-JG?key=ctk_xSCiL0iRt7OZys-HzeClk3Krj1H_gwsrEftDygRXsws', {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: formParams.toString()
+        }).catch(e => console.warn('Sheets complete sync:', e));
+
+        ensureCycleExists(cycle);
+        const item = cyclesData[cycle].find(x => x.id === mId);
+        if (item) item.status = newStatus;
+        renderCycleTabs();
+        renderGrid();
+      } catch (err) {
+        alert('שגיאת תקשורת: ' + err.message);
+      }
+    }
+
+    function renderGrid() {
+      const isGabbai = !!(window.isGabbai);
+      const grid = document.getElementById('grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      ensureCycleExists(currentCycle);
+      const list = cyclesData[currentCycle] || cyclesData[1];
+      const filtered = list.filter(m => currentFilter === 'all' || m.seder === currentFilter);
+
+      filtered.forEach(m => {
+        const isTaken = (m.status === 'taken' || m.status === 'completed');
+        const isCompleted = (m.status === 'completed');
+        const card = document.createElement('div');
+        card.className = 'card ' + (isTaken ? 'taken' : '');
+
+        let footerContent = '';
+        if (isTaken) {
+          const nextC = getNextCycleForMasechet(m.id);
+          const progPct = (m.learned_pct !== undefined && m.learned_pct !== null) ? m.learned_pct : 0;
+          const progCount = m.learned_count || 0;
+          const progTotal = m.total_dafim || parseDafCount(m.dafim);
+          const progressHtml = ''; // Hidden for privacy
+          footerContent = (isCompleted ? '<span class="status-badge-taken" style="background:#059669; color:#fff;">👑 המסכת נלמדה וסוימה!</span>' : '<span class="status-badge-taken">✓ נלקח ע"י הלומד</span>') +
+            '<div class="learner-name">' + (m.learner || 'נלקח') + '</div>' +
+            progressHtml +
+            '<button class="btn-next-cycle" onclick="openModal(' + m.id + ', ' + nextC + ')">' +
+              '✨ קבלת המסכת ב' + getCycleHebrew(nextC) + ' ✨' +
+            '</button>' +
+            (isGabbai ? '<button onclick="releaseMasechet(' + m.id + ', ' + (m.cycle || currentCycle) + ')" style="margin-top:8px; width:100%; background:#dc2626; color:#fff; border:none; padding:6px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;">שחרור מסכת (גבאי)</button>' : '');
+        } else {
+          footerContent = '<button class="btn-take" onclick="openModal(' + m.id + ', ' + currentCycle + ')">קבלת המסכת</button>';
+        }
+
+        card.innerHTML = '<div>' +
+            '<div class="card-top">' +
+              '<span class="masechet-name">' + m.name + '</span>' +
+              '<span class="seder-tag">' + m.seder + '</span>' +
+            '</div>' +
+            '<div class="dafim-count">' + m.dafim + '</div>' +
+          '</div>' +
+          '<div class="card-footer">' +
+            footerContent +
+          '</div>';
+
+        grid.appendChild(card);
+      });
+
+      // Global calculation across all cycles:
+      let globalTaken = 0;
+      let globalCompleted = 0;
+
+      Object.keys(cyclesData).forEach(cStr => {
+        const c = Number(cStr);
+        const cList = cyclesData[c] || [];
+        let cTaken = 0;
+        let cCompleted = 0;
+        cList.forEach(x => {
+          if (x.status === 'completed' || x.learned_pct === 100) {
+            cCompleted++;
+            globalCompleted++;
+          } else if (x.status === 'taken') {
+            cTaken++;
+            globalTaken++;
+          }
+        });
+        const b = document.getElementById('cBadge' + c);
+        if (b) {
+          const compTag = cCompleted > 0 ? (' | ' + cCompleted + ' 👑') : '';
+          b.innerText = (cTaken + cCompleted) + '/46' + compTag;
+        }
+      });
+
+      // Update global community banner
+      const bannerText = document.getElementById('globalShulStatsText');
+      if (bannerText) {
+        bannerText.innerHTML = '<strong>' + (globalTaken + globalCompleted) + '</strong> מסכתות נלקחו' +
+          (globalCompleted > 0 ? ' • <span style="color:#10b981; font-weight:700;">' + globalCompleted + ' מסכתות הושלמו במלואן 👑</span>' : '');
+      }
+      const gCompBadge = document.getElementById('globalCompletedBadge');
+      const gCompCount = document.getElementById('globalCompletedCount');
+      if (gCompBadge && gCompCount) {
+        if (globalCompleted > 0) {
+          gCompBadge.style.display = 'inline-flex';
+          gCompCount.innerText = globalCompleted;
+        } else {
+          gCompBadge.style.display = 'none';
+        }
+      }
+
+      // Current cycle stats
+      const cHebrew = getCycleHebrew(currentCycle);
+      const titleElem = document.getElementById('activeCycleTitle');
+      if (titleElem) titleElem.innerText = cHebrew;
+
+      const currentCompleted = list.filter(x => x.status === 'completed' || x.learned_pct === 100).length;
+      const currentTakenOnly = list.filter(x => x.status === 'taken' && x.learned_pct !== 100).length;
+      const currentTotalActive = currentTakenOnly + currentCompleted;
+
+      document.getElementById('takenCount').innerText = currentTotalActive;
+      document.getElementById('leftCount').innerText = Math.max(0, list.length - currentTotalActive);
+      if (document.getElementById('totalCount')) {
+        document.getElementById('totalCount').innerText = list.length;
+      }
+      const cycleTotalDafim = 2980; // 2,711 דפי גמרא + 269 פרקי משניות = 2,980 יחידות לימוד
+      const cycleLearnedDafim = list.reduce((sum, x) => sum + (x.learned_count || 0), 0);
+      const dafimPct = Math.min(100, Math.round((cycleLearnedDafim / cycleTotalDafim) * 100));
+      const compSuffix = currentCompleted > 0 ? ' (' + currentCompleted + ' מסכתות הושלמו 👑)' : '';
+      document.getElementById('percentText').innerText = dafimPct + '% מהש"ס נלמד ב' + cHebrew + compSuffix;
+      document.getElementById('progressBar').style.width = dafimPct + '%';
+
+      // Update print report
+      const col1 = document.getElementById('printTableCol1');
+      const col2 = document.getElementById('printTableCol2');
+      if (col1 && col2) {
+        col1.innerHTML = '';
+        col2.innerHTML = '';
+        list.forEach((m, idx) => {
+          const isTaken = (m.status === 'taken');
+          const rowHtml = '<tr class="' + (isTaken ? 'taken-row' : '') + '">' +
+            '<td>' + m.seder + '</td>' +
+            '<td><strong>' + m.name + '</strong> <span style="font-size:9.5px; color:#555;">(' + m.dafim.replace(/דף ב' - /g, '') + ')</span></td>' +
+            '<td>' + (isTaken ? '<span class="p-learner-taken">' + m.learner + '</span>' : '<span class="p-learner-free">___________________</span>') + '</td>' +
+          '</tr>';
+          if (idx < 23) {
+            col1.innerHTML += rowHtml;
+          } else {
+            col2.innerHTML += rowHtml;
+          }
+        });
+      }
+      const printStats = document.getElementById('printStatsText');
+      if (printStats) {
+        printStats.innerText = 'תמונת מצב ' + getCycleHebrew(currentCycle) + ': ' + currentTotalActive + ' מתוך ' + list.length + ' מסכתות נלקחו (' + pct + '%)';
+      }
+      const printShul = document.getElementById('printShulTitle');
+      if (printShul) {
+        printShul.innerText = window.currentShulName || 'בית הכנסת בית אהרן וישראל - גרין פארק';
+      }
+    }
+
+    function filterSeder(seder) {
+      currentFilter = seder;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.innerText.includes(seder) || (seder === 'all' && btn.innerText.includes('כל הש"ס')));
+      });
+      renderGrid();
+    }
+
+    function openModal(id, cycle) {
+      selectedCycle = cycle || currentCycle;
+      ensureCycleExists(selectedCycle);
+      const list = cyclesData[selectedCycle] || cyclesData[1];
+      selectedMasechet = list.find(m => m.id === id);
+      if (!selectedMasechet) return;
+
+      const shulSelect = document.getElementById('inputShul');
+      if (shulSelect) {
+        shulSelect.value = window.currentShulName || 'בית הכנסת בית אהרן וישראל - גרין פארק';
+      }
+
+      document.getElementById('modalMasechetName').innerText = 'קבלת מסכת ' + selectedMasechet.name + ' (' + getCycleHebrew(selectedCycle) + ')';
+      document.getElementById('modalDafim').innerText = 'סדר ' + selectedMasechet.seder + ' | ' + selectedMasechet.dafim;
+      document.getElementById('takeModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('takeModal').classList.remove('open');
+      document.getElementById('takeForm').reset();
+      selectedMasechet = null;
+    }
+
+    async function fetchShasData() {
+      try {
+        let data = null;
+        try {
+          const res = await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles.json?t=' + Date.now());
+          if (res.ok) data = await res.json();
+        } catch (e) {
+          console.warn('Direct Firebase fetch failed, trying endpoint proxy...', e);
+        }
+        if (!data) {
+          const res = await fetch('https://api.contreal.io/api/endpoints/ep_oTSK3d4yucfbJ-JG?key=ctk_xSCiL0iRt7OZys-HzeClk3Krj1H_gwsrEftDygRXsws', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'get' })
+          });
+          const json = await res.json();
+          data = json.cycles;
+        }
+
+        if (data) {
+          Object.keys(data).forEach(cStr => {
+            const c = Number(cStr);
+            if (!c || c <= 0 || c > 20) return;
+            const items = Array.isArray(data[c]) ? data[c] : Object.values(data[c]);
+            const hasActivity = items && items.some(x => x && (x.status === 'taken' || x.status === 'completed'));
+            if (!hasActivity && c > 1) return;
+            ensureCycleExists(c);
+            if (items) {
+              items.forEach(item => {
+                if (!item) return;
+                const target = cyclesData[c].find(x => x.id === item.id);
+                if (target) {
+                  target.status = item.status || 'available';
+                  target.learner = item.learner || '';
+                }
+              });
+            }
+          });
+          renderCycleTabs();
+          renderGrid();
+        }
+      } catch (err) {
+        console.warn('Failed to load cycles:', err);
+      }
+    }
+
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      if (!selectedMasechet) return;
+
+      const submitBtn = document.querySelector('#takeForm button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'שומר ומאמת...';
+      }
+
+      const name = document.getElementById('inputName').value.trim();
+      const phone = document.getElementById('inputPhone').value.trim();
+      const id4 = document.getElementById('inputId4').value.trim();
+      const email = document.getElementById('inputEmail').value.trim();
+      const isAnon = document.getElementById('inputAnonymous').checked;
+
+      const learnerName = isAnon ? 'החפץ בעילום שם' : name;
+      let c = selectedCycle;
+      const mId = selectedMasechet.id;
+      const idx = mId - 1;
+      const mName = selectedMasechet.name;
+      const mDafim = selectedMasechet.dafim;
+      const mSeder = selectedMasechet.seder;
+      const shulSelect = document.getElementById('inputShul');
+      const shulName = (shulSelect && shulSelect.value) ? shulSelect.value : (window.currentShulName || 'בית הכנסת בית אהרן וישראל - גרין פארק');
+
+      try {
+        const cleanP = normPhone(phone);
+        const cleanId = normId4(id4);
+        const userKey = cleanP + '_' + cleanId;
+        const totalDaf = parseDafCount(mDafim);
+
+        // Find available cycle with optimistic concurrency / ETag cascading
+        let assignedCycle = c;
+        let finalItem = null;
+        for (let targetC = c; targetC <= Math.min(c + 5, 20); targetC++) {
+          const checkRes = await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles/' + targetC + '/' + idx + '.json', {
+            headers: { 'X-Firebase-ETag': 'true' }
+          });
+          const etag = checkRes.headers.get('etag');
+          const currentItem = await checkRes.json();
+          if (currentItem && currentItem.status === 'taken') {
+            continue;
+          }
+          const publicPayload = {
+            id: mId,
+            name: mName,
+            seder: mSeder,
+            dafim: mDafim,
+            status: 'taken',
+            learner: learnerName,
+            cycle: targetC,
+            shul: shulName,
+            total_dafim: totalDaf,
+            learned_count: 0,
+            learned_pct: 0,
+            user_key: userKey,
+            phone: cleanP,
+            id4: cleanId,
+            taken_at: new Date().toISOString()
+          };
+          const putHeaders = { 'Content-Type': 'application/json' };
+          if (etag) putHeaders['if-match'] = etag;
+          const putRes = await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles/' + targetC + '/' + idx + '.json', {
+            method: 'PUT',
+            headers: putHeaders,
+            body: JSON.stringify(publicPayload)
+          });
+          if (putRes.status === 412) {
+            // Concurrent collision -> rollover seamlessly to next cycle
+            continue;
+          }
+          if (putRes.ok) {
+            assignedCycle = targetC;
+            finalItem = publicPayload;
+            break;
+          }
+        }
+
+        // 2. Save / update in learners index
+        const userRes = await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/learners/' + encodeURIComponent(userKey) + '.json');
+        let existingUser = (await userRes.json()) || { name: learnerName, phone: cleanP, id4: cleanId, masechtot: [] };
+        if (!existingUser.masechtot) existingUser.masechtot = [];
+        
+        existingUser.masechtot = existingUser.masechtot.filter(x => !(Number(x.id) === Number(mId) && Number(x.cycle) === Number(assignedCycle)));
+        existingUser.masechtot.push({
+          id: mId,
+          cycle: assignedCycle,
+          cycleHebrew: getCycleHebrew(assignedCycle),
+          masechet: mName,
+          total_dafim: totalDaf,
+          shul: shulName,
+          taken_at: new Date().toISOString()
+        });
+
+        await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/learners/' + encodeURIComponent(userKey) + '.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(existingUser)
+        });
+
+        // 3. Ping Endpoint 176 in background for Sheets sync & Brevo email via urlencoded (CORS-safe)
+        const formParams = new URLSearchParams({
+          action: 'take',
+          id: String(mId),
+          cycle: String(assignedCycle),
+          masechet: mName,
+          pages: mDafim,
+          seder: mSeder,
+          name: name,
+          phone: phone,
+          id4: id4,
+          email: email,
+          is_anon: isAnon ? '1' : '',
+          shul: shulName
+        });
+        fetch('https://api.contreal.io/api/endpoints/ep_oTSK3d4yucfbJ-JG?key=ctk_xSCiL0iRt7OZys-HzeClk3Krj1H_gwsrEftDygRXsws', {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: formParams.toString()
+        }).catch(err => console.warn('Background sync ping:', err));
+
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'אישור וקבלת המסכת';
+        }
+
+        const assignedCycleHebrew = getCycleHebrew(assignedCycle);
+
+        // Local state update
+        ensureCycleExists(assignedCycle);
+        const cycleList = cyclesData[assignedCycle];
+        if (cycleList) {
+          const item = cycleList.find(x => x.id === mId);
+          if (item) {
+            item.status = 'taken';
+            item.learner = learnerName;
+          }
+        }
+
+        closeModal();
+        renderCycleTabs();
+        renderGrid();
+
+        // Show Digital Confirmation Card Modal
+        showConfirmationModal({
+          shul: shulName,
+          masechet: mName,
+          dafim: mDafim,
+          seder: mSeder,
+          cycleHebrew: assignedCycleHebrew,
+          cycle: assignedCycle,
+          learner: learnerName,
+          timestamp: Date.now(),
+          id: mId,
+          wasCascaded: assignedCycle !== c
+        });
+
+      } catch (err) {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'אישור וקבלת המסכת';
+        }
+        console.error('Take error:', err);
+        alert('חלה שגיאה בתקשורת עם השרת.');
+      }
+    }
+
+    async function releaseMasechet(id, cycle) {
+      if (!window.isGabbai) {
+        alert('פעולה זו מורשית לגבאים בלבד.');
+        return;
+      }
+      if (!confirm('האם אתה בטוח שברצונך לשחרר את המסכת?')) return;
+      const c = cycle || currentCycle;
+      const idx = id - 1;
+      const pin = localStorage.getItem('shas_gabbai_pin') || (window.currentShulGabbaiPin || '7700');
+
+      try {
+        // 1. Fetch current record to get user_key and details
+        let uKey = null;
+        try {
+          const curRes = await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles/' + c + '/' + idx + '.json');
+          const curData = await curRes.json();
+          if (curData && curData.user_key) {
+            uKey = curData.user_key;
+          } else if (curData && curData.phone && curData.id4) {
+            uKey = normPhone(curData.phone) + '_' + normId4(curData.id4);
+          }
+        } catch (e) {
+          console.warn('Error reading current public item:', e);
+        }
+
+        // 2. Direct Firebase RTDB release public_cycles
+        await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles/' + c + '/' + idx + '.json', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            status: 'available',
+            learner: '',
+            cycle: c,
+            learned_count: 0,
+            learned_pct: 0,
+            user_key: null,
+            phone: null,
+            id4: null
+          })
+        });
+
+        // 3. Delete progress
+        await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/progress/' + c + '_' + idx + '.json', {
+          method: 'DELETE'
+        });
+
+        // 4. Prune from learners index
+        if (uKey) {
+          try {
+            const uRes = await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/learners/' + encodeURIComponent(uKey) + '.json');
+            const uData = await uRes.json();
+            if (uData && Array.isArray(uData.masechtot)) {
+              uData.masechtot = uData.masechtot.filter(x => !(Number(x.id) === Number(id) && Number(x.cycle) === Number(c)));
+              await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/learners/' + encodeURIComponent(uKey) + '.json', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(uData)
+              });
+            }
+          } catch (e) {
+            console.warn('Error pruning learners record:', e);
+          }
+        }
+
+        // 5. Background Sheets sync via urlencoded (CORS-safe)
+        const formParams = new URLSearchParams({
+          action: 'release',
+          id: String(id),
+          cycle: String(c),
+          pin: pin
+        });
+        fetch('https://api.contreal.io/api/endpoints/ep_oTSK3d4yucfbJ-JG?key=ctk_xSCiL0iRt7OZys-HzeClk3Krj1H_gwsrEftDygRXsws', {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: formParams.toString()
+        }).catch(e => console.warn('Sheets release sync:', e));
+
+        ensureCycleExists(c);
+        const item = cyclesData[c].find(x => x.id === id);
+        if (item) {
+          item.status = 'available';
+          item.learner = '';
+          item.learned_count = 0;
+          item.learned_pct = 0;
+        }
+        renderCycleTabs();
+        renderGrid();
+        alert('המסכת שוחררה בהצלחה וחזרה למאגר.');
+      } catch (e) {
+        console.error('Release failed:', e);
+        alert('שגיאה בתקשורת: ' + e.message);
+      }
+    }
+
+    // CONFIRMATION MODAL FUNCTIONS
+    function showConfirmationModal(data) {
+      lastCertData = data;
+      const code = 'SK-' + data.cycle + '-' + data.id + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+      const dateStr = new Date(data.timestamp).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' });
+
+      document.getElementById('cCertShul').innerText = data.shul;
+      document.getElementById('cCertMasechet').innerText = 'מסכת ' + data.masechet;
+      document.getElementById('cCertCycle').innerText = data.cycleHebrew;
+      document.getElementById('cCertDafim').innerText = 'סדר ' + data.seder + ' | ' + data.dafim;
+      const lEl = document.getElementById("cCertLearner");
+      if (lEl) lEl.innerText = (data.learner === "החפץ בעילום שם") ? "החפץ בעילום שם" : ("ר' " + data.learner);
+      document.getElementById('cCertCode').innerText = code;
+      document.getElementById('cCertTime').innerText = dateStr;
+
+      const cascadeEl = document.getElementById('cCertCascadeNotice');
+      if (cascadeEl) {
+        if (data.wasCascaded) {
+          cascadeEl.style.display = 'block';
+          cascadeEl.innerText = 'אשריך! נרשמת למסכת ' + data.masechet + ' ב' + data.cycleHebrew;
+        } else {
+          cascadeEl.style.display = 'none';
+        }
+      }
+
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('open');
+    }
+
+    function shareOnWhatsApp() {
+      if (!lastCertData) return;
+      const text = '*אישור קבלת מסכת - חלוקת הש"ס תשפ"ח* 📜\n' +
+        lastCertData.shul + '\n\n' +
+        'זכיתי לקבל על עצמי ללמוד ולסיים בעזה"י את *מסכת ' + lastCertData.masechet + '* (' + lastCertData.cycleHebrew + ', ' + lastCertData.dafim + ')!\n\n' +
+        'להצטרפות ולסיום הש"ס יחד באתר הקהילה:\n' +
+        'https://shas-karlin.surge.sh';
+
+      window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');
+    }
+
+    // Initial render and fetch
+    renderGrid();
+    fetchShasData();
+
+    // Auto-polling every 10 seconds for real-time sync across devices
+    setInterval(fetchShasData, 10000);
+  
+    // --- PERSONAL AREA LOGIC ---
+    
+    const SHAS_ENDPOINT_URL = 'https://api.contreal.io/api/endpoints/ep_oTSK3d4yucfbJ-JG?key=ctk_xSCiL0iRt7OZys-HzeClk3Krj1H_gwsrEftDygRXsws';
+
+    
+    const MISHNA_DEFINITIONS = {
+      2: {
+        isMishna: true,
+        unitName: 'פרקים',
+        chapters: [
+          'פאה א׳','פאה ב׳','פאה ג׳','פאה ד׳','פאה ה׳','פאה ו׳','פאה ז׳','פאה ח׳',
+          'דמאי א׳','דמאי ב׳','דמאי ג׳','דמאי ד׳','דמאי ה׳','דמאי ו׳','דמאי ז׳',
+          'כלאים א׳','כלאים ב׳','כלאים ג׳','כלאים ד׳','כלאים ה׳','כלאים ו׳','כלאים ז׳','כלאים ח׳','כלאים ט׳',
+          'שביעית א׳','שביעית ב׳','שביעית ג׳','שביעית ד׳','שביעית ה׳','שביעית ו׳','שביעית ז׳','שביעית ח׳','שביעית ט׳','שביעית י׳',
+          'תרומות א׳','תרומות ב׳','תרומות ג׳','תרומות ד׳','תרומות ה׳','תרומות ו׳','תרומות ז׳','תרומות ח׳','תרומות ט׳','תרומות י׳','תרומות י״א',
+          'מעשרות א׳','מעשרות ב׳','מעשרות ג׳','מעשרות ד׳','מעשרות ה׳',
+          'מעשר שני א׳','מעשר שני ב׳','מעשר שני ג׳','מעשר שני ד׳','מעשר שני ה׳',
+          'חלה א׳','חלה ב׳','חלה ג׳','חלה ד׳',
+          'ערלה א׳','ערלה ב׳','ערלה ג׳',
+          'ביכורים א׳','ביכורים ב׳','ביכורים ג׳','ביכורים ד׳'
+        ]
+      },
+      28: {
+        isMishna: true,
+        unitName: 'פרקים',
+        chapters: ['פרק א׳','פרק ב׳','פרק ג׳','פרק ד׳','פרק ה׳','פרק ו׳','פרק ז׳','פרק ח׳']
+      },
+      31: {
+        isMishna: true,
+        unitName: 'פרקים',
+        chapters: ['פרק א׳','פרק ב׳','פרק ג׳','פרק ד׳','פרק ה׳','פרק ו׳']
+      },
+      32: {
+        isMishna: true,
+        unitName: 'פרקים',
+        count: 41
+      },
+      33: {
+        isMishna: true,
+        unitName: 'מסכתות',
+        chapters: ['אבות דרבי נתן','סופרים','שמחות','כלה','כלה רבתי','דרך ארץ רבה','דרך ארץ זוטא','פרק השלום','גרים','כותים','עבדים','ספר תורה','תפילין','ציצית','מזוזה']
+      },
+      43: {
+        isMishna: true,
+        unitName: 'פרקים',
+        chapters: ['פרק א׳','פרק ב׳','פרק ג׳','פרק ד׳','פרק ה׳']
+      },
+      44: {
+        isMishna: true,
+        unitName: 'פרקים',
+        chapters: ['פרק א׳','פרק ב׳','פרק ג׳']
+      },
+      46: {
+        isMishna: true,
+        unitName: 'פרקים',
+        chapters: [
+          'כלים א׳','כלים ב׳','כלים ג׳','כלים ד׳','כלים ה׳','כלים ו׳','כלים ז׳','כלים ח׳','כלים ט׳','כלים י׳',
+          'כלים י״א','כלים י״ב','כלים י״ג','כלים י״ד','כלים ט״ו','כלים ט״ז','כלים י״ז','כלים י״ח','כלים י״ט','כלים כ׳',
+          'כלים כ״א','כלים כ״ב','כלים כ״ג','כלים כ״ד','כלים כ״ה','כלים כ״ו','כלים כ״ז','כלים כ״ח','כלים כ״ט','כלים ל׳',
+          'אהלות א׳','אהלות ב׳','אהלות ג׳','אהלות ד׳','אהלות ה׳','אהלות ו׳','אהלות ז׳','אהלות ח׳','אהלות ט׳','אהלות י׳',
+          'אהלות י״א','אהלות י״ב','אהלות י״ג','אהלות י״ד','אהלות ט״ו','אהלות ט״ז','אהלות י״ז','אהלות י״ח',
+          'נגעים א׳','נגעים ב׳','נגעים ג׳','נגעים ד׳','נגעים ה׳','נגעים ו׳','נגעים ז׳','נגעים ח׳','נגעים ט׳','נגעים י׳',
+          'נגעים י״א','נגעים י״ב','נגעים י״ג','נגעים י״ד',
+          'פרה א׳','פרה ב׳','פרה ג׳','פרה ד׳','פרה ה׳','פרה ו׳','פרה ז׳','פרה ח׳','פרה ט׳','פרה י׳','פרה י״א','פרה י״ב',
+          'טהרות א׳','טהרות ב׳','טהרות ג׳','טהרות ד׳','טהרות ה׳','טהרות ו׳','טהרות ז׳','טהרות ח׳','טהרות ט׳','טהרות י׳',
+          'מקואות א׳','מקואות ב׳','מקואות ג׳','מקואות ד׳','מקואות ה׳','מקואות ו׳','מקואות ז׳','מקואות ח׳','מקואות ט׳','מקואות י׳',
+          'מכשירין א׳','מכשירין ב׳','מכשירין ג׳','מכשירין ד׳','מכשירין ה׳','מכשירין ו׳',
+          'זבים א׳','זבים ב׳','זבים ג׳','זבים ד׳','זבים ה׳',
+          'טבול יום א׳','טבול יום ב׳','טבול יום ג׳','טבול יום ד׳',
+          'ידים א׳','ידים ב׳','ידים ג׳','ידים ד׳',
+          'עוקצין א׳','עוקצין ב׳','עוקצין ג׳'
+        ]
+      }
+    };
+
+    function parseDafCount(dafimStr, mId) {
+      if (mId && MISHNA_DEFINITIONS[mId]) {
+        const def = MISHNA_DEFINITIONS[mId];
+        return def.chapters ? def.chapters.length : (def.count || 30);
+      }
+      if (!dafimStr) return 40;
+      const parenMatch = dafimStr.match(/\((\d+)\)/);
+      if (parenMatch) return parseInt(parenMatch[1], 10);
+      if (dafimStr.includes('משניות')) {
+        return 30;
+      }
+      const words = dafimStr.trim().split(/\s+/);
+      const lastWord = words[words.length - 1].replace(/["']/g, '');
+      let val = 0;
+      const gMap = { 'א':1,'ב':2,'ג':3,'ד':4,'ה':5,'ו':6,'ז':7,'ח':8,'ט':9,'י':10,'כ':20,'ל':30,'מ':40,'נ':50,'ס':60,'ע':70,'פ':80,'צ':90,'ק':100,'ר':200,'ש':300,'ת':400 };
+      for (const ch of lastWord) {
+        if (gMap[ch]) val += gMap[ch];
+      }
+      return val > 2 ? (val - 1) : 40;
+    }
+
+    function toHebrewGematria(num) {
+      if (!num || num <= 0) return '';
+      if (num === 15) return 'ט"ו';
+      if (num === 16) return 'ט"ז';
+      const letters = [
+        [400, 'ת'], [300, 'ש'], [200, 'ר'], [100, 'ק'],
+        [90, 'צ'], [80, 'פ'], [70, 'ע'], [60, 'ס'], [50, 'נ'], [40, 'מ'], [30, 'ל'], [20, 'כ'], [10, 'י'],
+        [9, 'ט'], [8, 'ח'], [7, 'ז'], [6, 'ו'], [5, 'ה'], [4, 'ד'], [3, 'ג'], [2, 'ב'], [1, 'א']
+      ];
+      let str = '';
+      let rem = num;
+      for (const [val, lettr] of letters) {
+        while (rem >= val) {
+          str += lettr;
+          rem -= val;
+        }
+      }
+      if (str.length === 1) return str + "'";
+      return str.slice(0, -1) + '"' + str.slice(-1);
+    }
+
+    
+    function getPersonalItemLabel(mId, itemIndex) {
+      if (mId && MISHNA_DEFINITIONS[mId]) {
+        const def = MISHNA_DEFINITIONS[mId];
+        if (def.chapters && def.chapters[itemIndex - 1]) {
+          return def.chapters[itemIndex - 1];
+        }
+        return (def.unitName === 'מסכתות' ? 'מסכת ' : 'פרק ') + toHebrewGematria(itemIndex);
+      }
+      return 'דף ' + toHebrewGematria(itemIndex + 1);
+    }
+
+    function getHebrewDafLabel(dafNum) {
+      const n = dafNum + 1; // start from daf 2 (ב)
+      return 'דף ' + toHebrewGematria(n);
+    }
+
+    // State for personal area
+    let personalSession = null; // { phone, id4, learner_name, masechtot: [] }
+    let personalActiveMasechet = null;
+    let personalLearnedSet = new Set();
+    let personalTotalDafim = 0;
+    let personalSaveTimer = null;
+
+    function openPersonalAreaModal() {
+      const modal = document.getElementById('modalPersonalArea');
+      modal.classList.add('open');
+
+      const savedPhone = localStorage.getItem('shas_user_phone');
+      const savedId4 = localStorage.getItem('shas_user_id4');
+
+      if (savedPhone && savedId4) {
+        document.getElementById('pLoginPhone').value = savedPhone;
+        document.getElementById('pLoginId4').value = savedId4;
+        executePersonalLogin(savedPhone, savedId4, true);
+      } else {
+        showPersonalLoginView();
+      }
+    }
+
+    function closePersonalAreaModal() {
+      document.getElementById('modalPersonalArea').classList.remove('open');
+      if (personalSaveTimer) {
+        clearTimeout(personalSaveTimer);
+        flushPersonalProgressSync();
+      }
+    }
+
+    function showPersonalLoginView() {
+      document.getElementById('pLoginView').style.display = 'block';
+      document.getElementById('pDashboardView').style.display = 'none';
+      document.getElementById('pLoginError').style.display = 'none';
+      const btn = document.getElementById('pBtnLogin');
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = 'כניסה לאזור האישי ⬅️';
+      }
+    }
+
+    function logoutPersonalArea() {
+      localStorage.removeItem('shas_user_phone');
+      localStorage.removeItem('shas_user_id4');
+      personalSession = null;
+      personalActiveMasechet = null;
+      personalLearnedSet = new Set();
+      document.getElementById('pLoginPhone').value = '';
+      document.getElementById('pLoginId4').value = '';
+      showPersonalLoginView();
+    }
+
+    function normPhone(p) {
+      return String(p || '').replace(/\D/g, '').replace(/^972/, '0');
+    }
+    function normId4(i) {
+      return String(i || '').replace(/\D/g, '').slice(-4);
+    }
+    async function executePersonalLogin(phoneVal, id4Val, isAuto = false) {
+      const errEl = document.getElementById('pLoginError');
+      const btn = document.getElementById('pBtnLogin');
+
+      const phone = normPhone(phoneVal);
+      const id4 = normId4(id4Val);
+
+      if (!phone || !id4) {
+        if (!isAuto) {
+          errEl.innerText = 'נא להזין מספר טלפון ו-4 ספרות אחרונות של תעודת זהות';
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = 'מתחבר ומאמת פרטים...';
+      }
+      errEl.style.display = 'none';
+
+      try {
+        const userKey = phone + '_' + id4;
+        const res = await fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/learners/' + encodeURIComponent(userKey) + '.json');
+        const data = await res.json();
+
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = 'כניסה לאזור האישי ⬅️';
+        }
+
+        if (!data || !data.masechtot || data.masechtot.length === 0) {
+          showPersonalLoginView();
+          errEl.innerText = 'לא נמצאו מסכתות רשומות לפרטים אלו';
+          errEl.style.display = 'block';
+          localStorage.removeItem('shas_user_phone');
+          localStorage.removeItem('shas_user_id4');
+          return;
+        }
+
+        // ARCHITECTURAL UNIFICATION: Cross-reference public_cycles in Firebase directly
+        const [cyclesRes, progRes] = await Promise.all([
+          fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles.json?t=' + Date.now()),
+          fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/progress.json?t=' + Date.now())
+        ]);
+        const allCycles = (await cyclesRes.json()) || {};
+        const allProgress = (await progRes.json()) || {};
+
+        // Only show masechtot that are currently status === 'taken' in public_cycles
+        const validMasechtot = [];
+        const staleMasechtot = [];
+
+        for (const m of data.masechtot) {
+          const c = Number(m.cycle) || 1;
+          const idx = Number(m.id) - 1;
+          const pubItem = (allCycles[c] && allCycles[c][idx]) ? allCycles[c][idx] : null;
+
+          if (pubItem && pubItem.status === 'taken') {
+            const prog = allProgress[c + '_' + idx] || {};
+            const learnedDafim = Array.isArray(prog.learned_dafim) ? prog.learned_dafim : [];
+            const totalD = m.total_dafim || pubItem.total_dafim || parseDafCount(m.dafim || pubItem.dafim) || 40;
+            const learnedPct = totalD > 0 ? Math.min(100, Math.round((learnedDafim.length / totalD) * 100)) : 0;
+            validMasechtot.push({
+              ...m,
+              cycle: c,
+              id: Number(m.id),
+              masechet: m.masechet || pubItem.name,
+              learned_dafim: learnedDafim,
+              learned_count: learnedDafim.length,
+              total_dafim: totalD,
+              pct: learnedPct
+            });
+          } else {
+            staleMasechtot.push(m);
+          }
+        }
+
+        // Prune stale records from learners index if any found
+        if (staleMasechtot.length > 0) {
+          data.masechtot = validMasechtot.map(x => ({
+            id: x.id,
+            cycle: x.cycle,
+            cycleHebrew: x.cycleHebrew || getCycleHebrew(x.cycle),
+            masechet: x.masechet,
+            total_dafim: x.total_dafim,
+            shul: x.shul,
+            taken_at: x.taken_at || new Date().toISOString()
+          }));
+          fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/learners/' + encodeURIComponent(userKey) + '.json', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+          }).catch(e => console.warn('Pruning stale learner record:', e));
+        }
+
+        if (validMasechtot.length === 0) {
+          showPersonalLoginView();
+          errEl.innerText = 'לא נמצאו מסכתות רשומות לפרטים אלו';
+          errEl.style.display = 'block';
+          localStorage.removeItem('shas_user_phone');
+          localStorage.removeItem('shas_user_id4');
+          return;
+        }
+
+        localStorage.setItem('shas_user_phone', phone);
+        localStorage.setItem('shas_user_id4', id4);
+
+        personalSession = {
+          phone,
+          id4,
+          learner_name: data.name || '',
+          masechtot: validMasechtot
+        };
+
+        renderPersonalDashboard();
+      } catch (err) {
+        console.error('Personal login error:', err);
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = 'כניסה לאזור האישי ⬅️';
+        }
+        showPersonalLoginView();
+        errEl.innerText = 'לא נמצאו מסכתות רשומות לפרטים אלו';
+        errEl.style.display = 'block';
+      }
+    }
+
+    async function handlePersonalLoginSubmit(e) {
+      if (e) e.preventDefault();
+      const phoneInput = document.getElementById('pLoginPhone');
+      const id4Input = document.getElementById('pLoginId4');
+      const phone = phoneInput ? phoneInput.value : localStorage.getItem('shas_user_phone');
+      const id4 = id4Input ? id4Input.value : localStorage.getItem('shas_user_id4');
+      await executePersonalLogin(phone, id4, false);
+    }
+
+    function renderPersonalDashboard() {
+      if (!personalSession || !personalSession.masechtot.length) return;
+
+      document.getElementById('pLoginView').style.display = 'none';
+      document.getElementById('pDashboardView').style.display = 'block';
+
+      const welcomeName = personalSession.learner_name || 'לומד יקר';
+      document.getElementById('pLearnerNameHeader').innerText = welcomeName;
+
+      // Populate masechtot selector
+      const selectBox = document.getElementById('pPersonalMasechetSelect');
+      selectBox.innerHTML = '';
+
+      personalSession.masechtot.forEach((m, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        const cHeb = m.cycleHebrew || getCycleHebrew(m.cycle);
+        opt.textContent = 'מסכת ' + m.masechet + ' (' + cHeb + ')';
+        selectBox.appendChild(opt);
+      });
+
+      // Show/hide selector wrapper based on count
+      const selWrap = document.getElementById('pMasechetSelectWrap');
+      if (personalSession.masechtot.length > 1) {
+        selWrap.style.display = 'block';
+      } else {
+        selWrap.style.display = 'none';
+      }
+
+      // Default select first
+      selectPersonalMasechet(0);
+    }
+
+    function onPersonalMasechetChanged() {
+      const idx = parseInt(document.getElementById('pPersonalMasechetSelect').value, 10);
+      selectPersonalMasechet(idx);
+    }
+
+    function selectPersonalMasechet(index) {
+      if (!personalSession || !personalSession.masechtot[index]) return;
+      personalActiveMasechet = personalSession.masechtot[index];
+
+      // Total dafim: from masechtotBase or parseDafCount
+      const baseM = masechtotBase.find(x => x.id === personalActiveMasechet.id);
+      const totalFromBase = baseM ? parseDafCount(baseM.dafim, baseM.id) : 40;
+      personalTotalDafim = personalActiveMasechet.total_dafim > 0 ? personalActiveMasechet.total_dafim : totalFromBase;
+
+      // Learned set from server data
+      personalLearnedSet = new Set(personalActiveMasechet.learned_dafim || []);
+
+      const cHeb = personalActiveMasechet.cycleHebrew || getCycleHebrew(personalActiveMasechet.cycle);
+      document.getElementById('pCardTitle').innerText = 'מסכת ' + personalActiveMasechet.masechet + ' (' + cHeb + ')';
+
+      const syncEl = document.getElementById('pSyncStatus');
+      if (syncEl) {
+        syncEl.innerHTML = '<span style="color:#10b981;">מעודכן ומסונכרן בענן ✔️</span>';
+      }
+
+      renderPersonalGrid();
+    }
+
+    function renderPersonalGrid() {
+      const grid = document.getElementById('pDafGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      for (let i = 1; i <= personalTotalDafim; i++) {
+        const btn = document.createElement('div');
+        const isDone = personalLearnedSet.has(i);
+        btn.className = 'p-daf-btn' + (isDone ? ' done' : '');
+        const mId = personalActiveMasechet ? personalActiveMasechet.id : 0;
+        btn.innerText = getPersonalItemLabel(mId, i) + (isDone ? ' ✔' : '');
+        btn.onclick = () => togglePersonalDaf(i);
+        grid.appendChild(btn);
+      }
+
+      updatePersonalProgressUI();
+    }
+
+    function togglePersonalDaf(dafNum) {
+      if (personalLearnedSet.has(dafNum)) {
+        personalLearnedSet.delete(dafNum);
+      } else {
+        personalLearnedSet.add(dafNum);
+      }
+      renderPersonalGrid();
+      schedulePersonalProgressSync();
+    }
+
+    function personalMarkAll(isAll) {
+      if (isAll) {
+        for (let i = 1; i <= personalTotalDafim; i++) {
+          personalLearnedSet.add(i);
+        }
+      } else {
+        personalLearnedSet.clear();
+      }
+      renderPersonalGrid();
+      schedulePersonalProgressSync();
+    }
+
+    function updatePersonalProgressUI() {
+      const count = personalLearnedSet.size;
+      const total = personalTotalDafim || 1;
+      const pct = Math.min(100, Math.round((count / total) * 100));
+
+      const pText = document.getElementById('pProgressText');
+      const mId = personalActiveMasechet ? personalActiveMasechet.id : 0;
+      const unitLabel = (mId && MISHNA_DEFINITIONS[mId]) ? (MISHNA_DEFINITIONS[mId].unitName || 'פרקים') : 'דפים';
+      if (pText) pText.innerText = count + ' מתוך ' + total + ' ' + unitLabel + ' (' + pct + '%)';
+
+      const pFill = document.getElementById('pProgressFill');
+      if (pFill) pFill.style.width = pct + '%';
+
+      const mBox = document.getElementById('pMilestoneBox');
+      if (mBox) {
+        if (pct === 0) {
+          mBox.innerHTML = '🌱 <strong>התחלה טובה!</strong> סמנו כל דף שנלמד והתקדמו לעבר סיום הש"ס המשותף.';
+          mBox.style.borderColor = 'var(--gold)';
+        } else if (pct < 25) {
+          mBox.innerHTML = '⚡ <strong>צעדים ראשונים!</strong> ' + count + ' דפים כבר נלמדו. כל הכבוד!';
+          mBox.style.borderColor = '#10b981';
+        } else if (pct < 50) {
+          mBox.innerHTML = '🌿 <strong>רבע מסכת מאחוריך!</strong> אשריך שאתה מחזיק בתורה הקדושה, המשך הלאה!';
+          mBox.style.borderColor = '#34d399';
+        } else if (pct < 75) {
+          mBox.innerHTML = '🔥 <strong>הגעת לחצי המסכת!</strong> חצי מהדרך כבר הושלמה, ביתר שאת וביתר עוז!';
+          mBox.style.borderColor = '#f59e0b';
+        } else if (pct < 100) {
+          mBox.innerHTML = '✨ <strong>כבר רואים את הסיום!</strong> שלושת רבעי מסכת! עוד מאמץ קל וזוכים להדרן!';
+          mBox.style.borderColor = '#d4af37';
+        } else {
+          mBox.innerHTML = '🏆 <strong>קול רינה וישועה באהלי צדיקים!</strong> זכית לסיים את כל המסכת! הדרן עלך מסכת קדושה!';
+          mBox.style.borderColor = '#10b981';
+        }
+      }
+    }
+
+    function schedulePersonalProgressSync() {
+      const syncEl = document.getElementById('pSyncStatus');
+      if (syncEl) {
+        syncEl.innerHTML = '<span style="color:#f59e0b;">שומר בענן... ⏳</span>';
+      }
+
+      if (personalSaveTimer) clearTimeout(personalSaveTimer);
+      personalSaveTimer = setTimeout(() => {
+        flushPersonalProgressSync();
+      }, 400);
+    }
+
+    async function flushPersonalProgressSync() {
+      if (!personalSession || !personalActiveMasechet) return;
+      const count = personalLearnedSet.size;
+      const total = personalTotalDafim || 1;
+      const pct = Math.min(100, Math.round((count / total) * 100));
+
+      const pCycle = personalActiveMasechet.cycle;
+      const pId = personalActiveMasechet.id;
+      const pIdx = pId - 1;
+      const progKey = pCycle + '_' + pIdx;
+
+      const progData = {
+        cycle: pCycle,
+        id: pId,
+        masechet: personalActiveMasechet.masechet || '',
+        learner: personalSession.learner_name || '',
+        learned_dafim: Array.from(personalLearnedSet),
+        count: count,
+        total: total,
+        pct: pct,
+        updated_at: new Date().toISOString()
+      };
+
+      const syncEl = document.getElementById('pSyncStatus');
+
+      try {
+        // Direct Firebase RTDB update for progress and public_cycles (CORS-safe & instant)
+        await Promise.all([
+          fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/progress/' + progKey + '.json', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(progData)
+          }),
+          fetch('https://mishnayot-eisenstein-default-rtdb.firebaseio.com/shas_karlin/public_cycles/' + pCycle + '/' + pIdx + '.json', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ learned_count: count, total_dafim: total, learned_pct: pct })
+          })
+        ]);
+
+        // Background sync to Endpoint 176 via urlencoded (CORS-safe non-blocking)
+        const formParams = new URLSearchParams({
+          action: 'save_progress',
+          phone: personalSession.phone,
+          id4: personalSession.id4,
+          cycle: String(pCycle),
+          id: String(pId),
+          count: String(count),
+          total: String(total),
+          pct: String(pct)
+        });
+        fetch(SHAS_ENDPOINT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: formParams.toString()
+        }).catch(err => console.warn('Background sync ping:', err));
+
+        if (syncEl) syncEl.innerHTML = '<span style="color:#10b981;">נשמר בענן בהצלחה ✔️</span>';
+        personalActiveMasechet.learned_dafim = Array.from(personalLearnedSet);
+        personalActiveMasechet.learned_count = count;
+        personalActiveMasechet.learned_pct = pct;
+
+        if (cyclesData[personalActiveMasechet.cycle]) {
+          const m = cyclesData[personalActiveMasechet.cycle].find(x => x.id === personalActiveMasechet.id);
+          if (m) {
+            m.learned_count = count;
+            m.total_dafim = total;
+            m.learned_pct = pct;
+            renderGrid();
+          }
+        }
+      } catch (err) {
+        console.error('Error saving progress:', err);
+        if (syncEl) syncEl.innerHTML = '<span style="color:#ef4444;">שגיאת תקשורת בשמירה בענן</span>';
+      }
+    }
+
+    // Auto-login / auto-open personal area from direct email link
+    function checkUrlForPersonalArea() {
+      const pPersonal = urlParams.get('personal') || urlParams.get('area');
+      const pPhone = urlParams.get('phone');
+      const pId4 = urlParams.get('id4');
+      if (pPersonal === '1' || pPersonal === 'personal' || (pPhone && pId4)) {
+        setTimeout(() => {
+          openPersonalAreaModal();
+          if (pPhone && pId4) {
+            const pInput = document.getElementById('pLoginPhone');
+            const iInput = document.getElementById('pLoginId4');
+            if (pInput) pInput.value = pPhone;
+            if (iInput) iInput.value = pId4;
+            executePersonalLogin(pPhone, pId4, false);
+          }
+        }, 400);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', checkUrlForPersonalArea);
+    } else {
+      checkUrlForPersonalArea();
+    }
+</script>
+
+  <!-- PRINTABLE REPORT FOR BULLETIN BOARD (VISIBLE ONLY IN PRINT) -->
+  <div id="printableReport">
+    <div class="p-bsd">בס"ד</div>
+    <div class="p-header">
+      <div class="p-shul-title" id="printShulTitle">בית הכנסת בית אהרן וישראל - גרין פארק</div>
+      <div class="p-main-title">לוח חלוקת הש"ס המרכזי - חיי"ט כסלו תשפ"ז - חיי"ט כסלו תשפ"ח</div>
+      <div class="p-sub-title">בכל שנה בימי ההילולא קדישא מסיימים יחד את ש"ס בבלי כולו | זכות לימוד התורה תעמוד לכל הלומדים והמסייעים</div>
+    </div>
+
+    <div class="p-columns">
+      <div class="p-col">
+        <table class="p-table">
+          <thead>
+            <tr>
+              <th style="width: 16%;">סדר</th>
+              <th style="width: 38%;">מסכת (דפים)</th>
+              <th style="width: 46%;">שם הלומד המסיים</th>
+            </tr>
+          </thead>
+          <tbody id="printTableCol1"></tbody>
+        </table>
+      </div>
+      <div class="p-col">
+        <table class="p-table">
+          <thead>
+            <tr>
+              <th style="width: 16%;">סדר</th>
+              <th style="width: 38%;">מסכת (דפים)</th>
+              <th style="width: 46%;">שם הלומד המסיים</th>
+            </tr>
+          </thead>
+          <tbody id="printTableCol2"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="p-footer">
+      <span id="printStatsText">תמונת מצב: 0 מתוך 46 מסכתות נלקחו (0%)</span>
+      <span>להצטרפות ולקיחת מסכת באתר הקהילה: shas-karlin.surge.sh</span>
+    </div>
+  </div>
+
+
+  <!-- PERSONAL AREA MODAL -->
+  <div class="modal-overlay" id="modalPersonalArea">
+    <div class="modal-content personal-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px solid rgba(212,175,55,0.3); padding-bottom:12px; margin-bottom:16px;">
+        <div style="font-size:20px; font-weight:800; color:var(--gold-light); display:flex; align-items:center; gap:8px;">
+          <span>📖</span>
+          <span>אזור אישי ללומדים - מעקב ועדכון התקדמות</span>
+        </div>
+        <button class="modal-close" onclick="closePersonalAreaModal()" style="font-size:24px; background:none; border:none; color:#cbd5e1; cursor:pointer;">&times;</button>
+      </div>
+
+      <!-- VIEW 1: LOGIN -->
+      <div id="pLoginView">
+        <div style="background:rgba(15, 39, 68, 0.7); border:1px solid var(--gold-border); border-radius:12px; padding:20px; margin-bottom:16px;">
+          <div style="font-size:16px; font-weight:700; color:var(--gold-light); margin-bottom:8px;">
+            שלום עליכם! כניסה לאזור האישי
+          </div>
+          <div style="font-size:13.5px; color:#cbd5e1; line-height:1.5; margin-bottom:16px;">
+            הזינו את מספר הטלפון ו-4 ספרות אחרונות של תעודת הזהות שהזנתם בעת קבלת המסכת, כדי לצפות במסכתות שלכם ולעדכן את הדפים שלמדתם:
+          </div>
+
+          <div id="pLoginFormContainer">
+            <div class="form-group" style="margin-bottom:14px;">
+              <label for="pLoginPhone">מספר טלפון *</label>
+              <input type="tel" id="pLoginPhone" placeholder="לדוגמה: 058-4218461" autocomplete="off" data-lpignore="true" required style="direction:ltr; text-align:right;" onkeydown="if(event.key==='Enter') handlePersonalLoginSubmit()">
+            </div>
+
+            <div class="form-group" style="margin-bottom:18px;">
+              <label for="pLoginId4">4 ספרות אחרונות של תעודת זהות *</label>
+              <input type="tel" id="pLoginId4" maxlength="4" placeholder="1234" inputmode="numeric" autocomplete="one-time-code" data-lpignore="true" required style="direction:ltr; text-align:center; font-size:18px; letter-spacing:4px;" onkeydown="if(event.key==='Enter') handlePersonalLoginSubmit()">
+            </div>
+
+            <button type="button" id="pBtnLogin" onclick="handlePersonalLoginSubmit()" class="btn-take" style="width:100%; padding:12px; font-size:16px; font-weight:800;">
+              כניסה לאזור האישי ⬅️
+            </button>
+
+            <div id="pLoginError" style="display:none; color:#fca5a5; background:rgba(239,68,68,0.18); border:1.5px solid #ef4444; border-radius:8px; padding:12px; margin-top:14px; font-weight:700; font-size:14px; text-align:center;">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: DASHBOARD (TRACTATES & DAF GRID) -->
+      <div id="pDashboardView" style="display:none;">
+        <!-- Top learner greeting & switch button -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:rgba(15, 39, 68, 0.6); border:1px solid var(--gold-border); border-radius:10px; padding:12px 16px; margin-bottom:16px;">
+          <div style="font-size:16px; color:#e2e8f0;">
+            שלום לר' <span id="pLearnerNameHeader" style="color:var(--gold-light); font-weight:800;"></span> הי"ו!
+          </div>
+          <button onclick="logoutPersonalArea()" style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.4); border-radius:6px; padding:5px 12px; font-size:12.5px; font-weight:700; cursor:pointer;">
+            החלפת לומד / יציאה
+          </button>
+        </div>
+
+        <!-- Masechet dropdown selector if multiple -->
+        <div id="pMasechetSelectWrap" class="p-ident-box" style="display:none;">
+          <label style="font-size:14px; font-weight:700; color:var(--gold-light);">בחירת מסכת לעדכון:</label>
+          <select class="p-ident-select" id="pPersonalMasechetSelect" onchange="onPersonalMasechetChanged()"></select>
+        </div>
+
+        <!-- Tractate card -->
+        <div class="p-card">
+          <div class="p-card-header">
+            <div>
+              <span class="p-title" id="pCardTitle">מסכת</span>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn-quick" style="background:#059669; color:#fff; border:none; padding:7px 16px; border-radius:6px; font-weight:700; font-size:13px; cursor:pointer;" onclick="personalMarkAll(true)">✔️ סמן הכל</button>
+              <button class="btn-quick" style="background:rgba(255,255,255,0.1); color:#94a3b8; border:1px solid rgba(255,255,255,0.2); padding:7px 14px; border-radius:6px; font-weight:600; font-size:12.5px; cursor:pointer;" onclick="personalMarkAll(false)">נקה הכל</button>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:700; color:#cbd5e1;">
+            <span>התקדמות בלימוד המסכת:</span>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <span id="pSyncStatus" style="font-size:12px; font-weight:600;"></span>
+              <span id="pProgressText" style="color:#10b981; font-size:15px;">0 מתוך 0 דפים (0%)</span>
+            </div>
+          </div>
+
+          <div class="p-progress-track">
+            <div class="p-progress-fill" id="pProgressFill"></div>
+          </div>
+
+          <div class="p-milestone" id="pMilestoneBox">
+            התחלה טובה! סמנו כל דף שנלמד וראו את ההתקדמות אל עבר הסיום המשותף.
+          </div>
+
+          <div style="margin-top:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <div style="font-size:13.5px; font-weight:700; color:var(--gold-light);">רשימת הדפים (לחיצה על דף מסמנת V / ביטול):</div>
+              <div style="font-size:12px; color:var(--text-muted);">* נשמר ומסונכרן אוטומטית בענן</div>
+            </div>
+            <div class="p-daf-grid" id="pDafGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:center; margin-top:14px;">
+        <button class="btn-take" style="padding:10px 28px; font-size:14px;" onclick="closePersonalAreaModal()">סגירה וחזרה ללוח הש"ס</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

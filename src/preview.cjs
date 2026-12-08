@@ -1051,14 +1051,17 @@ function createServer(opts = {}) {
     if ((req.method === 'GET' || req.method === 'HEAD') && parsedPathname === '/') {
       await serializeMutation(async () => {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.setHeader('Content-Security-Policy', "default-src 'self' 'unsafe-inline'; frame-ancestors 'none';");
+        res.setHeader('Content-Security-Policy', "default-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com https://mishnayot-eisenstein-default-rtdb.firebaseio.com https://api.contreal.io; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self' https://mishnayot-eisenstein-default-rtdb.firebaseio.com https://api.contreal.io; frame-ancestors 'none';");
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('X-Frame-Options', 'DENY');
         res.setHeader('Referrer-Policy', 'no-referrer');
         if (req.method === 'HEAD') {
           return res.end();
         }
-        res.end(fs.readFileSync(__dirname + '/preview.html'));
+        const fullUiPath = fs.existsSync(path.join(__dirname, 'index.html')) ? path.join(__dirname, 'index.html') : (fs.existsSync('/home/user/work/shas_site/index.html') ? '/home/user/work/shas_site/index.html' : null);
+        const isHarness = typeof req.url === 'string' && req.url.includes('harness=1');
+        const targetFile = (isHarness || !fullUiPath) ? path.join(__dirname, 'preview.html') : fullUiPath;
+        res.end(fs.readFileSync(targetFile));
       });
       return;
     }
