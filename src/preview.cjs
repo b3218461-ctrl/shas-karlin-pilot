@@ -183,7 +183,7 @@ function restoreStateFromCheckpoint(checkpointData) {
   }
 
   const isDeploy = process.env.NODE_ENV === 'production' ||
-                   process.env.SHAS_DEPLOY === 1 ||
+                   process.env.SHAS_DEPLOY === '1' ||
                    process.env.SHAS_PILOT_MODE === 'production';
 
   let parsed = null;
@@ -270,7 +270,15 @@ function restoreStateFromCheckpoint(checkpointData) {
   // Write checkpoint to active checkpoint path (if configured) before committing memory state
   const activeCp = getActiveCheckpointPath();
   if (activeCp) {
-    fsLocal.writeFileSync(activeCp, JSON.stringify(chkObj), { mode: 0o600 });
+    const temp = activeCp + '.tmp.' + Date.now();
+    try {
+      fsLocal.writeFileSync(temp, JSON.stringify(chkObj), { mode: 0o600 });
+      fsLocal.renameSync(temp, activeCp);
+    } finally {
+      if (fsLocal.existsSync(temp)) {
+        try { fsLocal.unlinkSync(temp); } catch (_) {}
+      }
+    }
   }
 
   // Atomic commit: all state variables swapped together

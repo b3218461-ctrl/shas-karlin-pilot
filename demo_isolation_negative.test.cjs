@@ -170,10 +170,13 @@ console.log(JSON.stringify({ demoBlocked: true }));
 });
 
 
+
 test('atomic rollback on restoreStateFromCheckpoint mid-failure leaves previous state 100% intact', async () => {
   const preview = require('./preview.cjs');
+  const { hash } = require('./engine.cjs');
   const eBefore = preview.getEngine();
   const aBefore = preview.getAuth();
+  const outboxBefore = preview.getOutbox();
 
   // Create a known state in memory
   try { eBefore.createCommunity('atomic-test-comm'); } catch {}
@@ -182,56 +185,112 @@ test('atomic rollback on restoreStateFromCheckpoint mid-failure leaves previous 
   try { eBefore.addCommunityMembership('atomic-test-comm', 'user-atomic'); } catch {}
 
   const snapBefore = eBefore.snapshot();
+  const authSnapBefore = aBefore.snapshot();
   assert.ok(snapBefore.communities.includes('atomic-test-comm'));
 
-  // Attempt to restore corrupt payload (fails during validation or parsing)
+  preview.setReconciliationRequired(true, 'reconciliation-test-lock');
+  const recBefore = preview.isReconciliationRequired();
+
+  // Construct payload with perfectly valid SHA-256 that fails inside Auth.restore after passing sha256 check
+  const corruptPayloadObj = {
+    engine: eBefore.snapshot(),
+    auth: { version: 1, members: 12345 } // non-iterable members causes Auth.restore to throw TypeError
+  };
+  const payloadStr = JSON.stringify(corruptPayloadObj);
+  const validSha256 = hash(payloadStr);
+
   assert.throws(() => {
     preview.restoreStateFromCheckpoint({
-      payload: JSON.stringify({ engine: { version: 1, corrupt: true }, auth: { version: 2 } }),
-      sha256: 'invalid-sha'
+      payload: payloadStr,
+      sha256: validSha256
     });
-  }, /CHECKPOINT_CORRUPT/);
+  }, (err) => {
+    return err instanceof TypeError;
+  });
 
   // Verify memory state is completely unchanged
   const eAfter = preview.getEngine();
-  const snapAfter = eAfter.snapshot();
-  assert.deepEqual(snapAfter, snapBefore, 'Engine snapshot must be perfectly identical after failed restore');
+  assert.equal(eAfter, eBefore);
+  assert.deepEqual(eAfter.snapshot(), snapBefore, 'Engine snapshot must be perfectly identical after failed restore');
+
+  const aAfter = preview.getAuth();
+  assert.equal(aAfter, aBefore);
+  assert.deepEqual(aAfter.snapshot(), authSnapBefore, 'Auth snapshot must be perfectly identical after failed restore');
+
+  assert.equal(preview.getOutbox(), outboxBefore, 'Outbox instance must be identical');
+  assert.equal(preview.isReconciliationRequired(), recBefore, 'Reconciliation state must remain unchanged');
+
+  // Reset reconciliation state to clean up
+  preview.setReconciliationRequired(false);
 });
 
-test('demo link token created via Auth.issueLink is rejected in deployment mode', async () => {
-  const a = new Auth();
-  a.provision('demo-user', 'demo', 'MEMBER');
-  const demoToken = a.issueLink('demo-user', 'demo');
+test('demo link token created via Auth.issueLink is rejected in deployment mode while real user succeeds', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'shas-demo-iso-'));
+  const tmpCp = path.join(tmpDir, 'checkpoint.json');
 
-  const childScript = `
-const assert = require('node:assert/strict');
-const { dispatch, newClient, areDemoAccountsEnabled } = require('./preview.cjs');
+  try {
+    const e = new Engine();
+    e.createCommunity('real-comm');
+    e.createPeriod('real-comm', 'p-2026', 'OPEN');
+    e.registerItem('real-comm', 'p-2026', 'berakhot', 64);
+    e.createGlobalAccount('real-user', {
+      name: 'Real User',
+      phone: '0501111111',
+      last4: '1111',
+      email: 'real@example.com'
+    });
+    e.addCommunityMembership('real-comm', 'real-user');
 
-assert.equal(areDemoAccountsEnabled(), false);
+    const a = new Auth();
+    a.provision('real-user', 'real-comm', 'MEMBER');
+    const realToken = a.issueLink('real-user', 'real-comm');
 
-const c = newClient();
-assert.throws(() => {
-  dispatch('login', { token: '${demoToken}', communityId: 'demo' }, c);
-}, /INVALID_LINK|ACCOUNT_NOT_FOUND|DEMO_ACCOUNTS_DISABLED/);
+    // Provision demo account and create demo token
+    a.provision('demo-member', 'real-comm', 'MEMBER');
+    const demoToken = a.issueLink('demo-member', 'real-comm');
 
-console.log(JSON.stringify({ demoTokenBlocked: true }));
-`;
+    checkpoint.save(e, tmpCp, a);
 
-  const child = spawnSync(process.execPath, ['-e', childScript], {
-    cwd: __dirname,
-    env: {
-      ...process.env,
-      NODE_ENV: 'production',
-      SHAS_DEPLOY: '1',
-      SHAS_PILOT_MODE: 'production',
-      SHAS_FIREBASE_SYNC: '1',
-      SHAS_PILOT_FIREBASE_KEY: 'key'
-    },
-    encoding: 'utf8'
-  });
+    const childScript = [
+      "const assert = require('node:assert/strict');",
+      "const { dispatch, newClient, areDemoAccountsEnabled } = require('./preview.cjs');",
+      "",
+      "assert.equal(areDemoAccountsEnabled(), false, 'demo accounts must be disabled in deployment');",
+      "",
+      "const c1 = newClient();",
+      "const loginRes = dispatch('login', { token: '" + realToken + "', communityId: 'real-comm' }, c1);",
+      "assert.equal(loginRes.owner, 'real-user', 'real user login must succeed');",
+      "",
+      "const c2 = newClient();",
+      "assert.throws(() => {",
+      "  dispatch('login', { token: '" + demoToken + "', communityId: 'real-comm' }, c2);",
+      "}, (err) => {",
+      "  return err && err.message === 'DEMO_ACCOUNTS_DISABLED';",
+      "}, 'demo account token must be strictly rejected with DEMO_ACCOUNTS_DISABLED');",
+      "",
+      "console.log(JSON.stringify({ ok: true, realUserLogged: true, demoBlocked: true }));"
+    ].join('\n');
 
-  assert.equal(child.status, 0, 'child process exited cleanly: ' + child.stderr);
-  const result = JSON.parse(child.stdout.trim());
-  assert.equal(result.demoTokenBlocked, true);
+    const child = spawnSync(process.execPath, ['-e', childScript], {
+      cwd: __dirname,
+      env: {
+        ...process.env,
+        NODE_ENV: 'production',
+        SHAS_DEPLOY: '1',
+        SHAS_PILOT_MODE: 'production',
+        SHAS_FIREBASE_SYNC: '1',
+        SHAS_PILOT_FIREBASE_KEY: 'test-sync-key',
+        SHAS_DEMO_CHECKPOINT: tmpCp
+      },
+      encoding: 'utf8'
+    });
+
+    assert.equal(child.status, 0, 'child process exited cleanly: ' + child.stderr);
+    const result = JSON.parse(child.stdout.trim());
+    assert.equal(result.ok, true);
+    assert.equal(result.realUserLogged, true);
+    assert.equal(result.demoBlocked, true);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
-

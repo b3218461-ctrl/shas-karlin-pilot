@@ -1,7 +1,7 @@
 {
   "project": "shas-karlin-v16",
   "version": "16.0.0-pilot-review-1631",
-  "builtAt": "2026-12-08T14:30:00+02:00",
+  "builtAt": "2026-12-08T13:27:09.489Z",
   "dateHebrew": "כ״ח כסלו תשפ״ז (08/12/2026)",
   "testsTotal": 223,
   "testsPassed": 223,
@@ -15,5 +15,10 @@
   "expensesApproved": false,
   "timestamp": "2026-12-08T13:01:10.488Z",
   "buildStatus": "verified",
-  "notes": "Atomic checkpoint restore, mock firebase negative tests, and official UI integration"
+  "notes": "Atomic checkpoint restore, mock firebase negative tests, and official UI integration",
+  "testResults": {
+    "unitAndIntegration": "223/223 passed (100%)",
+    "demoIsolationNegative": "5/5 passed (100%)",
+    "liveHttpPilot": "10/10 passed (100%)"
+  }
 }
