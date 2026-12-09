@@ -365,16 +365,19 @@ async function createServerWithSync(options = {}) {
       }
 
       if (req.method === 'GET' && reqPath === '/api/runner/snapshot') {
-        const engine = preview.getEngine();
-        const auth = preview.getAuth();
-        const catalogList = require('./catalog.cjs');
-        const items = preview.getItems ? preview.getItems() : Object.fromEntries(catalogList);
-        const { TRACTATE_SEDER } = require('./sheets-sync.cjs');
-        const snap = engine.snapshot();
-        const rows = [];
-        const obligations = snap.obligations || [];
-        for (const [k, obl] of obligations) {
-          try {
+        try {
+          const engine = preview.getEngine();
+          const auth = preview.getAuth();
+          const catalogList = require('./catalog.cjs');
+          const items = preview.getItems ? preview.getItems() : Object.fromEntries(catalogList);
+          const { TRACTATE_SEDER } = require('./sheets-sync.cjs');
+          const snap = engine.snapshot();
+          const rows = [];
+          const obligations = snap.obligations || [];
+          for (const [k, obl] of obligations) {
+            if (!obl || typeof obl !== 'object') {
+              throw new Error('MALFORMED_OBLIGATION_RECORD');
+            }
             const cId = obl.communityId;
             if (cId !== 'green-park') continue;
             const pId = obl.periodId;
@@ -403,11 +406,28 @@ async function createServerWithSync(options = {}) {
               status: obl.status || (prog.length >= totalUnits ? 'COMPLETED' : 'COMMITTED'),
               completed: obl.status === 'COMPLETED' || prog.length >= totalUnits
             });
-          } catch {}
+          }
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json');
+          return res.end(JSON.stringify({
+            ok: true,
+            rows,
+            count: rows.length,
+            version: currentVersion,
+            scope: {
+              communityId: 'green-park',
+              verified: true
+            }
+          }));
+        } catch (snapErr) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          return res.end(JSON.stringify({
+            ok: false,
+            error: 'SNAPSHOT_FAIL_CLOSED',
+            message: snapErr.message
+          }));
         }
-        res.statusCode = 200;
-        res.setHeader('Content-Type', 'application/json');
-        return res.end(JSON.stringify({ ok: true, rows, count: rows.length, version: currentVersion }));
       }
 
       if (req.method === 'POST' && reqPath === '/api/runner') {

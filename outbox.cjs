@@ -22,6 +22,7 @@ class Outbox {
     delivered: 0,
     failed: 0,
     deadLetter: 0,
+    uncertain: 0,
     skippedOptOut: 0,
     duplicatesBlocked: 0
   };
@@ -37,7 +38,6 @@ class Outbox {
     if (!email || typeof email !== 'string') throw Error('INVALID_EMAIL');
     const normalized = email.trim().toLowerCase();
     this.#optOuts.add(JSON.stringify([normalized, category]));
-    if (category !== 'ALL') this.#optOuts.add(JSON.stringify([normalized, category]));
     return { email: normalized, category, optedOut: true };
   }
 
@@ -85,7 +85,7 @@ class Outbox {
     const existingId = this.#dedupMap.get(computedDedup);
     if (existingId) {
       const existing = this.#messages.get(existingId);
-      if (existing && ['PENDING', 'PROCESSING', 'DELIVERED'].includes(existing.status)) {
+      if (existing && ['PENDING', 'PROCESSING', 'DELIVERED', 'UNCERTAIN'].includes(existing.status)) {
         this.#stats.duplicatesBlocked++;
         return {
           queued: false,
@@ -170,32 +170,89 @@ class Outbox {
       });
   }
 
-  async processBatch({ limit = 10, transport = null, mockBrevo = null, onMessageDelivered = null } = {}) {
+  async processBatch({
+    limit = 10,
+    transport = null,
+    mockBrevo = null,
+    onMessageProcessing = null,
+    onMessageDelivered = null,
+    quotaHeadroom = 20
+  } = {}) {
     if (!transport && !mockBrevo) throw Error('TRANSPORT_REQUIRED');
     const pending = this.getPendingMessages().slice(0, limit);
     const results = [];
 
     for (const msg of pending) {
-      // Check quota before sending if mockBrevo or transport provided
+      if (this.#optOuts.has(JSON.stringify([msg.to, msg.category])) || this.#optOuts.has(JSON.stringify([msg.to, 'ALL']))) {
+        msg.status = 'SKIPPED_OPT_OUT';
+        msg.updatedAt = this.#clock();
+        this.#stats.skippedOptOut++;
+        results.push({ id: msg.id, success: false, skipped: true, reason: 'OPT_OUT' });
+        continue;
+      }
+
+      // Check quota inside batch before each send
       const quotaChecker = mockBrevo || (transport && typeof transport.getQuotaStatus === 'function' ? transport : null);
       if (quotaChecker) {
-        const q = quotaChecker.getQuotaStatus();
-        if (q && q.isExceeded) {
+        let q;
+        try {
+          q = await quotaChecker.getQuotaStatus();
+        } catch (e) {
+          q = null;
+        }
+        // Fail closed if quota is unknown
+        if (!q || q.isUnknown) {
           return {
             processed: results.length,
             paused: true,
-            reason: 'QUOTA_EXCEEDED',
+            reason: 'QUOTA_UNKNOWN',
+            results
+          };
+        }
+        const effectiveHeadroom = typeof quotaHeadroom === 'number' ? quotaHeadroom : 20;
+        const isExceeded = q.isExceeded || (typeof q.remaining === 'number' && q.remaining <= 0);
+        const isUnderHeadroom = typeof q.remaining === 'number' && q.remaining <= effectiveHeadroom;
+        if (isExceeded || isUnderHeadroom) {
+          return {
+            processed: results.length,
+            paused: true,
+            reason: isExceeded ? 'QUOTA_EXCEEDED' : 'QUOTA_HEADROOM_PROTECTION',
+            quota: q,
             results
           };
         }
       }
 
+      // CAS check: only PENDING message can be transitioned to PROCESSING
+      if (msg.status !== 'PENDING') {
+        results.push({ id: msg.id, success: false, error: 'CAS_CONFLICT_NOT_PENDING' });
+        continue;
+      }
+
+      // Transition to PROCESSING
       msg.status = 'PROCESSING';
+      msg.cas = (msg.cas || 0) + 1;
       msg.attempts++;
       msg.updatedAt = this.#clock();
 
+      // Persist CAS-durable PROCESSING state BEFORE sending
+      if (typeof onMessageProcessing === 'function') {
+        try {
+          await onMessageProcessing(msg);
+        } catch (casErr) {
+          // Pre-send CAS persistence failed: message was NOT sent.
+          // Move to UNCERTAIN for manual review, with no auto-retry.
+          msg.status = 'UNCERTAIN';
+          msg.lastError = 'PRE_SEND_CAS_FAILED: ' + casErr.message;
+          this.#stats.uncertain = (this.#stats.uncertain || 0) + 1;
+          results.push({ id: msg.id, success: false, uncertain: true, error: msg.lastError });
+          continue;
+        }
+      }
+
+      let sendRes;
+      let sendSucceeded = false;
       try {
-        let sendRes;
         if (mockBrevo) {
           sendRes = await mockBrevo.sendTransacEmail({
             to: [{ email: msg.to }],
@@ -210,18 +267,22 @@ class Outbox {
             htmlContent: msg.htmlContent
           });
         }
-
-        msg.status = 'DELIVERED';
-        msg.deliveredAt = this.#clock();
-        msg.lastError = null;
-        this.#stats.delivered++;
-        if (typeof onMessageDelivered === 'function') {
-          await onMessageDelivered(msg);
-        }
-        results.push({ id: msg.id, success: true, result: sendRes });
+        sendSucceeded = true;
       } catch (err) {
         msg.lastError = err.message;
-        if (msg.attempts >= msg.maxRetries) {
+        const isUncertain = err.uncertain ||
+                            err.name === 'TimeoutError' ||
+                            err.code === 'ETIMEDOUT' ||
+                            err.code === 'ECONNRESET' ||
+                            err.message.includes('UNCERTAIN') ||
+                            err.message.includes('TIMEOUT') ||
+                            err.message.includes('CRASH');
+
+        if (isUncertain) {
+          msg.status = 'UNCERTAIN';
+          this.#stats.uncertain = (this.#stats.uncertain || 0) + 1;
+          results.push({ id: msg.id, success: false, uncertain: true, error: err.message });
+        } else if (msg.attempts >= msg.maxRetries) {
           msg.status = 'DEAD_LETTER';
           this.#stats.deadLetter++;
           results.push({ id: msg.id, success: false, deadLetter: true, error: err.message });
@@ -230,6 +291,32 @@ class Outbox {
           this.#stats.failed++;
           results.push({ id: msg.id, success: false, retry: true, error: err.message });
         }
+        continue;
+      }
+
+      if (sendSucceeded) {
+        msg.status = 'DELIVERED';
+        msg.deliveredAt = this.#clock();
+        msg.lastError = null;
+        msg.cas = (msg.cas || 0) + 1;
+
+        if (typeof onMessageDelivered === 'function') {
+          try {
+            await onMessageDelivered(msg);
+          } catch (postDeliveryErr) {
+            // Provider accepted and sent, but post-delivery CAS failed!
+            // Must NEVER return PENDING (which causes duplicate email send)!
+            // Move to UNCERTAIN for manual review!
+            msg.status = 'UNCERTAIN';
+            msg.lastError = 'POST_DELIVERY_CAS_FAILED: ' + postDeliveryErr.message;
+            this.#stats.uncertain = (this.#stats.uncertain || 0) + 1;
+            results.push({ id: msg.id, success: false, uncertain: true, error: msg.lastError });
+            continue;
+          }
+        }
+
+        this.#stats.delivered++;
+        results.push({ id: msg.id, success: true, result: sendRes });
       }
     }
 
@@ -260,7 +347,7 @@ class Outbox {
   }
 
   getMetrics() {
-    const counts = { PENDING: 0, PROCESSING: 0, DELIVERED: 0, DEAD_LETTER: 0, SKIPPED_OPT_OUT: 0 };
+    const counts = { PENDING: 0, PROCESSING: 0, DELIVERED: 0, DEAD_LETTER: 0, UNCERTAIN: 0, SKIPPED_OPT_OUT: 0 };
     for (const m of this.#messages.values()) {
       counts[m.status] = (counts[m.status] || 0) + 1;
     }
@@ -269,6 +356,7 @@ class Outbox {
       pending: counts.PENDING,
       delivered: counts.DELIVERED,
       deadLetter: counts.DEAD_LETTER,
+      uncertain: counts.UNCERTAIN,
       skippedOptOut: counts.SKIPPED_OPT_OUT,
       duplicatesBlocked: this.#stats.duplicatesBlocked,
       stats: copy(this.#stats)
@@ -306,7 +394,7 @@ class Outbox {
     outbox.#dedupMap = new Map(data.dedupMap || []);
     outbox.#optOuts = new Set(data.optOuts || []);
     outbox.#stats = copy(data.stats || {
-      totalEnqueued: 0, delivered: 0, failed: 0, deadLetter: 0, skippedOptOut: 0, duplicatesBlocked: 0
+      totalEnqueued: 0, delivered: 0, failed: 0, deadLetter: 0, uncertain: 0, skippedOptOut: 0, duplicatesBlocked: 0
     });
     return outbox;
   }

@@ -439,6 +439,7 @@ async function processOutboxWorker({
   transport = null,
   limit = 20,
   quotaHeadroom = 20, // Keep at least 20 daily emails for essential login magic links!
+  onMessageProcessing = null,
   onMessageDelivered = null
 } = {}) {
   if (!outbox) throw new Error('OUTBOX_REQUIRED');
@@ -450,8 +451,20 @@ async function processOutboxWorker({
   // Check quota headroom before processing non-critical emails (both mock and live)
   const quotaChecker = mockBrevo || (transport && typeof transport.getQuotaStatus === 'function' ? transport : null);
   if (quotaChecker) {
-    const quota = quotaChecker.getQuotaStatus();
-    if (quota && (quota.isExceeded || (quota.remaining !== undefined && quota.remaining <= quotaHeadroom))) {
+    let quota;
+    try {
+      quota = await quotaChecker.getQuotaStatus();
+    } catch (e) {
+      quota = null;
+    }
+    if (!quota || quota.isUnknown) {
+      return {
+        processed: 0,
+        paused: true,
+        reason: 'QUOTA_UNKNOWN_FAIL_CLOSED'
+      };
+    }
+    if (quota.isExceeded || (typeof quota.remaining === 'number' && quota.remaining <= quotaHeadroom)) {
       return {
         processed: 0,
         paused: true,
@@ -461,7 +474,14 @@ async function processOutboxWorker({
     }
   }
 
-  return await outbox.processBatch({ limit, transport, mockBrevo, onMessageDelivered });
+  return await outbox.processBatch({
+    limit,
+    transport,
+    mockBrevo,
+    onMessageProcessing,
+    onMessageDelivered,
+    quotaHeadroom
+  });
 }
 
 function sendImmediateNotification({ outbox, to, type, payload }) {

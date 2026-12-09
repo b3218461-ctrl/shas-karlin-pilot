@@ -6,8 +6,56 @@
 const { createServerWithSync } = require('./server.cjs');
 const { MockSheets, MockBrevo } = require('./adapters.cjs');
 
-function createBrevoTransport(apiKey, sender = { name: 'חלוקת הש״ס', email: 'shas.karlin@gmail.com' }) {
-  return async function(msg) {
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+
+function getJerusalemDate() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
+}
+
+function readDurableQuota(quotaFilePath, defaultLimit) {
+  const today = getJerusalemDate();
+  try {
+    if (fs.existsSync(quotaFilePath)) {
+      const raw = fs.readFileSync(quotaFilePath, 'utf8');
+      const data = JSON.parse(raw);
+      if (data && data.date === today && typeof data.sentToday === 'number') {
+        return data;
+      }
+    }
+  } catch {}
+  return { date: today, sentToday: 0, limit: defaultLimit, lastUpdated: new Date().toISOString() };
+}
+
+function recordDurableSend(quotaFilePath, defaultLimit) {
+  const data = readDurableQuota(quotaFilePath, defaultLimit);
+  data.sentToday = (data.sentToday || 0) + 1;
+  data.lastUpdated = new Date().toISOString();
+  try {
+    const tmp = quotaFilePath + '.tmp.' + process.pid + '.' + Date.now();
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+    fs.renameSync(tmp, quotaFilePath);
+  } catch (err) {
+    try { fs.writeFileSync(quotaFilePath, JSON.stringify(data, null, 2), 'utf8'); } catch {}
+  }
+  return data;
+}
+
+function createBrevoTransport(apiKey, sender = { name: 'חלוקת הש״ס', email: 'shas.karlin@gmail.com' }, options = {}) {
+  const limit = options.quotaLimit || (parseInt(process.env.SHAS_BREVO_DAILY_QUOTA || process.env.BREVO_DAILY_QUOTA, 10) || 300);
+  const quotaHeadroom = typeof options.quotaHeadroom === 'number' ? options.quotaHeadroom : 20;
+  const quotaFilePath = options.quotaFilePath || process.env.SHAS_BREVO_QUOTA_FILE || path.join(os.tmpdir(), 'shas-brevo-quota.json');
+
+  const transport = async function(msg) {
+    const status = transport.getQuotaStatus();
+    if (status.isUnknown) {
+      throw new Error('QUOTA_UNKNOWN_FAIL_CLOSED: Brevo account quota cannot be verified');
+    }
+    if (status.remaining <= quotaHeadroom) {
+      throw new Error('QUOTA_HEADROOM_PROTECTION: Reserve limit of ' + quotaHeadroom + ' reached (remaining: ' + status.remaining + ')');
+    }
+
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
@@ -27,8 +75,44 @@ function createBrevoTransport(apiKey, sender = { name: 'חלוקת הש״ס', em
       throw new Error('BREVO_SEND_FAILED_' + res.status + ': ' + errText);
     }
     const data = await res.json();
+    recordDurableSend(quotaFilePath, limit);
     return { messageId: data.messageId || 'brevo-' + Date.now() };
   };
+
+  transport.getQuotaStatus = function() {
+    if (!apiKey || typeof apiKey !== 'string' || !apiKey.trim()) {
+      return {
+        limit: 0,
+        sentToday: 0,
+        remaining: 0,
+        isExceeded: true,
+        isUnknown: true,
+        reason: 'API_KEY_MISSING'
+      };
+    }
+    try {
+      const data = readDurableQuota(quotaFilePath, limit);
+      const remaining = Math.max(0, data.limit - data.sentToday);
+      return {
+        limit: data.limit,
+        sentToday: data.sentToday,
+        remaining,
+        isExceeded: remaining <= 0,
+        isUnknown: false
+      };
+    } catch (err) {
+      return {
+        limit: 0,
+        sentToday: 0,
+        remaining: 0,
+        isExceeded: true,
+        isUnknown: true,
+        error: err.message
+      };
+    }
+  };
+
+  return transport;
 }
 
 async function launchDeployServer(options = {}) {

@@ -72,3 +72,102 @@ test('Reports Outbox: Live Quota Headroom Protection and atomic onMessageDeliver
   assert.equal(deliveredEvents[0].status, 'DELIVERED', 'Status was DELIVERED when hook called');
   assert.equal(outbox.getPendingMessages().length, 0, 'No pending messages left');
 });
+
+test("Reports Outbox: Post-delivery CAS failure moves to UNCERTAIN without auto-retry", async () => {
+  const outbox = new Outbox();
+  const enq = outbox.enqueue({
+    to: "rabbi@example.invalid",
+    subject: "Personal Progress",
+    htmlContent: "<p>Progress</p>",
+    type: "PERSONAL_REPORT",
+    category: "REPORT"
+  });
+
+  let externalSendCount = 0;
+  const mockTransport = async (msg) => {
+    externalSendCount++;
+    return { messageId: "ext-12345" };
+  };
+  mockTransport.getQuotaStatus = () => ({ isExceeded: false, remaining: 100, isUnknown: false });
+
+  // CAS failure after external send succeeds!
+  const res = await processOutboxWorker({
+    outbox,
+    transport: mockTransport,
+    limit: 10,
+    onMessageDelivered: async (msg) => {
+      throw new Error("FIREBASE_CAS_WRITE_TIMEOUT");
+    }
+  });
+
+  assert.equal(externalSendCount, 1, "Message was sent via provider");
+  const msg = outbox.getMessage(enq.messageId);
+  assert.equal(msg.status, "UNCERTAIN", "Must transition to UNCERTAIN to prevent duplicate email send");
+  assert.equal(outbox.getPendingMessages().length, 0, "Must NOT remain in PENDING");
+  assert.match(msg.lastError, /POST_DELIVERY_CAS_FAILED/, "Error should reflect post-delivery CAS failure");
+
+  // Subsequent worker run must NOT re-send uncertain message
+  const res2 = await processOutboxWorker({
+    outbox,
+    transport: mockTransport,
+    limit: 10
+  });
+  assert.equal(externalSendCount, 1, "Must NOT re-send uncertain message");
+  assert.equal(res2.processed, 0, "Processed count is 0");
+});
+
+test("Reports Outbox: Concurrent multi-process CAS protection prevents duplicate delivery", async () => {
+  const outbox = new Outbox();
+  const enq = outbox.enqueue({
+    to: "dual-learner@example.invalid",
+    subject: "Shas Summary",
+    htmlContent: "<p>Summary</p>",
+    type: "WEEKLY_SUMMARY",
+    category: "REPORT"
+  });
+
+  let sendInvocations = 0;
+  const slowTransport = async (msg) => {
+    sendInvocations++;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    return { messageId: "slow-send-" + sendInvocations };
+  };
+  slowTransport.getQuotaStatus = () => ({ isExceeded: false, remaining: 100, isUnknown: false });
+
+  // Simulate two concurrent worker processes trying to process the same outbox
+  const [proc1, proc2] = await Promise.all([
+    processOutboxWorker({ outbox, transport: slowTransport, limit: 1 }),
+    processOutboxWorker({ outbox, transport: slowTransport, limit: 1 })
+  ]);
+
+  assert.equal(sendInvocations, 1, "Strictly exactly 1 send call across concurrent processes");
+  const msg = outbox.getMessage(enq.messageId);
+  assert.equal(msg.status, "DELIVERED", "Message ends in DELIVERED state");
+});
+
+test("Deploy Server: createBrevoTransport has built-in getQuotaStatus and fail-closed", async () => {
+  const { createBrevoTransport } = require("./deploy-server.cjs");
+
+  // 1. Missing API key fails closed
+  const noKeyTransport = createBrevoTransport("");
+  const quotaNoKey = noKeyTransport.getQuotaStatus();
+  assert.equal(quotaNoKey.isUnknown, true, "Missing API key must report unknown quota");
+  assert.equal(quotaNoKey.isExceeded, true, "Missing API key must report exceeded to fail closed");
+
+  // 2. Valid transport with custom quota file
+  const tmpQuotaFile = "/tmp/test-brevo-quota-" + Date.now() + ".json";
+  const validTransport = createBrevoTransport("dummy-api-key-12345", undefined, {
+    quotaLimit: 300,
+    quotaHeadroom: 20,
+    quotaFilePath: tmpQuotaFile
+  });
+
+  const initialStatus = validTransport.getQuotaStatus();
+  assert.equal(initialStatus.isUnknown, false);
+  assert.equal(initialStatus.limit, 300);
+  assert.equal(initialStatus.sentToday, 0);
+  assert.equal(initialStatus.remaining, 300);
+
+  // Clean up
+  try { fs.unlinkSync(tmpQuotaFile); } catch {}
+});
