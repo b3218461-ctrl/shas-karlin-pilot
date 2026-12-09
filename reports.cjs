@@ -427,6 +427,10 @@ async function processOutboxWorker({
 } = {}) {
   if (!outbox) throw new Error('OUTBOX_REQUIRED');
 
+  if (isShabbatOrHoliday(new Date())) {
+    return { processed: 0, paused: true, reason: 'SHABBAT_OR_HOLIDAY_PAUSED' };
+  }
+
   // Check quota headroom before processing non-critical emails
   if (mockBrevo) {
     const quota = mockBrevo.getQuotaStatus();

@@ -355,3 +355,111 @@ test('PILOT 10. schedulePersonalReports and processOutboxWorker Server Integrati
   assert.equal(sentMails.length, 1);
   assert.equal(sentMails[0].to, 'learner@example.com');
 });
+
+test('PILOT 11. End-to-End Server Lifecycle: HTTP Commit -> Sheets Sync -> Scheduler -> Transport -> Shabbat Guard (Audit 1707)', async () => {
+  const { createServerWithSync } = require('./server.cjs');
+  const preview = require('./preview.cjs');
+
+  const mockSheets = {
+    tabs: {},
+    getRows(ssId, tab) {
+      if (!this.tabs[tab]) throw new Error('TAB_NOT_FOUND');
+      return { rows: this.tabs[tab] };
+    },
+    addSheet(ssId, tab, headers) {
+      this.tabs[tab] = [headers];
+    },
+    updateRow(ssId, tab, idx, row) {
+      this.tabs[tab][idx] = row;
+    },
+    appendRows(ssId, tab, rows) {
+      if (!this.tabs[tab]) this.tabs[tab] = [];
+      this.tabs[tab].push(...rows);
+    }
+  };
+
+  const sentMails = [];
+  const mockTransport = async (opts) => {
+    sentMails.push(opts);
+    return { messageId: 'm-e2e-' + Date.now() };
+  };
+
+  const { server } = await createServerWithSync({
+    openAccess: true,
+    sheetsClient: mockSheets,
+    spreadsheetId: 'shas-e2e-sheet',
+    transport: mockTransport
+  });
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  const baseUrl = 'http://127.0.0.1:' + port;
+
+  try {
+    // 1. Register & login member on green-park
+    preview.clearTestMailbox();
+    const regRes = await fetch(baseUrl + '/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'selfRegister',
+        input: { name: 'לומד יקר', phone: '0548811223', last4: '1223', email: 'learner.e2e@example.invalid', communityId: 'green-park' }
+      })
+    });
+    const regCookie = regRes.headers.get('set-cookie');
+    const mail = preview.getTestMailbox('learner.e2e@example.invalid');
+    assert.ok(mail, 'Login magic link must be generated');
+    const token = mail.htmlContent.match(/#login=([a-f0-9]{64})/)?.[1];
+    assert.ok(token, 'Token extracted from email link');
+
+    const loginRes = await fetch(baseUrl + '/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: regCookie },
+      body: JSON.stringify({ action: 'login', input: { token } })
+    });
+    const authCookie = loginRes.headers.get('set-cookie') || regCookie;
+
+    // 2. Fetch catalog and HTTP Create commitment
+    const catRes = await fetch(baseUrl + '/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: authCookie },
+      body: JSON.stringify({ action: 'catalog', input: {} })
+    });
+    const catData = await catRes.json();
+    if (!catData.ok) { console.error("CAT_ERROR:", JSON.stringify(catData)); } assert.equal(catData.ok, true, 'Catalog must load');
+    const firstItem = catData.data[0];
+
+    const commitRes = await fetch(baseUrl + '/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: authCookie },
+      body: JSON.stringify({
+        action: 'create',
+        input: { itemId: firstItem.itemId, requestedCycle: firstItem.cycle || 1, idempotencyKey: 'idem-e2e-1' }
+      })
+    });
+    const commitData = await commitRes.json();
+    assert.equal(commitData.ok, true, 'Commitment must succeed: ' + JSON.stringify(commitData));
+    assert.equal(commitData.data.success, true);
+
+    // 3. Verify Sheets Sync flushed to Community and Central tabs
+    const syncRes = await server.sheetsAdapter.flush();
+    assert.ok(mockSheets.tabs['קהילה - green-park'], 'Community tab must exist in Sheets');
+    const commRows = mockSheets.tabs['קהילה - green-park'];
+    assert.ok(commRows.length >= 2, 'Community tab must have headers + at least one synced row');
+    assert.equal(commRows[1][8], firstItem.itemId, 'Tractate column must match');
+    assert.equal(commRows[1][1], 'green-park', 'Community column must be green-park');
+
+    // 4. Report Scheduler on permitted Motzei Shabbat window (winter schedule)
+    const motzeiShabbatWinter = new Date('2026-12-12T19:30:00Z');
+    const schedRes = await server.runReportScheduler(motzeiShabbatWinter);
+    assert.equal(schedRes.executed, true, 'Scheduler must execute on Motzei Shabbat after nightfall');
+
+    // 5. Report Scheduler on Shabbat (must fail-closed)
+    const shabbat = new Date('2026-12-12T10:00:00Z');
+    const shabbatRes = await server.runReportScheduler(shabbat);
+    assert.equal(shabbatRes.executed, false, 'Scheduler must block execution on Shabbat');
+    assert.equal(shabbatRes.reason, 'SHABBAT_OR_HOLIDAY_BLOCKED', 'Must give Shabbat block reason');
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

@@ -4,6 +4,9 @@ const { Engine, hash } = require(path.join(_base, 'engine.cjs')), { Auth } = req
 const checkpoint = require(path.join(_base, 'checkpoint.cjs'));
 const { Outbox } = require(path.join(_base, 'outbox.cjs'));
 const { SheetsLiveSyncAdapter } = require(path.join(_base, 'sheets-sync.cjs'));
+let activeSheetsAdapter = null;
+function setSheetsAdapter(ad) { activeSheetsAdapter = ad; }
+function getSheetsAdapter() { return activeSheetsAdapter; }
 const checkpointPath = process.env.SHAS_DEMO_CHECKPOINT;
 function getActiveCheckpointPath() { return process.env.SHAS_DEMO_CHECKPOINT || checkpointPath; }
 
@@ -385,12 +388,33 @@ function login(client, token, options = {}) {
   return { owner, communityId: sessionComm };
 }
 
+
+function autoQueueSheetsSync(communityId, periodId, itemId, cycle, participant, status = 'COMMITTED', learnedUnits = 0) {
+  if (!activeSheetsAdapter) return;
+  try {
+    const totalUnits = (items[itemId] && items[itemId].length) || 0;
+    activeSheetsAdapter.queueCommitmentSync({
+      commitmentId: communityId + '_' + periodId + '_' + itemId + '_' + cycle,
+      communityId,
+      periodId,
+      participant: participant || {},
+      tractate: itemId,
+      cycle: cycle || 1,
+      totalUnits,
+      learnedUnits,
+      status
+    });
+  } catch (err) {
+    // Fail open: Sheets failure never crashes core transaction
+  }
+}
+
 function dispatchRaw(action, input = {}, client = defaultClient) {
   const owner = client.owner, session = client.session, admin = session;
   const defaultComm = areDemoAccountsEnabled() ? communityId : 'green-park';
-  const defaultPer = areDemoAccountsEnabled() ? periodId : 'green-park';
   const targetCommunity = input.communityId || client.communityId || defaultComm;
-  const targetPeriod = input.periodId || defaultPer;
+  const defaultPer = targetCommunity === 'green-park' ? 'green-park' : (areDemoAccountsEnabled() ? periodId : 'green-park');
+  const targetPeriod = input.periodId || client.periodId || defaultPer;
   const currentScope = { communityId: targetCommunity, periodId: targetPeriod };
   const q = { ...currentScope, ...input, owner };
 
@@ -791,7 +815,13 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         record: res.record
       };
     }
-    case 'create': return s.create(session, q);
+    case 'create': {
+      const res = s.create(session, q);
+      if (res && res.success) {
+        autoQueueSheetsSync(targetCommunity, targetPeriod, q.itemId, res.cycle || q.requestedCycle, { name: 'לומד' }, 'COMMITTED', 0);
+      }
+      return res;
+    }
     case 'list': {
       try {
         return s.list(session, q);
@@ -901,8 +931,9 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
           } catch { return false; }
         })
         .map(([k, accId]) => {
-          const acc = a.getAccount(accId);
-          return { id: accId, name: acc?.profile?.name || acc?.name || 'לומד יקר', email: acc?.email };
+          const mKey = JSON.stringify([accId, targetCommunity]);
+          const m = new Map(a.snapshot().members).get(mKey);
+          return { id: accId, name: m?.profile?.name || m?.name || 'לומד יקר', email: m?.email || m?.profile?.email || null };
         });
       const res = schedulePersonalReports({
         outbox,
@@ -920,7 +951,13 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
     case 'adminProcessOutboxWorker': {
       a.authorize(session, 'READ_MEMBER', targetCommunity);
       const { processOutboxWorker } = require(path.join(_base, 'reports.cjs'));
-      const res = processOutboxWorker({ outbox, limit: input.limit || 20 });
+      const transport = input.transport || (input.mockBrevo ? null : async (msg) => ({ messageId: 'm-' + Date.now() }));
+      const res = processOutboxWorker({
+        outbox,
+        mockBrevo: input.mockBrevo || null,
+        transport,
+        limit: input.limit || 20
+      });
       auditLog.push({ action: 'PROCESS_OUTBOX_WORKER', actorId: owner, communityId: targetCommunity, processed: res.processed, timestamp: new Date().toISOString() });
       return res;
     }
@@ -1364,6 +1401,8 @@ function createServer(opts = {}) {
 
 module.exports = {
   SheetsLiveSyncAdapter,
+  setSheetsAdapter,
+  getSheetsAdapter,
   dispatch,
   newClient,
   getTestMailbox: email => testMailbox.get((email || '').toLowerCase().trim()) || null,

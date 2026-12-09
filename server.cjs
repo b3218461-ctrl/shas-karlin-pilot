@@ -192,6 +192,53 @@ async function createServerWithSync(options = {}) {
   baseServer.schedulePersonalReports = schedulePersonalReports;
   baseServer.SheetsLiveSyncAdapter = SheetsLiveSyncAdapter;
 
+  // Active SheetsLiveSyncAdapter lifecycle integration
+  const sheetsClient = options.sheetsClient || null;
+  const spreadsheetId = options.spreadsheetId || process.env.SHAS_SHEETS_SPREADSHEET_ID || 'shas-pilot-sheets-live';
+  let sheetsAdapter = null;
+  if (sheetsClient) {
+    sheetsAdapter = new SheetsLiveSyncAdapter({
+      sheets: sheetsClient,
+      spreadsheetId
+    });
+    preview.setSheetsAdapter(sheetsAdapter);
+    sheetsAdapter.startPeriodicSync(options.sheetsSyncIntervalMs || 60000);
+    baseServer.sheetsAdapter = sheetsAdapter;
+  }
+
+  // Active Report Scheduler Runner
+  baseServer.runReportScheduler = async function(now = new Date()) {
+    const { isReportSchedulingTime, processOutboxWorker, isShabbatOrHoliday } = require('./reports.cjs');
+    if (isShabbatOrHoliday(now)) {
+      return { executed: false, reason: 'SHABBAT_OR_HOLIDAY_BLOCKED' };
+    }
+    if (!isReportSchedulingTime(now)) {
+      return { executed: false, reason: 'NOT_REPORT_DISPATCH_WINDOW' };
+    }
+    const client = preview.newClient();
+    client.communityId = 'green-park';
+    const auth = preview.getAuth();
+    auth.provision('system-runner', 'green-park', 'LOCAL_ADMIN');
+    const link = auth.issueLink('system-runner', 'green-park');
+    const sess = auth.consumeLink(link);
+    client.owner = 'system-runner';
+    client.session = sess;
+    const scheduleRes = preview.dispatch('adminSchedulePersonalReports', { periodId: 'green-park' }, client);
+    const workerRes = await processOutboxWorker({
+      outbox: preview.getOutbox(),
+      transport: options.transport || null,
+      mockBrevo: options.mockBrevo || null,
+      limit: 50
+    });
+    return { executed: true, scheduleRes, workerRes };
+  };
+
+  const oldClose = baseServer.close.bind(baseServer);
+  baseServer.close = function(cb) {
+    if (sheetsAdapter) sheetsAdapter.stopPeriodicSync();
+    return oldClose(cb);
+  };
+
   // Strict Basic Auth validator helper
   function verifyAuth(req, res) {
     res.setHeader('Cache-Control', 'no-store');
@@ -283,6 +330,8 @@ async function createServerWithSync(options = {}) {
   });
 
   server.reconcile = reconcile;
+  server.sheetsAdapter = sheetsAdapter;
+  server.runReportScheduler = baseServer.runReportScheduler;
   return { server, fbClient, waitForSync: () => Promise.resolve(), getCurrentVersion: () => currentVersion, getLastKnownETag: () => lastKnownETag, reconcile };
 }
 
