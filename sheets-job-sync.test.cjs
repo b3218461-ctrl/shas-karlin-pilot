@@ -1,133 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-
-// Implementation of the exact Sync Logic used in the Contreal Sheets Sync Job
-async function syncSnapshotToSheets({ snapshotRows, sheetsApi, spreadsheetId, sheetName = 'מרכז ראשי - כל הקהילות' }) {
-  const HEADERS = [
-    'מזהה התחייבות',
-    'קהילה',
-    'תקופה',
-    'מחזור',
-    'שם הלומד',
-    'טלפון',
-    'מייל',
-    'סדר',
-    'מסכת',
-    'סך דפים',
-    'דפים שנלמדו',
-    'דפים שנותרו',
-    'אחוז ביצוע',
-    'סטטוס',
-    'הערות',
-    'עדכון אחרון'
-  ];
-
-  // 1. Read existing rows from Sheet
-  const readRes = await sheetsApi.getValues(spreadsheetId, `${sheetName}!A:P`);
-  let existingRows = readRes.values || [];
-
-  if (existingRows.length === 0) {
-    // Write headers
-    await sheetsApi.updateValues(spreadsheetId, `${sheetName}!A1:P1`, [HEADERS], 'RAW');
-    existingRows = [HEADERS];
-  }
-
-  // 2. Map existing rows by commitmentId (col 0)
-  const existingMap = new Map();
-  for (let i = 1; i < existingRows.length; i++) {
-    const r = existingRows[i];
-    if (r && r[0]) {
-      existingMap.set(r[0], { rowIndex: i + 1, data: r });
-    }
-  }
-
-  const activeCommitmentIds = new Set();
-  const updates = [];
-  const appends = [];
-
-  // Total pages lookup for tractates
-  const TRACTATE_PAGES = { 'ברכות': 63, 'שבת': 156, 'עירובין': 104, 'פסחים': 120 };
-
-  for (const item of snapshotRows) {
-    const commitmentId = `${item.communityId}_${item.periodId}_${item.itemId}_${item.cycle}`;
-    activeCommitmentIds.add(commitmentId);
-
-    const totalPages = TRACTATE_PAGES[item.itemId] || 60;
-    const learned = item.progressCount || 0;
-    const remaining = Math.max(0, totalPages - learned);
-    const pct = totalPages > 0 ? Math.round((learned / totalPages) * 100) : 0;
-    const status = item.completed ? 'הושלם' : (learned > 0 ? 'בתהליך' : 'נלקח');
-    const nowIso = new Date().toISOString();
-
-    const formattedRow = [
-      commitmentId,
-      item.communityId,
-      item.periodId,
-      String(item.cycle),
-      item.name || 'בעילום שם',
-      item.phone || '',
-      item.email || '',
-      'זרעים',
-      item.itemId,
-      totalPages,
-      learned,
-      remaining,
-      `${pct}%`,
-      status,
-      '',
-      nowIso
-    ];
-
-    if (existingMap.has(commitmentId)) {
-      const existing = existingMap.get(commitmentId);
-      // Check if progress or status changed
-      const prevLearned = existing.data[10];
-      const prevStatus = existing.data[13];
-      if (prevLearned !== learned || prevStatus !== status) {
-        updates.push({
-          range: `${sheetName}!A${existing.rowIndex}:P${existing.rowIndex}`,
-          values: [formattedRow]
-        });
-      }
-    } else {
-      appends.push(formattedRow);
-    }
-  }
-
-  // 3. Handle removed / cancelled commitments: rows that exist in sheet but are NOT in active snapshot
-  for (const [commitmentId, existing] of existingMap.entries()) {
-    if (!activeCommitmentIds.has(commitmentId)) {
-      if (existing.data[13] !== 'בוטל') {
-        const cancelledRow = [...existing.data];
-        cancelledRow[13] = 'בוטל';
-        cancelledRow[15] = new Date().toISOString();
-        updates.push({
-          range: `${sheetName}!A${existing.rowIndex}:P${existing.rowIndex}`,
-          values: [cancelledRow]
-        });
-      }
-    }
-  }
-
-  // Apply updates with RAW valueInputOption
-  for (const u of updates) {
-    await sheetsApi.updateValues(spreadsheetId, u.range, u.values, 'RAW');
-  }
-
-  // Apply appends with RAW valueInputOption
-  if (appends.length > 0) {
-    await sheetsApi.appendValues(spreadsheetId, `${sheetName}!A:P`, appends, 'RAW');
-  }
-
-  return {
-    updated: updates.length,
-    appended: appends.length,
-    totalExisting: existingRows.length - 1
-  };
-}
+const { syncSnapshotToSheets, HEADERS, TRACTATE_SEDER } = require('./sheets-sync.cjs');
 
 test('Google Sheets Sync Job: Upsert with RAW, Dedup, Progress Update and Cancellation', async () => {
-  // Mock Google Sheets API store
   const mockSheetStore = {
     'shas-central-prod': {
       'מרכז ראשי - כל הקהילות': []
@@ -145,7 +20,6 @@ test('Google Sheets Sync Job: Upsert with RAW, Dedup, Progress Update and Cancel
       const [sheetName, cellRange] = range.split('!');
       if (!mockSheetStore[ssId][sheetName]) mockSheetStore[ssId][sheetName] = [];
       const match = cellRange.match(/A([0-9]+):P([0-9]+)/);
-      
       if (match) {
         const rowIdx = parseInt(match[1], 10) - 1;
         mockSheetStore[ssId][sheetName][rowIdx] = values[0];
@@ -186,9 +60,10 @@ test('Google Sheets Sync Job: Upsert with RAW, Dedup, Progress Update and Cancel
   assert.equal(res1.updated, 0);
 
   const rowsAfter1 = mockSheetStore['shas-central-prod']['מרכז ראשי - כל הקהילות'];
-  
   assert.equal(rowsAfter1[1][0], 'green-park_green-park_ברכות_1');
   assert.equal(rowsAfter1[1][4], 'משה כהן');
+  assert.equal(rowsAfter1[1][7], 'זרעים');
+  assert.equal(rowsAfter1[1][9], 63, 'Exact pages from catalog');
   assert.equal(rowsAfter1[1][10], 5);
   assert.equal(rowsAfter1[1][13], 'בתהליך');
 
@@ -220,7 +95,7 @@ test('Google Sheets Sync Job: Upsert with RAW, Dedup, Progress Update and Cancel
   assert.equal(mockSheetStore['shas-central-prod']['מרכז ראשי - כל הקהילות'][1][10], 15, 'Pages updated to 15');
 
   // Run 4: Commitment removed / cancelled from active snapshot
-  const snapshotCancelled = []; // Learner transferred or cancelled
+  const snapshotCancelled = [];
   const res4 = await syncSnapshotToSheets({
     snapshotRows: snapshotCancelled,
     sheetsApi,
@@ -230,4 +105,130 @@ test('Google Sheets Sync Job: Upsert with RAW, Dedup, Progress Update and Cancel
   assert.equal(res4.updated, 1, 'Run 4 must mark row cancelled');
   assert.equal(mockSheetStore['shas-central-prod']['מרכז ראשי - כל הקהילות'].length, 2, 'Row preserved');
   assert.equal(mockSheetStore['shas-central-prod']['מרכז ראשי - כל הקהילות'][1][13], 'בוטל', 'Status updated to בוטל');
+});
+
+test('Google Sheets Sync Job Fixture: Multi-tenant, Historical Cycles and Manual Notes Preservation', async () => {
+  // Fixture sheet with:
+  // - Row 1: Headers
+  // - Row 2: Another community ('other') with user notes
+  // - Row 3: Historical period in green-park ('demo') with user notes
+  // - Row 4: Managed active row in green-park with user manual notes
+  const mockSheetStore = {
+    'shas-central-prod': {
+      'מרכז ראשי - כל הקהילות': [
+        HEADERS,
+        ['other_other_ברכות_1', 'other', 'other', '1', 'יוסף אחר', '0500000000', 'other@test', 'זרעים', 'ברכות', 63, 10, 53, '16%', 'בתהליך', 'הערה סודית לקהילה אחרת', '2026-12-01T00:00:00.000Z'],
+        ['green-park_demo_שבת_1', 'green-park', 'demo', '1', 'לומד היסטורי', '0521111111', 'hist@test', 'מועד', 'שבת', 156, 156, 0, '100%', 'הושלם', 'הערה ממחזור תשפ״ד', '2026-12-01T00:00:00.000Z'],
+        ['green-park_green-park_ברכות_1', 'green-park', 'green-park', '1', 'משה המקורי', '0542222222', 'orig@test', 'זרעים', 'ברכות', 63, 0, 63, '0%', 'נלקח', 'הערה ידנית של הגבאי', '2026-12-08T00:00:00.000Z']
+      ]
+    }
+  };
+
+  const sheetsApi = {
+    async getValues(ssId, range) {
+      const [sheetName] = range.split('!');
+      const rows = mockSheetStore[ssId]?.[sheetName] || [];
+      return { values: JSON.parse(JSON.stringify(rows)) };
+    },
+    async updateValues(ssId, range, values, valueInputOption) {
+      assert.equal(valueInputOption, 'RAW', 'Must use RAW valueInputOption');
+      const [sheetName, cellRange] = range.split('!');
+      const match = cellRange.match(/A([0-9]+):P([0-9]+)/);
+      if (match) {
+        const rowIdx = parseInt(match[1], 10) - 1;
+        mockSheetStore[ssId][sheetName][rowIdx] = values[0];
+      }
+      return { updatedRows: values.length };
+    },
+    async appendValues(ssId, range, values, valueInputOption) {
+      assert.equal(valueInputOption, 'RAW', 'Must use RAW valueInputOption');
+      const [sheetName] = range.split('!');
+      mockSheetStore[ssId][sheetName].push(...values);
+      return { appendedRows: values.length };
+    }
+  };
+
+  // Scenario 1: Learner transferred (name + phone changed, progress still 0) + New commitment taken
+  const snapshotLive = [
+    {
+      communityId: 'green-park',
+      periodId: 'green-park',
+      itemId: 'ברכות',
+      cycle: 1,
+      actorId: 'user-new',
+      name: 'שלמה הועבר',
+      phone: '0553333333',
+      email: 'new@example.invalid',
+      progressCount: 0,
+      completed: false
+    },
+    {
+      communityId: 'green-park',
+      periodId: 'green-park',
+      itemId: 'שבת',
+      cycle: 1,
+      actorId: 'user-2',
+      name: 'לוי חדש',
+      phone: '0584444444',
+      email: 'levi@example.invalid',
+      progressCount: 20,
+      completed: false
+    }
+  ];
+
+  const res = await syncSnapshotToSheets({
+    snapshotRows: snapshotLive,
+    sheetsApi,
+    spreadsheetId: 'shas-central-prod',
+    communityId: 'green-park',
+    periodId: 'green-park'
+  });
+
+  assert.equal(res.updated, 1, 'Transferred learner must trigger an update even with 0 progress');
+  assert.equal(res.appended, 1, 'New commitment must be appended');
+
+  const rows = mockSheetStore['shas-central-prod']['מרכז ראשי - כל הקהילות'];
+
+  // Verification 1: Other community row is 100% untouched!
+  assert.equal(rows[1][0], 'other_other_ברכות_1');
+  assert.equal(rows[1][13], 'בתהליך', 'Other community row status must remain untouched');
+  assert.equal(rows[1][14], 'הערה סודית לקהילה אחרת', 'Other community note must remain untouched');
+
+  // Verification 2: Historical period row is 100% untouched!
+  assert.equal(rows[2][0], 'green-park_demo_שבת_1');
+  assert.equal(rows[2][13], 'הושלם', 'Historical row status must remain untouched');
+  assert.equal(rows[2][14], 'הערה ממחזור תשפ״ד', 'Historical row note must remain untouched');
+
+  // Verification 3: Transferred learner in green-park row was updated, but MANUAL NOTE PRESERVED!
+  assert.equal(rows[3][0], 'green-park_green-park_ברכות_1');
+  assert.equal(rows[3][4], 'שלמה הועבר', 'Name updated to new learner');
+  assert.equal(rows[3][5], '0553333333', 'Phone updated to new learner');
+  assert.equal(rows[3][7], 'זרעים', 'Exact Seder');
+  assert.equal(rows[3][9], 63, 'Exact total pages from catalog');
+  assert.equal(rows[3][14], 'הערה ידנית של הגבאי', 'CRITICAL: User manual notes PRESERVED intact!');
+
+  // Verification 4: Newly appended row
+  assert.equal(rows[4][0], 'green-park_green-park_שבת_1');
+  assert.equal(rows[4][4], 'לוי חדש');
+  assert.equal(rows[4][7], 'מועד');
+  assert.equal(rows[4][9], 156, 'Shabbat exact 156 pages');
+  assert.equal(rows[4][10], 20);
+
+  // Scenario 2: Cancellation of active green-park obligation
+  const snapshotCancelled = [snapshotLive[1]]; // ברכות removed
+  const resCancel = await syncSnapshotToSheets({
+    snapshotRows: snapshotCancelled,
+    sheetsApi,
+    spreadsheetId: 'shas-central-prod',
+    communityId: 'green-park',
+    periodId: 'green-park'
+  });
+
+  assert.equal(resCancel.updated, 1, 'Only the active green-park removed commitment marked בוטל');
+  assert.equal(rows[3][13], 'בוטל', 'green-park commitment status set to בוטל');
+  assert.equal(rows[3][14], 'הערה ידנית של הגבאי', 'Manual note still preserved after cancellation');
+
+  // Crucial: other and demo are STILL untouched!
+  assert.equal(rows[1][13], 'בתהליך', 'Other community STILL untouched');
+  assert.equal(rows[2][13], 'הושלם', 'Demo period STILL untouched');
 });

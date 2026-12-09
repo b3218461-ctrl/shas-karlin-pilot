@@ -82,11 +82,13 @@ function isShabbatOrHoliday(date = new Date()) {
  * Winter: Saturday night (מוצ״ש) after nightfall.
  * Summer: Thursday evening (חמישי בערב).
  */
-function isReportSchedulingTime(date = new Date(), season = 'winter') {
+function isReportSchedulingTime(date = new Date(), season = null) {
   if (isShabbatOrHoliday(date)) return false;
   const { dayOfWeek, jerusalemHours } = getJerusalemDayAndHour(date);
+  const month = date.getMonth();
+  const effectiveSeason = season || ((month >= 3 && month <= 8) ? 'summer' : 'winter');
 
-  if (season === 'summer') {
+  if (effectiveSeason === 'summer') {
     // Thursday evening 19:00 - 23:00
     return dayOfWeek === 4 && jerusalemHours >= 19 && jerusalemHours <= 23;
   } else {
@@ -436,7 +438,8 @@ async function processOutboxWorker({
   mockBrevo = null,
   transport = null,
   limit = 20,
-  quotaHeadroom = 20 // Keep at least 20 daily emails for essential login magic links!
+  quotaHeadroom = 20, // Keep at least 20 daily emails for essential login magic links!
+  onMessageDelivered = null
 } = {}) {
   if (!outbox) throw new Error('OUTBOX_REQUIRED');
 
@@ -444,10 +447,11 @@ async function processOutboxWorker({
     return { processed: 0, paused: true, reason: 'SHABBAT_OR_HOLIDAY_PAUSED' };
   }
 
-  // Check quota headroom before processing non-critical emails
-  if (mockBrevo) {
-    const quota = mockBrevo.getQuotaStatus();
-    if (quota.isExceeded || (quota.remaining !== undefined && quota.remaining <= quotaHeadroom)) {
+  // Check quota headroom before processing non-critical emails (both mock and live)
+  const quotaChecker = mockBrevo || (transport && typeof transport.getQuotaStatus === 'function' ? transport : null);
+  if (quotaChecker) {
+    const quota = quotaChecker.getQuotaStatus();
+    if (quota && (quota.isExceeded || (quota.remaining !== undefined && quota.remaining <= quotaHeadroom))) {
       return {
         processed: 0,
         paused: true,
@@ -457,7 +461,7 @@ async function processOutboxWorker({
     }
   }
 
-  return await outbox.processBatch({ limit, transport, mockBrevo });
+  return await outbox.processBatch({ limit, transport, mockBrevo, onMessageDelivered });
 }
 
 function sendImmediateNotification({ outbox, to, type, payload }) {

@@ -214,7 +214,10 @@ async function createServerWithSync(options = {}) {
     if (isShabbatOrHoliday(now)) {
       return { executed: false, reason: 'SHABBAT_OR_HOLIDAY_BLOCKED' };
     }
-    if (!isReportSchedulingTime(now)) {
+    const month = now.getMonth();
+    const autoSeason = (month >= 3 && month <= 8) ? 'summer' : 'winter';
+    const season = optionsOverride.season || autoSeason;
+    if (!isReportSchedulingTime(now, season)) {
       return { executed: false, reason: 'NOT_REPORT_DISPATCH_WINDOW' };
     }
     const communityId = optionsOverride.communityId || options.communityId || 'green-park';
@@ -229,11 +232,25 @@ async function createServerWithSync(options = {}) {
     client.session = sess;
     const weekNumber = optionsOverride.weekNumber || getWeekNumber(now);
     const scheduleRes = preview.dispatch('adminSchedulePersonalReports', { periodId, weekNumber, now }, client);
+    let syncedInWorker = false;
     const workerRes = await processOutboxWorker({
       outbox: preview.getOutbox(),
       transport: optionsOverride.transport || options.transport || null,
       mockBrevo: optionsOverride.mockBrevo || options.mockBrevo || null,
-      limit: optionsOverride.limit || 50
+      limit: optionsOverride.limit || 50,
+      onMessageDelivered: async () => {
+        syncedInWorker = true;
+        const activeCp = getCheckpointFile();
+        const checkpointModule = require('./checkpoint.cjs');
+        checkpointModule.save(preview.getEngine(), activeCp, preview.getAuth(), {
+          outbox: preview.getOutbox(),
+          auditLog: preview.getAuditLog ? preview.getAuditLog() : [],
+          tickets: preview.getTickets ? preview.getTickets() : []
+        });
+        if (fbClient && onMutationSync) {
+          await onMutationSync('adminReportDispatch', activeCp);
+        }
+      }
     });
 
     const activeCp = getCheckpointFile();
@@ -243,7 +260,7 @@ async function createServerWithSync(options = {}) {
       auditLog: preview.getAuditLog ? preview.getAuditLog() : [],
       tickets: preview.getTickets ? preview.getTickets() : []
     });
-    if (fbClient && onMutationSync) {
+    if (!syncedInWorker && fbClient && onMutationSync) {
       await onMutationSync('adminReportDispatch', activeCp);
     }
     const pendingRemaining = preview.getOutbox().getPendingMessages().length;
@@ -350,7 +367,9 @@ async function createServerWithSync(options = {}) {
       if (req.method === 'GET' && reqPath === '/api/runner/snapshot') {
         const engine = preview.getEngine();
         const auth = preview.getAuth();
-        const items = preview.getItems ? preview.getItems() : {};
+        const catalogList = require('./catalog.cjs');
+        const items = preview.getItems ? preview.getItems() : Object.fromEntries(catalogList);
+        const { TRACTATE_SEDER } = require('./sheets-sync.cjs');
         const snap = engine.snapshot();
         const rows = [];
         const obligations = snap.obligations || [];
@@ -367,6 +386,8 @@ async function createServerWithSync(options = {}) {
             const phone = participant.phone || '';
             const email = participant.email || '';
             const prog = obl.progress || [];
+            const totalUnits = items[itemId] || 60;
+            const seder = (TRACTATE_SEDER && TRACTATE_SEDER[itemId]) || obl.seder || '';
             rows.push({
               communityId: cId,
               periodId: pId,
@@ -376,8 +397,11 @@ async function createServerWithSync(options = {}) {
               name,
               phone,
               email,
+              seder,
+              totalUnits,
               progressCount: prog.length,
-              completed: obl.status === 'COMPLETED' || prog.length >= (items[itemId] || 0)
+              status: obl.status || (prog.length >= totalUnits ? 'COMPLETED' : 'COMMITTED'),
+              completed: obl.status === 'COMPLETED' || prog.length >= totalUnits
             });
           } catch {}
         }

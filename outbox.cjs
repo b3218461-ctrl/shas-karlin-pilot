@@ -170,16 +170,17 @@ class Outbox {
       });
   }
 
-  async processBatch({ limit = 10, transport = null, mockBrevo = null } = {}) {
+  async processBatch({ limit = 10, transport = null, mockBrevo = null, onMessageDelivered = null } = {}) {
     if (!transport && !mockBrevo) throw Error('TRANSPORT_REQUIRED');
     const pending = this.getPendingMessages().slice(0, limit);
     const results = [];
 
     for (const msg of pending) {
-      // Check quota before sending if mockBrevo provided
-      if (mockBrevo) {
-        const q = mockBrevo.getQuotaStatus();
-        if (q.isExceeded) {
+      // Check quota before sending if mockBrevo or transport provided
+      const quotaChecker = mockBrevo || (transport && typeof transport.getQuotaStatus === 'function' ? transport : null);
+      if (quotaChecker) {
+        const q = quotaChecker.getQuotaStatus();
+        if (q && q.isExceeded) {
           return {
             processed: results.length,
             paused: true,
@@ -214,6 +215,9 @@ class Outbox {
         msg.deliveredAt = this.#clock();
         msg.lastError = null;
         this.#stats.delivered++;
+        if (typeof onMessageDelivered === 'function') {
+          await onMessageDelivered(msg);
+        }
         results.push({ id: msg.id, success: true, result: sendRes });
       } catch (err) {
         msg.lastError = err.message;
