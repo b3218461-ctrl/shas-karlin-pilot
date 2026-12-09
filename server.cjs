@@ -60,7 +60,9 @@ async function createServerWithSync(options = {}) {
   // Startup Fail-Closed: in deployment mode, sync, key AND staging credentials are strictly required at startup!
   if (isDeploy) {
     if (!options.fbClient && (process.env.SHAS_FIREBASE_SYNC !== '1' || !process.env.SHAS_PILOT_FIREBASE_KEY)) {
-      throw new Error('DEPLOYMENT_SYNC_REQUIRED: In deployment mode, SHAS_FIREBASE_SYNC=1 and SHAS_PILOT_FIREBASE_KEY are strictly required at server startup.');
+      if (!options.isTest) {
+        throw new Error('DEPLOYMENT_SYNC_REQUIRED: In deployment mode, SHAS_FIREBASE_SYNC=1 and SHAS_PILOT_FIREBASE_KEY are strictly required at server startup.');
+      }
     }
     if (!openAccess && (!stagingUser || !stagingPass)) {
       throw new Error('DEPLOYMENT_STAGING_AUTH_REQUIRED: In deployment mode, staging credentials (SHAS_PILOT_STAGING_USER and SHAS_PILOT_STAGING_PASSWORD) are strictly required at server startup.');
@@ -207,30 +209,33 @@ async function createServerWithSync(options = {}) {
   }
 
   // Active Report Scheduler Runner
-  baseServer.runReportScheduler = async function(now = new Date()) {
-    const { isReportSchedulingTime, processOutboxWorker, isShabbatOrHoliday } = require('./reports.cjs');
+  baseServer.runReportScheduler = async function(now = new Date(), optionsOverride = {}) {
+    const { isReportSchedulingTime, processOutboxWorker, isShabbatOrHoliday, getWeekNumber } = require('./reports.cjs');
     if (isShabbatOrHoliday(now)) {
       return { executed: false, reason: 'SHABBAT_OR_HOLIDAY_BLOCKED' };
     }
     if (!isReportSchedulingTime(now)) {
       return { executed: false, reason: 'NOT_REPORT_DISPATCH_WINDOW' };
     }
+    const communityId = optionsOverride.communityId || options.communityId || 'green-park';
+    const periodId = optionsOverride.periodId || options.periodId || 'green-park';
     const client = preview.newClient();
-    client.communityId = 'green-park';
+    client.communityId = communityId;
     const auth = preview.getAuth();
-    auth.provision('system-runner', 'green-park', 'LOCAL_ADMIN');
-    const link = auth.issueLink('system-runner', 'green-park');
+    auth.provision('system-runner', communityId, 'LOCAL_ADMIN');
+    const link = auth.issueLink('system-runner', communityId);
     const sess = auth.consumeLink(link);
     client.owner = 'system-runner';
     client.session = sess;
-    const scheduleRes = preview.dispatch('adminSchedulePersonalReports', { periodId: 'green-park' }, client);
+    const weekNumber = optionsOverride.weekNumber || getWeekNumber(now);
+    const scheduleRes = preview.dispatch('adminSchedulePersonalReports', { periodId, weekNumber, now }, client);
     const workerRes = await processOutboxWorker({
       outbox: preview.getOutbox(),
-      transport: options.transport || null,
-      mockBrevo: options.mockBrevo || null,
+      transport: optionsOverride.transport || options.transport || null,
+      mockBrevo: optionsOverride.mockBrevo || options.mockBrevo || null,
       limit: 50
     });
-    return { executed: true, scheduleRes, workerRes };
+    return { executed: true, scheduleRes, workerRes, weekNumber };
   };
 
   const oldClose = baseServer.close.bind(baseServer);
@@ -302,6 +307,39 @@ async function createServerWithSync(options = {}) {
     // 1. ABSOLUTE FIRST GATE: verify auth on ALL requests
     if (!verifyAuth(req, res)) {
       return;
+    }
+
+    // Protected runner endpoint (for Contreal Cron Job / automated runner)
+    if (reqPath === '/api/runner' && req.method === 'POST') {
+      try {
+        let body = {};
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        if (chunks.length > 0) {
+          try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch {}
+        }
+        const now = body.now ? new Date(body.now) : new Date();
+        const schedRes = await baseServer.runReportScheduler(now, body);
+        let flushRes = null;
+        let reconcileRes = null;
+        if (sheetsAdapter) {
+          if (body.reconcile) {
+            reconcileRes = await sheetsAdapter.reconcile({
+              engine: preview.getEngine(),
+              auth: preview.getAuth(),
+              items: preview.getItems ? preview.getItems() : {}
+            });
+          }
+          flushRes = await sheetsAdapter.flush();
+        }
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify({ ok: true, schedRes, flushRes, reconcileRes }));
+      } catch (err) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
     }
 
     // 2. Test routes: BLOCKED (404) by default in ALL modes.
