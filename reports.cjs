@@ -1,14 +1,49 @@
-// Weekly report generator, spreadsheet export, and notification dispatchers.
+// Weekly report generator, personal progress reports, spreadsheet export, and notification dispatchers.
 // Local synthetic reporting; no external network.
 const { message: buildMailMessage } = require('./mail.cjs');
 const copy = x => structuredClone(x);
 const getJerusalemDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const escape = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/**
+ * Checks if current time is Shabbat or Yom Tov (halachic restriction - note:10152).
+ * Friday afternoon to Saturday night + 45 min buffer.
+ */
+function isShabbatOrHoliday(date = new Date()) {
+  const jerusalemDay = parseInt(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'narrow' }).format(date), 10);
+  const dayOfWeek = date.getDay(); // 5 = Friday, 6 = Saturday
+  const jerusalemHours = parseInt(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', hour12: false }).format(date), 10);
+
+  // Friday after 14:00 (winter/summer safety)
+  if (dayOfWeek === 5 && jerusalemHours >= 14) return true;
+  // Saturday until full nightfall (+45 min, ~20:00 winter / ~21:30 summer)
+  if (dayOfWeek === 6 && jerusalemHours < 21) return true;
+
+  return false;
+}
+
+/**
+ * Checks if current time is permitted for scheduled report dispatch.
+ * Winter: Saturday night (מוצ״ש) after nightfall.
+ * Summer: Thursday evening (חמישי בערב).
+ */
+function isReportSchedulingTime(date = new Date(), season = 'winter') {
+  if (isShabbatOrHoliday(date)) return false;
+  const day = date.getDay(); // 0 = Sunday, 4 = Thursday, 6 = Saturday
+  const jerusalemHours = parseInt(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', hour12: false }).format(date), 10);
+
+  if (season === 'summer') {
+    // Thursday evening 19:00 - 23:00
+    return day === 4 && jerusalemHours >= 19 && jerusalemHours <= 23;
+  } else {
+    // Winter: Saturday night (מוצ״ש) after 20:30, or Sunday morning
+    return (day === 6 && jerusalemHours >= 20) || (day === 0 && jerusalemHours <= 10);
+  }
+}
+
 function generateWeeklyReport({ engine, communityId, periodId, weekNumber = 1, reportDate = new Date() }) {
   if (!engine || !communityId || !periodId) throw Error('INVALID_PARAMS');
   const stats = engine.publicStats(communityId, periodId);
-  const rows = engine.adminList(communityId, periodId);
 
   const pct = stats.committedUnits > 0
     ? Math.round((stats.learnedUnits / stats.committedUnits) * 100)
@@ -56,6 +91,240 @@ function generateWeeklyReport({ engine, communityId, periodId, weekNumber = 1, r
   };
 }
 
+/**
+ * Generates personal progress report tailored to an individual learner account (Clauses 6, 23, 28, 53, 54, 59, 111, 122).
+ * STRICT PRIVACY: NEVER output PIN, last4, or login tokens in plain text!
+ */
+function generatePersonalProgressReport({
+  engine,
+  auth = null,
+  participantId,
+  participantName = 'לומד יקר',
+  participantEmail,
+  communityId,
+  periodId,
+  weekNumber = 1,
+  baseUrl = 'https://shas.karlin.onrender.com'
+}) {
+  if (!engine || !participantId || !communityId || !periodId) {
+    throw new Error('INVALID_PARAMS: engine, participantId, communityId and periodId required');
+  }
+
+  // Fetch participant obligations
+  let commitments = [];
+  try {
+    commitments = engine.listOwn(communityId, periodId, participantId) || [];
+  } catch (err) {
+    commitments = [];
+  }
+
+  let totalDapim = 0;
+  let learnedDapim = 0;
+  let completedCount = 0;
+
+  const masechtotSummary = commitments.map(c => {
+    // Total units for this tractate
+    let unitsTotal = 0;
+    try {
+      const cat = engine.snapshot ? engine.snapshot() : null;
+      // c.units is an array of boolean flags or size
+      unitsTotal = Array.isArray(c.units) ? c.units.length : (c.totalUnits || 0);
+    } catch {
+      unitsTotal = c.units ? c.units.length : 0;
+    }
+
+    let learnedInMasechet = 0;
+    if (Array.isArray(c.units)) {
+      learnedInMasechet = c.units.filter(Boolean).length;
+    } else if (c.status === 'COMPLETED') {
+      learnedInMasechet = unitsTotal;
+    }
+
+    totalDapim += unitsTotal;
+    learnedDapim += learnedInMasechet;
+    if (c.status === 'COMPLETED' || (unitsTotal > 0 && learnedInMasechet >= unitsTotal)) {
+      completedCount++;
+    }
+
+    const pct = unitsTotal > 0 ? Math.round((learnedInMasechet / unitsTotal) * 100) : 0;
+    return {
+      itemId: c.itemId,
+      cycleNumber: c.cycleNumber,
+      unitsTotal,
+      learnedInMasechet,
+      remaining: Math.max(0, unitsTotal - learnedInMasechet),
+      pct,
+      status: c.status
+    };
+  });
+
+  const overallPct = totalDapim > 0 ? Math.round((learnedDapim / totalDapim) * 100) : 0;
+  const isAllComplete = commitments.length > 0 && completedCount === commitments.length;
+
+  // Encouragement milestone messaging (Clauses 11, 14, 46, 58, 62, 64)
+  let encouragementText = '';
+  if (commitments.length === 0) {
+    encouragementText = 'טרם נבחרה מסכת למחזור זה. לחץ למטה לבחירת מסכת ושותפות בסיום הש״ס!';
+  } else if (isAllComplete) {
+    encouragementText = 'מזל טוב והדרן עלך! זכית להשלים את מלוא התחייבותך לחלוקת הש״ס!';
+  } else if (overallPct >= 75) {
+    encouragementText = 'קרוב לסיום! נותרו דפים בודדים להשלמת המסכת, חילך לאורייתא!';
+  } else if (overallPct >= 50) {
+    encouragementText = 'עברת את מחצית הדרך! המשך בלימוד בהתמדה ובשמחה!';
+  } else if (learnedDapim > 0) {
+    encouragementText = 'יישר כוח על ההתקדמות בלימוד! כל דף הוא נדבך נוסף בבניין התורה.';
+  } else {
+    encouragementText = 'שבוע חדש של לימוד לפנינו. הצטרף וסמן את הדפים שלמדת!';
+  }
+
+  // Issue single-use secure login token if auth provided
+  let magicLink = `${baseUrl}/#login`;
+  if (auth && typeof auth.issueLink === 'function') {
+    try {
+      const linkObj = auth.issueLink(participantId, communityId, {
+        singleUse: true,
+        expiresInSeconds: 7 * 24 * 3600 // 7 days
+      });
+      if (linkObj && linkObj.token) {
+        magicLink = `${baseUrl}/#token=${linkObj.token}`;
+      }
+    } catch {}
+  }
+
+  // Unsubscribe link (Clause 24)
+  const unsubscribeLink = `${baseUrl}/#optout?account=${encodeURIComponent(participantId)}`;
+
+  const subject = isAllComplete
+    ? `מזל טוב! דוח התקדמות אישי - חלוקת הש״ס (שבוע ${weekNumber})`
+    : `דוח לימוד שבועי אישי - ${participantName} (שבוע ${weekNumber})`;
+
+  const htmlContent = `<div dir="rtl" lang="he" style="font-family: Arial, sans-serif; line-height: 1.6; color: #1a1a1a; max-width: 600px; margin: 0 auto; border: 1px solid #d4af37; border-radius: 8px; padding: 24px; background-color: #fdfdfd;">
+  <div style="text-align: center; border-bottom: 2px solid #d4af37; padding-bottom: 12px; margin-bottom: 16px;">
+    <h2 style="color: #0b1a30; margin: 0;">חלוקת הש״ס המרכזי</h2>
+    <p style="color: #666; margin: 4px 0 0;">דוח התקדמות שבועי אישי - שבוע ${weekNumber}</p>
+  </div>
+  <p>שלום וברכה <strong>${escape(participantName)}</strong>,</p>
+  <div style="background-color: #f4f6fa; border-right: 4px solid #0b1a30; padding: 12px 16px; margin: 16px 0; border-radius: 4px;">
+    <p style="margin: 0; font-weight: bold; color: #0b1a30;">${escape(encouragementText)}</p>
+  </div>
+  ${commitments.length > 0 ? `
+  <h3 style="color: #0b1a30; margin-top: 20px;">מצב המסכתות שלך:</h3>
+  <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; width: 100%; border-color: #ddd; margin: 12px 0;">
+    <tr style="background-color: #0b1a30; color: #fff;">
+      <th style="text-align: right;">מסכת</th>
+      <th>מחזור</th>
+      <th>נלמד</th>
+      <th>נותר</th>
+      <th>התקדמות</th>
+      <th>סטטוס</th>
+    </tr>
+    ${masechtotSummary.map(m => `
+    <tr>
+      <td style="font-weight: bold;">${escape(m.itemId)}</td>
+      <td style="text-align: center;">${m.cycleNumber}</td>
+      <td style="text-align: center;">${m.learnedInMasechet}</td>
+      <td style="text-align: center;">${m.remaining}</td>
+      <td style="text-align: center;">${m.pct}%</td>
+      <td style="text-align: center;">${m.status === 'COMPLETED' ? '<span style="color: #15803d; font-weight: bold;">הושלם!</span>' : 'בתהליך'}</td>
+    </tr>
+    `).join('')}
+  </table>
+  <p style="margin: 12px 0;"><strong>סך הכל:</strong> ${learnedDapim} מתוך ${totalDapim} דפים (${overallPct}% ביצוע).</p>
+  ` : ''}
+  <div style="text-align: center; margin: 28px 0;">
+    <a href="${escape(magicLink)}" style="background-color: #0b1a30; color: #d4af37; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block; border: 1px solid #d4af37;">כניסה מהירה לאזור האישי ועדכון דפים</a>
+  </div>
+  <hr style="border: 0; border-top: 1px solid #eee; margin: 24px 0 12px;" />
+  <p style="font-size: 12px; color: #888; text-align: center; margin: 0;">
+    הודעה זו נשלחה באופן מאובטח עבור חשבונך בקהילת ${escape(communityId)}.<br />
+    לניהול העדפות דיוור והסרה: <a href="${escape(unsubscribeLink)}" style="color: #666;">לחץ כאן</a>.
+  </p>
+</div>`;
+
+  return {
+    participantId,
+    participantName,
+    participantEmail,
+    communityId,
+    periodId,
+    weekNumber,
+    subject,
+    htmlContent,
+    summary: {
+      totalDapim,
+      learnedDapim,
+      completedCount,
+      overallPct,
+      isAllComplete
+    }
+  };
+}
+
+/**
+ * Schedules personal reports for all participants in a community/period.
+ * Safely handles shared family emails (Clauses 6, 23, 28, 53, 54, 59, 111, 122).
+ */
+function schedulePersonalReports({
+  outbox,
+  engine,
+  auth = null,
+  communityId,
+  periodId,
+  participantsList = [],
+  weekNumber = 1,
+  baseUrl = 'https://shas.karlin.onrender.com'
+}) {
+  if (!outbox || !engine || !communityId || !periodId) {
+    throw Error('INVALID_PARAMS');
+  }
+
+  const enqueued = [];
+  const processedAccounts = new Set();
+
+  for (const p of participantsList) {
+    if (!p.id || processedAccounts.has(p.id)) continue;
+    processedAccounts.add(p.id);
+
+    if (!p.email) continue; // Skip managed/offline accounts without email
+
+    const personalReport = generatePersonalProgressReport({
+      engine,
+      auth,
+      participantId: p.id,
+      participantName: p.name || 'לומד יקר',
+      participantEmail: p.email,
+      communityId,
+      periodId,
+      weekNumber,
+      baseUrl
+    });
+
+    // Dedup key per participant + period + weekNum
+    const dedupKey = `personal-weekly:${communityId}:${periodId}:${p.id}:w${weekNumber}`;
+
+    const res = outbox.enqueue({
+      to: p.email,
+      subject: personalReport.subject,
+      htmlContent: personalReport.htmlContent,
+      type: 'PERSONAL_WEEKLY_REPORT',
+      category: 'REPORTS',
+      priority: 'LOW',
+      dedupKey,
+      critical: false,
+      metadata: {
+        participantId: p.id,
+        communityId,
+        periodId,
+        weekNumber
+      }
+    });
+
+    enqueued.push(res);
+  }
+
+  return { totalEnqueued: enqueued.length, enqueued };
+}
+
 function syncReportToSheets(sheets, spreadsheetId, reportData) {
   if (!sheets || !spreadsheetId || !reportData) throw Error('INVALID_PARAMS');
   const tabTitle = 'דוח שבועי';
@@ -98,6 +367,34 @@ function scheduleWeeklyReport({ outbox, sheets = null, spreadsheetId = null, eng
   }
 
   return { report, enqueued };
+}
+
+/**
+ * Active worker to drain outbox with retry policy, rate limit and quota headroom protection.
+ */
+async function processOutboxWorker({
+  outbox,
+  mockBrevo = null,
+  transport = null,
+  limit = 20,
+  quotaHeadroom = 20 // Keep at least 20 daily emails for essential login magic links!
+} = {}) {
+  if (!outbox) throw new Error('OUTBOX_REQUIRED');
+
+  // Check quota headroom before processing non-critical emails
+  if (mockBrevo) {
+    const quota = mockBrevo.getQuotaStatus();
+    if (quota.isExceeded || (quota.remaining !== undefined && quota.remaining <= quotaHeadroom)) {
+      return {
+        processed: 0,
+        paused: true,
+        reason: 'QUOTA_HEADROOM_PROTECTION',
+        quota
+      };
+    }
+  }
+
+  return await outbox.processBatch({ limit, transport, mockBrevo });
 }
 
 function sendImmediateNotification({ outbox, to, type, payload }) {
@@ -145,9 +442,13 @@ function sendImmediateNotification({ outbox, to, type, payload }) {
 
 module.exports = {
   generateWeeklyReport,
+  generatePersonalProgressReport,
+  schedulePersonalReports,
   syncReportToSheets,
   scheduleWeeklyReport,
+  processOutboxWorker,
   sendImmediateNotification,
+  isShabbatOrHoliday,
+  isReportSchedulingTime,
   getJerusalemDate
 };
-

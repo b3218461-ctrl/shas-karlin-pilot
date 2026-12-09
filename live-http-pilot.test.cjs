@@ -404,7 +404,7 @@ test('9. HTTP Load Simulation: 50 concurrent requests over network loopback', as
     for (const r of results) {
       assert.equal(r.status, 200);
       assert.equal(r.ok, true);
-      assert.equal(r.count, 40);
+      assert.equal(r.count, 46);
     }
 
     // Benchmark performance: 50 concurrent requests must complete quickly

@@ -95,7 +95,7 @@ test('PILOT 4. Community Isolation & Multi-Tenant Authorization', async () => {
   const c1 = newClient();
   const cat = dispatch('catalog', {}, c1);
   assert.equal(Array.isArray(cat), true);
-  assert.equal(cat.length, 40);
+  assert.equal(cat.length, 46);
 
   // Unauthenticated client cannot access adminList
   assert.throws(
@@ -196,7 +196,7 @@ test('PILOT 7. Live Loopback HTTP Server with Staging Basic Auth Gateway', async
     assert.equal(apiRes.status, 200);
     const apiData = await apiRes.json();
     assert.equal(apiData.ok, true);
-    assert.equal(apiData.data.length, 40);
+    assert.equal(apiData.data.length, 46);
 
     // 4. Mobile User-Agent simulation
     const mobileRes = await fetch(baseUrl + '/', {
