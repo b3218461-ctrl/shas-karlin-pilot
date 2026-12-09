@@ -309,36 +309,112 @@ async function createServerWithSync(options = {}) {
       return;
     }
 
-    // Protected runner endpoint (for Contreal Cron Job / automated runner)
-    if (reqPath === '/api/runner' && req.method === 'POST') {
-      try {
-        let body = {};
-        const chunks = [];
-        for await (const chunk of req) chunks.push(chunk);
-        if (chunks.length > 0) {
-          try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch {}
-        }
-        const now = body.now ? new Date(body.now) : new Date();
-        const schedRes = await baseServer.runReportScheduler(now, body);
-        let flushRes = null;
-        let reconcileRes = null;
-        if (sheetsAdapter) {
-          if (body.reconcile) {
-            reconcileRes = await sheetsAdapter.reconcile({
-              engine: preview.getEngine(),
-              auth: preview.getAuth(),
-              items: preview.getItems ? preview.getItems() : {}
+    // Protected runner endpoint (Isolated security gate for Contreal Cron Job / automated runner)
+    if (reqPath === '/api/runner' || reqPath === '/api/runner/snapshot') {
+      const runnerSecret = options.runnerSecret || process.env.SHAS_RUNNER_SECRET;
+      if (!runnerSecret || typeof runnerSecret !== 'string' || runnerSecret.length < 8) {
+        res.statusCode = 403;
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify({ ok: false, error: 'RUNNER_SECRET_NOT_CONFIGURED', message: 'Runner endpoint is strictly fail-closed' }));
+      }
+
+      const authHeader = req.headers.authorization || '';
+      const customHeader = req.headers['x-runner-secret'] || '';
+      let providedToken = customHeader;
+      if (!providedToken && authHeader.startsWith('Bearer ')) {
+        providedToken = authHeader.slice(7).trim();
+      }
+
+      const expectedBuf = Buffer.from(runnerSecret, 'utf8');
+      const providedBuf = Buffer.from(providedToken, 'utf8');
+
+      const matches = expectedBuf.length === providedBuf.length && crypto.timingSafeEqual(expectedBuf, providedBuf);
+      if (!matches) {
+        res.statusCode = 401;
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify({ ok: false, error: 'UNAUTHORIZED_RUNNER', message: 'Invalid or missing runner secret' }));
+      }
+
+      if (req.method === 'GET' && reqPath === '/api/runner/snapshot') {
+        const engine = preview.getEngine();
+        const auth = preview.getAuth();
+        const items = preview.getItems ? preview.getItems() : {};
+        const snap = engine.snapshot();
+        const rows = [];
+        const obligations = snap.obligations || [];
+        for (const [k, obl] of obligations) {
+          try {
+            const cId = obl.communityId;
+            if (cId !== 'green-park') continue;
+            const pId = obl.periodId;
+            const itemId = obl.itemId;
+            const cycle = obl.cycleNumber;
+            const actorId = obl.actorId;
+            const participant = (auth && typeof auth.getMember === 'function') ? (auth.getMember(actorId, cId) || {}) : {};
+            const name = participant.name || actorId;
+            const phone = participant.phone || '';
+            const email = participant.email || '';
+            const prog = obl.progress || [];
+            rows.push({
+              communityId: cId,
+              periodId: pId,
+              itemId,
+              cycle,
+              actorId,
+              name,
+              phone,
+              email,
+              progressCount: prog.length,
+              completed: obl.status === 'COMPLETED' || prog.length >= (items[itemId] || 0)
             });
-          }
-          flushRes = await sheetsAdapter.flush();
+          } catch {}
         }
         res.statusCode = 200;
         res.setHeader('Content-Type', 'application/json');
-        return res.end(JSON.stringify({ ok: true, schedRes, flushRes, reconcileRes }));
-      } catch (err) {
-        res.statusCode = 500;
-        res.setHeader('Content-Type', 'application/json');
-        return res.end(JSON.stringify({ ok: false, error: err.message }));
+        return res.end(JSON.stringify({ ok: true, rows, count: rows.length, version: currentVersion }));
+      }
+
+      if (req.method === 'POST' && reqPath === '/api/runner') {
+        try {
+          let body = {};
+          const chunks = [];
+          for await (const chunk of req) chunks.push(chunk);
+          if (chunks.length > 0) {
+            try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch {}
+          }
+          // In production, ignore arbitrary caller overrides for time/period/community
+          const isTestRun = (process.env.NODE_ENV === 'test' || options.isTest);
+          const now = (isTestRun && body.now) ? new Date(body.now) : new Date();
+          const communityId = (isTestRun && body.communityId) ? body.communityId : 'green-park';
+          const periodId = (isTestRun && body.periodId) ? body.periodId : 'green-park';
+          const weekNumber = (isTestRun && body.weekNumber) ? body.weekNumber : undefined;
+
+          const schedRes = await baseServer.runReportScheduler(now, {
+            communityId,
+            periodId,
+            weekNumber,
+            limit: body.limit || 50
+          });
+          let flushRes = null;
+          let reconcileRes = null;
+          if (sheetsAdapter) {
+            if (body.reconcile) {
+              reconcileRes = await sheetsAdapter.reconcile({
+                engine: preview.getEngine(),
+                auth: preview.getAuth(),
+                items: preview.getItems ? preview.getItems() : {}
+              });
+            }
+            flushRes = await sheetsAdapter.flush();
+          }
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json');
+          return res.end(JSON.stringify({ ok: true, schedRes, flushRes, reconcileRes }));
+        } catch (err) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          return res.end(JSON.stringify({ ok: false, error: err.message }));
+        }
       }
     }
 

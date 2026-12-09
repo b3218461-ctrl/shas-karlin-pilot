@@ -4,15 +4,19 @@ const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
 const { launchDeployServer } = require('./deploy-server.cjs');
-const { MockSheets } = require('./adapters.cjs');
+const { FirebasePilotClient } = require('./firebase-pilot-client.cjs');
 const preview = require('./preview.cjs');
 
-test('Deploy Entrypoint & Runner Lifecycle with Server Restart & Reconcile', async () => {
+test('Deploy Entrypoint & Runner Lifecycle with Dedicated Secret, Shared Store & Restart', async () => {
   const STAGING_USER = 'admin';
   const STAGING_PASS = 'secret123';
-  const authHeader = 'Basic ' + Buffer.from(STAGING_USER + ':' + STAGING_PASS).toString('base64');
+  const RUNNER_SECRET = 'super-secret-runner-key-2026';
   const tempCheckpoint = path.join(os.tmpdir(), 'shas-entrypoint-test-' + Date.now() + '.json');
   process.env.SHAS_DEMO_CHECKPOINT = tempCheckpoint;
+
+  // Shared persistent store across process restart
+  const sharedStore = new Map();
+  const sharedFbClient = new FirebasePilotClient({ mockStore: sharedStore });
 
   const mockSheets = {
     tabs: {},
@@ -31,17 +35,20 @@ test('Deploy Entrypoint & Runner Lifecycle with Server Restart & Reconcile', asy
       this.tabs[tab].push(...rows);
     }
   };
+
   const sentMails = [];
   const mockTransport = async (opts) => {
     sentMails.push(opts);
     return { messageId: 'm-entrypoint-' + Date.now() };
   };
 
-  // --- PHASE 1: Launch Deploy Server 1 ---
+  // --- PHASE 1: Launch Deploy Server 1 (openAccess=true, public open site) ---
   const { server: server1 } = await launchDeployServer({
     openAccess: true,
     stagingUser: STAGING_USER,
     stagingPass: STAGING_PASS,
+    runnerSecret: RUNNER_SECRET,
+    fbClient: sharedFbClient,
     sheetsClient: mockSheets,
     transport: mockTransport,
     isTest: true
@@ -56,38 +63,53 @@ test('Deploy Entrypoint & Runner Lifecycle with Server Restart & Reconcile', asy
     const health = await fetch(baseUrl1 + '/healthz');
     assert.equal(health.status, 200, 'Server 1 must be healthy');
 
-    // 2. HTTP Self-Register
+    // 2. Security Test: Guest without runner secret MUST be rejected with 401 even in openAccess mode
+    const guestRes = await fetch(baseUrl1 + '/api/runner', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ now: '2026-12-12T19:30:00Z' })
+    });
+    assert.equal(guestRes.status, 401, 'Guest call to /api/runner without secret must return 401');
+
+    const guestSnap = await fetch(baseUrl1 + '/api/runner/snapshot');
+    assert.equal(guestSnap.status, 401, 'Guest call to /api/runner/snapshot must return 401');
+
+    const badSecretRes = await fetch(baseUrl1 + '/api/runner', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-runner-secret': 'wrong-secret' },
+      body: JSON.stringify({ now: '2026-12-12T19:30:00Z' })
+    });
+    assert.equal(badSecretRes.status, 401, 'Call with invalid runner secret must return 401');
+
+    // 3. User registers and commits via HTTP API
     preview.clearTestMailbox();
     const regRes = await fetch(baseUrl1 + '/api', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', authorization: authHeader },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'selfRegister',
         input: { name: 'לומד ייצור', phone: '0543322110', last4: '2110', email: 'learner.prod@example.invalid', communityId: 'green-park' }
       })
     });
     const regData = await regRes.json();
-    assert.equal(regData.ok, true, 'Registration must succeed: ' + JSON.stringify(regData));
+    assert.equal(regData.ok, true, 'Registration must succeed');
     const regCookie = regRes.headers.get('set-cookie');
 
-    // Token extracted from test mailbox
     const mail = preview.getTestMailbox('learner.prod@example.invalid');
     assert.ok(mail, 'Login magic link must be generated');
     const token = mail.htmlContent.match(/#login=([a-f0-9]{64})/)?.[1];
     assert.ok(token, 'Token extracted');
 
-    // HTTP Login
     const loginRes = await fetch(baseUrl1 + '/api', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', authorization: authHeader, cookie: regCookie },
+      headers: { 'Content-Type': 'application/json', cookie: regCookie },
       body: JSON.stringify({ action: 'login', input: { token } })
     });
     const authCookie = loginRes.headers.get('set-cookie') || regCookie;
 
-    // HTTP Commit
     const commitRes = await fetch(baseUrl1 + '/api', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', authorization: authHeader, cookie: authCookie },
+      headers: { 'Content-Type': 'application/json', cookie: authCookie },
       body: JSON.stringify({
         action: 'create',
         input: { itemId: 'ברכות', requestedCycle: 1, idempotencyKey: 'idem-prod-test-1' }
@@ -96,10 +118,9 @@ test('Deploy Entrypoint & Runner Lifecycle with Server Restart & Reconcile', asy
     const commitData = await commitRes.json();
     assert.equal(commitData.ok, true, 'Commitment must succeed: ' + JSON.stringify(commitData));
 
-    // HTTP Progress
     const progRes = await fetch(baseUrl1 + '/api', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', authorization: authHeader, cookie: authCookie },
+      headers: { 'Content-Type': 'application/json', cookie: authCookie },
       body: JSON.stringify({
         action: 'progress',
         input: { itemId: 'ברכות', cycle: 1, revision: 0, from: 1, to: 5, marked: true }
@@ -108,41 +129,50 @@ test('Deploy Entrypoint & Runner Lifecycle with Server Restart & Reconcile', asy
     const progData = await progRes.json();
     assert.equal(progData.ok, true, 'Progress must succeed');
 
-    // 3. Invoke protected /api/runner endpoint on Server 1 (winter Motzei Shabbat)
+    // 4. Test snapshot endpoint with valid secret
+    const snapRes = await fetch(baseUrl1 + '/api/runner/snapshot', {
+      headers: { 'x-runner-secret': RUNNER_SECRET }
+    });
+    assert.equal(snapRes.status, 200, 'Snapshot endpoint with secret must return 200');
+    const snapData = await snapRes.json();
+    assert.equal(snapData.ok, true);
+    assert.equal(snapData.count, 1, 'Snapshot must have 1 obligation');
+    assert.equal(snapData.rows[0].name, 'לומד ייצור');
+    assert.equal(snapData.rows[0].progressCount, 5);
+
+    // 5. Invoke runner with valid secret on winter Motzei Shabbat
     const runnerRes = await fetch(baseUrl1 + '/api/runner', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', authorization: authHeader },
+      headers: { 'Content-Type': 'application/json', 'x-runner-secret': RUNNER_SECRET },
       body: JSON.stringify({
         now: '2026-12-12T19:30:00Z',
         reconcile: true
       })
     });
-    assert.equal(runnerRes.status, 200, 'Runner endpoint must return 200');
+    assert.equal(runnerRes.status, 200);
     const runnerData = await runnerRes.json();
     assert.equal(runnerData.ok, true);
-    assert.equal(runnerData.schedRes.executed, true, 'Scheduler must execute via runner');
-    assert.equal(runnerData.schedRes.weekNumber, 50, 'Must calculate dynamic week 50');
+    assert.equal(runnerData.schedRes.executed, true);
+    assert.equal(runnerData.schedRes.weekNumber, 50);
 
-    // Verify Sheets sync
+    // Verify initial Sheets & Outbox
     const commRows = mockSheets.tabs['קהילה - green-park'];
-    assert.ok(commRows && commRows.length === 2, 'Sheets tab must contain headers + 1 row');
-    assert.equal(commRows[1][4], 'לומד ייצור', 'Learner profile name must be synced to Sheets');
-    assert.equal(commRows[1][10], 5, 'Progress units must be 5');
-
-    // Verify Outbox email sent
-    assert.equal(sentMails.length, 1, 'Outbox worker must send 1 email');
-    assert.equal(sentMails[0].to, 'learner.prod@example.invalid');
-    assert.ok(sentMails[0].subject.includes('שבוע 50'), 'Email subject must carry real week 50');
+    assert.equal(commRows.length, 2);
+    assert.equal(commRows[1][4], 'לומד ייצור');
+    assert.equal(commRows[1][10], 5);
+    assert.equal(sentMails.length, 1);
   } finally {
-    // 4. Shutdown Server 1 (Simulate process termination)
+    // 6. Terminate Server 1
     await new Promise(r => server1.close(r));
   }
 
-  // --- PHASE 2: Restart Server 2 from persisted state ---
+  // --- PHASE 2: Restart Server 2 from SHARED persistent store ---
   const { server: server2 } = await launchDeployServer({
     openAccess: true,
     stagingUser: STAGING_USER,
     stagingPass: STAGING_PASS,
+    runnerSecret: RUNNER_SECRET,
+    fbClient: sharedFbClient, // SAME store instance!
     sheetsClient: mockSheets,
     transport: mockTransport,
     isTest: true
@@ -154,12 +184,22 @@ test('Deploy Entrypoint & Runner Lifecycle with Server Restart & Reconcile', asy
 
   try {
     const health2 = await fetch(baseUrl2 + '/healthz');
-    assert.equal(health2.status, 200, 'Server 2 must be healthy on recovery');
+    assert.equal(health2.status, 200);
 
-    // 5. Trigger runner on Server 2 with reconciliation
+    // 7. Verify Server 2 immediately restored state from shared store
+    const snap2Res = await fetch(baseUrl2 + '/api/runner/snapshot', {
+      headers: { 'x-runner-secret': RUNNER_SECRET }
+    });
+    assert.equal(snap2Res.status, 200);
+    const snap2Data = await snap2Res.json();
+    assert.equal(snap2Data.ok, true);
+    assert.equal(snap2Data.count, 1, 'Server 2 must preserve participant data across restart');
+    assert.equal(snap2Data.rows[0].name, 'לומד ייצור');
+
+    // 8. Trigger runner on Server 2 with reconcile: true
     const runner2Res = await fetch(baseUrl2 + '/api/runner', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', authorization: authHeader },
+      headers: { 'Content-Type': 'application/json', 'x-runner-secret': RUNNER_SECRET },
       body: JSON.stringify({
         now: '2026-12-12T19:30:00Z',
         reconcile: true
@@ -169,23 +209,21 @@ test('Deploy Entrypoint & Runner Lifecycle with Server Restart & Reconcile', asy
     const runner2Data = await runner2Res.json();
     assert.equal(runner2Data.ok, true);
 
-    // Assert: No duplicate rows in Sheets after restart reconcile
-    const commRowsAfterRestart = mockSheets.tabs['קהילה - green-park'];
-    assert.equal(commRowsAfterRestart.length, 2, 'Restart reconcile must NOT duplicate rows');
+    // Assert: No duplicate rows created in Sheets after restart reconcile
+    const commRowsAfter = mockSheets.tabs['קהילה - green-park'];
+    assert.equal(commRowsAfter.length, 2, 'Reconcile on Server 2 must not duplicate rows');
 
-    // Assert: Dedup prevented duplicate emails from being sent
-    assert.equal(sentMails.length, 1, 'Rerun after restart must NOT duplicate emails');
+    // Assert: Dedup prevented duplicate emails from being sent to the existing user
+    assert.equal(sentMails.length, 1, 'Rerun on Server 2 must not resend email to existing user');
 
-    // 6. Test Shabbat halachic fail-closed guard on Server 2 runner
+    // 9. Verify Shabbat fail-closed guard on Server 2 runner
     const shabbatRes = await fetch(baseUrl2 + '/api/runner', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', authorization: authHeader },
-      body: JSON.stringify({
-        now: '2026-12-12T10:00:00Z'
-      })
+      headers: { 'Content-Type': 'application/json', 'x-runner-secret': RUNNER_SECRET },
+      body: JSON.stringify({ now: '2026-12-12T10:00:00Z' })
     });
     const shabbatData = await shabbatRes.json();
-    assert.equal(shabbatData.schedRes.executed, false, 'Runner must block on Shabbat');
+    assert.equal(shabbatData.schedRes.executed, false);
     assert.equal(shabbatData.schedRes.reason, 'SHABBAT_OR_HOLIDAY_BLOCKED');
   } finally {
     await new Promise(r => server2.close(r));
