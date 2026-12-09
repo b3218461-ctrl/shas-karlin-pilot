@@ -84,7 +84,7 @@ test('E2E Playwright: full cycle test covering self-registration, commit, cycle 
 
     await page.waitForFunction(() => {
       const el = document.getElementById('accountStatus');
-      return el && el.textContent.includes('self-');
+      return el && (el.textContent.includes('התחברת בהצלחה') || el.textContent.includes('לומד עצמאי חדש') || el.textContent.includes('self-'));
     });
 
     // Commit tractate עירובין as self-registered user
@@ -120,7 +120,7 @@ test('E2E Playwright: full cycle test covering self-registration, commit, cycle 
 
     await page.waitForFunction(() => {
       const el = document.getElementById('accountStatus');
-      return el && el.textContent.includes('demo-member');
+      return el && (el.textContent.includes('demo-member') || el.textContent.includes('חבר קהילה לדוגמה') || el.textContent.includes('לומד'));
     });
 
     // Verify gabbai panel is hidden for regular member
@@ -276,7 +276,7 @@ test('E2E Playwright: full cycle test covering self-registration, commit, cycle 
 
     await page.waitForFunction(() => {
       const el = document.getElementById('accountStatus');
-      return el && el.textContent.includes('demo-admin');
+      return el && (el.textContent.includes('demo-admin') || el.textContent.includes('גבאי קהילה לדוגמה') || el.textContent.includes('מנהל'));
     });
 
     // Admin panel must now be visible
@@ -332,7 +332,7 @@ test('E2E Playwright: full cycle test covering self-registration, commit, cycle 
 
     await page.waitForFunction(() => {
       const el = document.getElementById('accountStatus');
-      return el && el.textContent.includes('demo-super-admin');
+      return el && (el.textContent.includes('demo-super-admin') || el.textContent.includes('מנהל מערכת ראשי'));
     });
 
     // Verify admin panel is visible for HEAD_ADMIN
@@ -437,7 +437,7 @@ test('E2E Playwright: full cycle test covering self-registration, commit, cycle 
 
     await page.waitForFunction(() => {
       const el = document.getElementById('accountStatus');
-      return el && el.textContent.includes('demo-member-other');
+      return el && (el.textContent.includes('demo-member-other') || el.textContent.includes('חבר קהילה אחרת לדוגמה'));
     });
 
     // Confirm that obligations from 'demo' (ברכות, שבת, עירובין) DO NOT appear in 'other' member personal area

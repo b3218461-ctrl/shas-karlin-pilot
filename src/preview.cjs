@@ -143,6 +143,12 @@ function ensureDemoAccounts(targetE = e, targetA = a) {
     try { targetE.registerItem(communityId, periodId, i, n); } catch {}
   }
 
+  try { targetE.createCommunity('green-park'); } catch {}
+  try { targetE.createPeriod('green-park', 'green-park'); } catch {}
+  for (const [i, n] of Object.entries(items)) {
+    try { targetE.registerItem('green-park', 'green-park', i, n); } catch {}
+  }
+
   try { targetE.createCommunity('other'); } catch {}
   try { targetE.createPeriod('other', 'other'); } catch {}
   for (const [i, n] of Object.entries(items)) {
@@ -408,13 +414,22 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         } catch {}
 
         const userComms = (a.memberCommunities && verified) ? a.memberCommunities(verified) : [effectiveCommunity];
+        const snap = e.snapshot();
+        const accountsMap = new Map(snap.accounts);
+        const userAcc = accountsMap.get(verified);
+        const defaultLabel = userAcc?.managedOnly ? 'משתתף מנוהל' : 'לומד';
+        let displayName = defaultLabel;
+        if (userAcc?.profile?.name && typeof userAcc.profile.name === 'string' && userAcc.profile.name.trim()) {
+          displayName = userAcc.profile.name.trim();
+        }
 
         return {
           owner: verified,
           admin: isAdmin || isHeadAdmin,
           isHeadAdmin,
           communityId: effectiveCommunity,
-          allowedCommunities: userComms
+          allowedCommunities: userComms,
+          displayName
         };
       } catch (err) {
         try {
@@ -773,7 +788,23 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       auditLog.push({ action: 'ADMIN_REOPEN', actorId: owner, communityId: targetCommunity, owner: input.owner, itemId: input.itemId, timestamp: new Date().toISOString() });
       return res;
     }
-    case 'adminList': return s.adminList(admin, currentScope);
+    case 'adminList': {
+      const rows = s.adminList(admin, currentScope);
+      const snap = e.snapshot();
+      const accountsMap = new Map(snap.accounts);
+      return rows.map(r => {
+        const acc = accountsMap.get(r.actorId);
+        const isAnon = acc?.profile?.anonymous === true;
+        const defaultLabel = acc?.managedOnly ? 'משתתף מנוהל' : 'לומד';
+        let displayName = defaultLabel;
+        if (acc?.profile?.name && typeof acc.profile.name === 'string' && acc.profile.name.trim()) {
+          displayName = acc.profile.name.trim() + (isAnon ? ' (אנונימי לציבור)' : '');
+        } else if (isAnon) {
+          displayName += ' (אנונימי לציבור)';
+        }
+        return { ...r, displayName };
+      });
+    }
     case 'approve': {
       const res = s.approveCancel(admin, { ...q, owner: input.owner });
       auditLog.push({ action: 'ADMIN_APPROVE_CANCEL', actorId: owner, communityId: targetCommunity, owner: input.owner, itemId: input.itemId, timestamp: new Date().toISOString() });

@@ -384,6 +384,7 @@ $('regOther').onchange = () => {
   $('consentDiv').style.display = $('regOther').checked ? 'flex' : 'none';
 };
 
+const COMM_NAMES = { 'green-park': 'בית אהרן וישראל - גרין פארק', 'demo': 'demo', 'other': 'other' };
 async function loadCommunities(expectedGen) {
   try {
     const comms = await api('listCommunities');
@@ -392,7 +393,7 @@ async function loadCommunities(expectedGen) {
       currentCommunity = comms[0];
       if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
     }
-    $('commSelect').replaceChildren(...comms.map(c => new Option(c, c, c === currentCommunity, c === currentCommunity)));
+    $('commSelect').replaceChildren(...comms.map(c => new Option(COMM_NAMES[c] || c, c, c === currentCommunity, c === currentCommunity)));
     const periods = await api('listPeriods', { communityId: currentCommunity });
     if (isStale(expectedGen)) return;
     const pids = periods.map(p => p.periodId);
@@ -511,7 +512,7 @@ async function refresh(expectedGen) {
     return;
   }
   if ($('accountStatus')) {
-    $('accountStatus').textContent = 'מחובר בתור: ' + status.owner + (status.admin ? ' (מנהל)' : '');
+    $('accountStatus').textContent = 'מחובר בתור: ' + (status.displayName || 'לומד') + (status.admin ? ' (מנהל)' : '');
   }
 
   let rows = [];
@@ -760,7 +761,7 @@ $('loginWithToken').onclick = async () => {
         if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
       }
     }
-    $('accountStatus').textContent = 'התחברת בהצלחה בתור: ' + res.owner;
+    $('accountStatus').textContent = 'התחברת בהצלחה בתור: ' + (res.displayName || 'חבר קהילה');
     $('tokenInput').value = '';
     await loadCommunities(thisGen);
     if (isStale(thisGen)) return;
@@ -923,7 +924,7 @@ async function renderAdmin(expectedGen, expectedComm, expectedPeriod) {
 
   for (const r of rows) {
     const el = document.createElement('article');
-    el.textContent = r.itemId + ' | ' + r.actorId + ' | ' + r.status;
+    el.textContent = r.itemId + ' | ' + (r.displayName || 'לומד') + ' | ' + r.status;
     if (r.status === 'PENDING_CANCEL') {
       button(el, 'אישור ביטול', async () => {
         if (isStale(rowGen) || currentCommunity !== rowComm || (rowPeriod && currentPeriod !== rowPeriod)) return;
@@ -1176,7 +1177,7 @@ async function handleUrlLoginToken() {
       if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
       if ($('periodSelect')) $('periodSelect').value = currentPeriod;
     }
-    $("accountStatus").textContent = "התחברת בהצלחה בתור: " + (res.owner || "חבר קהילה");
+    $("accountStatus").textContent = "התחברת בהצלחה בתור: " + (res.displayName || "חבר קהילה");
     await loadCommunities(thisGen);
     if (isStale(thisGen)) return;
     await load(thisGen);
