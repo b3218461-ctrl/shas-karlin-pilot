@@ -1,24 +1,22 @@
 {
   "project": "shas-karlin-v16",
-  "version": "16.0.0-pilot-review-1638",
-  "builtAt": "2026-12-08T14:18:38.796Z",
-  "dateHebrew": "כ״ח כסלו תשפ״ז (08/12/2026)",
-  "testsTotal": 225,
-  "testsPassed": 225,
+  "version": "16.1.0-pilot-audit-1704",
+  "builtAt": "2026-12-09T16:22:31.371Z",
+  "dateHebrew": "כ״ט כסלו תשפ״ז (09/12/2026)",
+  "testsTotal": 229,
+  "testsPassed": 229,
   "testsFailed": 0,
   "testsSkipped": 0,
   "manifest": "MANIFEST.sha256",
-  "sourceCommitClaim": "0991c93",
-  "sourceCommitVerification": "git commit verified; review 1631 atomic checkpoint & negative tests applied",
-  "fixSet": "audit-1638-clean-index-same-origin-api",
+  "sourceCommitClaim": "6b5f65d",
+  "sourceCommitVerification": "git commit verified; audit 1704 complete (Jerusalem Shabbat/Yom Kippur TZ-safe, SHAS_OPEN_ACCESS=1, sheets-sync tracked with periodId, workers connected, matrix updated)",
+  "fixSet": "audit-1704-shabbat-sheets-worker-openaccess",
   "deploymentApproved": false,
   "expensesApproved": false,
-  "timestamp": "2026-12-08T13:01:10.488Z",
+  "timestamp": "2026-12-09T16:22:31.372Z",
   "buildStatus": "verified",
-  "notes": "Complete replacement of legacy Firebase/Contreal calls with verified same-origin /api client engine, preserving blue-gold UI, Srulik CTA, and contact details.",
   "testResults": {
-    "unitAndIntegration": "225/225 passed (100%)",
-    "demoIsolationNegative": "5/5 passed (100%)",
-    "liveHttpPilot": "10/10 passed (100%)"
+    "unitAndIntegration": "229/229 passed (100%)",
+    "pilotRegressionSuite": "10/10 passed (100%)"
   }
 }

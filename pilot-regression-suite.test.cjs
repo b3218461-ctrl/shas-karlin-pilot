@@ -219,3 +219,139 @@ test('PILOT 7. Live Loopback HTTP Server with Staging Basic Auth Gateway', async
     await new Promise(r => srv.close(r));
   }
 });
+
+test('PILOT 8. Jerusalem Shabbat and Yom Tov Halachic Protection across Timezones (Audit 1704)', async () => {
+  const { isShabbatOrHoliday, isReportSchedulingTime } = require('./reports.cjs');
+
+  // Yom Kippur 2026 (10 Tishri 5787)
+  const yomKippurUtc = new Date('2026-09-21T10:00:00Z');
+  assert.equal(isShabbatOrHoliday(yomKippurUtc), true, 'Yom Kippur 10:00 UTC must be halachically blocked');
+
+  // Erev Yom Kippur afternoon (from 14:00 Jerusalem time = 11:00 UTC)
+  const erevYkAfternoon = new Date('2026-09-20T15:00:00Z');
+  assert.equal(isShabbatOrHoliday(erevYkAfternoon), true, 'Erev Yom Kippur afternoon must be halachically blocked');
+
+  // Erev Yom Kippur morning (before 14:00 Jerusalem time)
+  const erevYkMorning = new Date('2026-09-20T08:00:00Z');
+  assert.equal(isShabbatOrHoliday(erevYkMorning), false, 'Erev Yom Kippur morning is not blocked');
+
+  // Motzei Yom Kippur (after 21:00 Jerusalem time = after 18:00 UTC)
+  const motzeiYk = new Date('2026-09-21T19:30:00Z');
+  assert.equal(isShabbatOrHoliday(motzeiYk), false, 'Motzei Yom Kippur after nightfall is unblocked');
+
+  // Regular Friday evening in Jerusalem
+  const fridayEvening = new Date('2026-12-11T18:00:00Z');
+  assert.equal(isShabbatOrHoliday(fridayEvening), true, 'Friday evening must be blocked');
+
+  // Regular Shabbat day in Jerusalem
+  const shabbatDay = new Date('2026-12-12T10:00:00Z');
+  assert.equal(isShabbatOrHoliday(shabbatDay), true, 'Shabbat day must be blocked');
+
+  // Regular Tuesday
+  const tuesday = new Date('2026-12-08T10:00:00Z');
+  assert.equal(isShabbatOrHoliday(tuesday), false, 'Regular Tuesday is not blocked');
+
+  // isReportSchedulingTime checks
+  assert.equal(isReportSchedulingTime(yomKippurUtc), false, 'Report dispatch prohibited on Yom Kippur');
+  assert.equal(isReportSchedulingTime(shabbatDay), false, 'Report dispatch prohibited on Shabbat');
+});
+
+test('PILOT 9. SheetsLiveSyncAdapter Multi-Tenant Isolation, periodId, and Batch Flush (Audit 1704)', async () => {
+  const { SheetsLiveSyncAdapter, HEADERS, sanitizeLearnerData } = require('./sheets-sync.cjs');
+  assert.ok(HEADERS.includes('תקופה'), 'Headers must include periodId/תקופה');
+  assert.ok(HEADERS.includes('קהילה'), 'Headers must include communityId/קהילה');
+
+  const mockSheets = {
+    tabs: {},
+    getRows(ssId, tab) {
+      if (!this.tabs[tab]) throw new Error('TAB_NOT_FOUND');
+      return { rows: this.tabs[tab] };
+    },
+    addSheet(ssId, tab, headers) {
+      this.tabs[tab] = [headers];
+    },
+    updateRow(ssId, tab, idx, row) {
+      this.tabs[tab][idx] = row;
+    },
+    appendRows(ssId, tab, rows) {
+      if (!this.tabs[tab]) this.tabs[tab] = [];
+      this.tabs[tab].push(...rows);
+    }
+  };
+
+  const adapter = new SheetsLiveSyncAdapter({
+    sheets: mockSheets,
+    spreadsheetId: 'test-ss-id',
+    centralTab: 'מרכז ראשי - כל הקהילות'
+  });
+
+  // Enqueue commitment for green-park
+  adapter.queueCommitmentSync({
+    commitmentId: 'c1',
+    communityId: 'green-park',
+    periodId: 'מחזור א',
+    participant: { name: 'ישראל', phone: '050', email: 'test@example.com' },
+    seder: 'זרעים',
+    tractate: 'ברכות',
+    cycle: 1,
+    totalUnits: 64,
+    learnedUnits: 10,
+    status: 'COMMITTED'
+  });
+
+  assert.equal(adapter.stats.pendingQueueSize, 1);
+  const flushRes = await adapter.flush();
+  assert.equal(flushRes.synced, 1);
+  assert.equal(adapter.stats.pendingQueueSize, 0);
+
+  // Verify rows in community tab
+  const commRows = mockSheets.tabs['קהילה - green-park'];
+  assert.ok(commRows && commRows.length >= 2, 'Community tab must have header and data row');
+  const row = commRows[1];
+  assert.equal(row[0], 'c1');
+  assert.equal(row[1], 'green-park');
+  assert.equal(row[2], 'מחזור א'); // periodId
+  assert.equal(row[3], '1'); // cycle
+});
+
+test('PILOT 10. schedulePersonalReports and processOutboxWorker Server Integration (Audit 1704)', async () => {
+  const { createServerWithSync } = require('./server.cjs');
+  const preview = require('./preview.cjs');
+  const { Outbox } = require('./outbox.cjs');
+  const { schedulePersonalReports, processOutboxWorker } = require('./reports.cjs');
+
+  const outbox = new Outbox();
+  const engine = preview.getEngine();
+  const auth = preview.getAuth();
+
+  const res = schedulePersonalReports({
+    outbox,
+    engine,
+    auth,
+    communityId: 'green-park',
+    periodId: 'green-park',
+    participantsList: [
+      { id: 'u1', name: 'לומד בדיקה', email: 'learner@example.com' }
+    ],
+    weekNumber: 1
+  });
+
+  assert.equal(res.totalEnqueued, 1);
+
+  // Process through worker
+  let sentMails = [];
+  const mockTransport = async (opts) => {
+    sentMails.push(opts);
+    return { messageId: 'm1' };
+  };
+
+  const workerRes = await processOutboxWorker({
+    outbox,
+    transport: mockTransport,
+    limit: 10
+  });
+
+  assert.equal(workerRes.processed, 1);
+  assert.equal(sentMails.length, 1);
+  assert.equal(sentMails[0].to, 'learner@example.com');
+});

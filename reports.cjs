@@ -5,19 +5,66 @@ const copy = x => structuredClone(x);
 const getJerusalemDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const escape = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const WEEKDAYS = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+function getJerusalemDayAndHour(date = new Date()) {
+  const jerusalemWeekdayStr = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'short' }).format(date);
+  const dayOfWeek = WEEKDAYS[jerusalemWeekdayStr];
+  const jerusalemHours = parseInt(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', hour12: false, hourCycle: 'h23' }).format(date), 10);
+  return { dayOfWeek, jerusalemHours };
+}
+
 /**
  * Checks if current time is Shabbat or Yom Tov (halachic restriction - note:10152).
- * Friday afternoon to Saturday night + 45 min buffer.
+ * Evaluated strictly in Asia/Jerusalem time zone across all caller environments.
+ * Friday afternoon to Saturday night + 45 min buffer, and Israeli Yamim Tovim.
  */
 function isShabbatOrHoliday(date = new Date()) {
-  const jerusalemDay = parseInt(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'narrow' }).format(date), 10);
-  const dayOfWeek = date.getDay(); // 5 = Friday, 6 = Saturday
-  const jerusalemHours = parseInt(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', hour12: false }).format(date), 10);
+  const { dayOfWeek, jerusalemHours } = getJerusalemDayAndHour(date);
 
   // Friday after 14:00 (winter/summer safety)
   if (dayOfWeek === 5 && jerusalemHours >= 14) return true;
-  // Saturday until full nightfall (+45 min, ~20:00 winter / ~21:30 summer)
+  // Saturday until full nightfall (+45 min, ~20:00 winter / ~21:00 summer)
   if (dayOfWeek === 6 && jerusalemHours < 21) return true;
+
+  // Hebrew calendar checks for Yamim Tovim in Israel
+  const parts = new Intl.DateTimeFormat('en-u-ca-hebrew', {
+    timeZone: 'Asia/Jerusalem',
+    day: 'numeric',
+    month: 'numeric'
+  }).formatToParts(date);
+  const hebDay = parseInt(parts.find(p => p.type === 'day').value, 10);
+  const hebMonth = parts.find(p => p.type === 'month').value;
+
+  // Erev Chag afternoon (from 14:00)
+  const isErevChag = (
+    (hebMonth === 'Elul' && hebDay === 29) ||    // Erev Rosh Hashana
+    (hebMonth === 'Tishri' && hebDay === 9) ||   // Erev Yom Kippur
+    (hebMonth === 'Tishri' && hebDay === 14) ||  // Erev Sukkot
+    (hebMonth === 'Tishri' && hebDay === 21) ||  // Erev Shemini Atzeret / Simchat Torah
+    (hebMonth === 'Nisan' && hebDay === 14) ||   // Erev Pesach
+    (hebMonth === 'Nisan' && hebDay === 20) ||   // Erev Shvii shel Pesach
+    (hebMonth === 'Sivan' && hebDay === 5)       // Erev Shavuot
+  );
+  if (isErevChag && jerusalemHours >= 14) return true;
+
+  // Full Chag days (entire 24h)
+  const isFullChagDay = (
+    (hebMonth === 'Tishri' && hebDay === 1)      // Rosh Hashana day 1
+  );
+  if (isFullChagDay) return true;
+
+  // Chag concluding days (until nightfall < 21:00)
+  const isChagConclusionDay = (
+    (hebMonth === 'Tishri' && hebDay === 2) ||   // Rosh Hashana day 2
+    (hebMonth === 'Tishri' && hebDay === 10) ||  // Yom Kippur
+    (hebMonth === 'Tishri' && hebDay === 15) ||  // Sukkot 1st day
+    (hebMonth === 'Tishri' && hebDay === 22) ||  // Shemini Atzeret / Simchat Torah
+    (hebMonth === 'Nisan' && hebDay === 15) ||   // Pesach 1st day
+    (hebMonth === 'Nisan' && hebDay === 21) ||   // Shvii shel Pesach
+    (hebMonth === 'Sivan' && hebDay === 6)       // Shavuot
+  );
+  if (isChagConclusionDay && jerusalemHours < 21) return true;
 
   return false;
 }
@@ -29,15 +76,14 @@ function isShabbatOrHoliday(date = new Date()) {
  */
 function isReportSchedulingTime(date = new Date(), season = 'winter') {
   if (isShabbatOrHoliday(date)) return false;
-  const day = date.getDay(); // 0 = Sunday, 4 = Thursday, 6 = Saturday
-  const jerusalemHours = parseInt(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', hour12: false }).format(date), 10);
+  const { dayOfWeek, jerusalemHours } = getJerusalemDayAndHour(date);
 
   if (season === 'summer') {
     // Thursday evening 19:00 - 23:00
-    return day === 4 && jerusalemHours >= 19 && jerusalemHours <= 23;
+    return dayOfWeek === 4 && jerusalemHours >= 19 && jerusalemHours <= 23;
   } else {
     // Winter: Saturday night (מוצ״ש) after 20:30, or Sunday morning
-    return (day === 6 && jerusalemHours >= 20) || (day === 0 && jerusalemHours <= 10);
+    return (dayOfWeek === 6 && jerusalemHours >= 20) || (dayOfWeek === 0 && jerusalemHours <= 10);
   }
 }
 

@@ -1,3 +1,5 @@
+const { processOutboxWorker, schedulePersonalReports } = require('./reports.cjs');
+const { SheetsLiveSyncAdapter } = require('./sheets-sync.cjs');
 /**
  * Shas Karlin Pilot - HTTP Server with Firebase RTDB Sync Bridge & Strict Serialization
  * Target: https://shas-15ad1-default-rtdb.europe-west1.firebasedatabase.app
@@ -186,6 +188,9 @@ async function createServerWithSync(options = {}) {
     reconcile: fbClient ? reconcile : null
   });
   baseServer.reconcile = reconcile;
+  baseServer.processOutboxWorker = processOutboxWorker;
+  baseServer.schedulePersonalReports = schedulePersonalReports;
+  baseServer.SheetsLiveSyncAdapter = SheetsLiveSyncAdapter;
 
   // Strict Basic Auth validator helper
   function verifyAuth(req, res) {

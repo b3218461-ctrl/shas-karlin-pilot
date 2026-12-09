@@ -35,10 +35,10 @@ async function launchDeployServer(options = {}) {
 
 if (require.main === module) {
   const port = parseInt(process.env.PORT || '8765', 10);
-  delete process.env.SHAS_OPEN_ACCESS;
   const stagingUser = process.env.STAGING_AUTH_USER || process.env.SHAS_PILOT_STAGING_USER;
   const stagingPass = process.env.STAGING_AUTH_PASS || process.env.SHAS_PILOT_STAGING_PASSWORD;
-  launchDeployServer({ openAccess: false, stagingUser, stagingPass })
+  const openAccess = process.env.SHAS_OPEN_ACCESS === '1';
+  launchDeployServer({ openAccess, stagingUser, stagingPass })
     .then(({ server }) => {
       const host = process.env.HOST || '0.0.0.0';
       server.listen(port, host, () => {

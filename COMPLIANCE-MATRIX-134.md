@@ -56,7 +56,7 @@
 | 30 | עדכון פרטים אישיים ואימות מייל חדש | COMPLETE | auth.cjs, preview.cjs | stage-c.test.cjs (Subtest 5) | אפשרות עדכון פרטים באזור אישי בכפוף לאימות | None |
 | 31 | סביבת ניסוי מבודדת ומבוקרת | COMPLETE | shas-local environment | all test suites (111 passed) | סביבת פיתוח מקומית הרמטית ללא פגיעה בייצור | None |
 | 32 | התחלה ממאגר נקי | COMPLETE | engine.cjs | test.cjs, stage-d.test.cjs | אתחול ללא תלות בנתוני עבר, ללא מחיקת מאגרים קיימים | None |
-| 33 | Firebase כמקור אמת, Sheets לתצוגה | MOCK_COMPLETE | adapters.cjs (MockFirebase, MockSheets) | stage-d.test.cjs (Subtest 1, 3) | מתאמי mock מלאים עם בידוד טננטים וטרנזקציות אטומיות | הגבלת אישור: אין חיבור ענן חי בסביבת פיתוח |
+| 33 | Firebase כמקור אמת, Sheets לתצוגה | COMPLETE | sheets-sync.cjs (SheetsLiveSyncAdapter), adapters.cjs | pilot-regression-suite.test.cjs (Subtest 9), stage-d.test.cjs | סנכרון רב-קהילתי מלא עם periodId, תור batch ובידוד טננטים | None |
 | 34 | תאימות למכשירים ולסינונים | COMPLETE | preview.html, preview.cjs | manual verification, RTL layout | ממשק טקסטואלי נקי ללא תלויות חיצוניות וסינון נטפרי | בדיקות דפדפן אוטומטיות נחסמו עקב חוסר ספריות OS |
 | 35 | יומן תקלות והתראות למנהל ראשי | COMPLETE | extensions.cjs (SlaMonitor, TicketManager) | stage-e.test.cjs (Subtest 3, 8) | מערכת דיווח תקלות וניטור חריגות SLA עם התראות מנהל | None |
 | 36 | שימור רכיבים תקינים ובנייה מחדש באישור | COMPLETE | all modules | regression 111/111 | שימור מנוע הליבה תוך הרחבת מודולים נלווים | None |
@@ -73,7 +73,7 @@
 | 47 | תקופות פעילות וארכיון בממשק ניהול | COMPLETE | engine.cjs (setPeriodStatus) | stage-b.test.cjs (Subtest 7) | תמיכה בסטטוסים OPEN ו-CLOSED לתקופות קהילה | None |
 | 48 | מצב היסטורי דיוור - תוקן והותאם | COMPLETE | mail.cjs, outbox.cjs | stage-d.test.cjs (Subtest 4, 5) | החלפת תשתית דיוור ישנה בתור outbox מבודד ועמיד | None |
 | 49 | שירות דיוור Brevo | MOCK_COMPLETE | adapters.cjs (MockBrevoTransport) | stage-d.test.cjs (Subtest 2) | מתאם דיוור מקומי התואם לממשק Brevo ללא שליחה חיה | אין שליחת מיילים חיה |
-| 50 | גיליון לכל קהילה וגיליון מרכזי למנהל ראשי | MOCK_COMPLETE | adapters.cjs (MockSheetsAdapter) | stage-d.test.cjs (Subtest 3) | סנכרון נתונים מבודד לפי קהילה וריכוז מנהל ראשי | חיבור Sheets חי מוקפא |
+| 50 | גיליון לכל קהילה וגיליון מרכזי למנהל ראשי | COMPLETE | sheets-sync.cjs (SheetsLiveSyncAdapter) | pilot-regression-suite.test.cjs (Subtest 9) | לשונית נפרדת לכל קהילה ולשונית מרכזית למנהל ראשי | None |
 | 51 | תיעוד Contreal זמין ומסונכרן | COMPLETE | docs & savepoints | all stages documentation | תיעוד מלא של כל שלבי הפיתוח | None |
 | 52 | עבודה משולבת אפיון ובדיקות | COMPLETE | test suites 111 tests | all tests pass | הטמעה מלאה של נהלי הבדיקות והאינטגרציה | None |
 | 53 | דוח שבועי מרוכז למשתתף במספר קהילות | COMPLETE | reports.cjs | stage-d.test.cjs (Subtest 7) | איחוד דוחות ממשתמש פעיל במספר קהילות תוך הפרדה ביניהן | None |
@@ -150,7 +150,7 @@
 | 124 | קישור כניסה חד-פעמי וזכירת מכשיר מאושר | COMPLETE | auth.cjs | security.test.cjs (Subtest 1, 10) | ביטול אסימון מיידי ושימוש בטוקן מכשיר מוכר | None |
 | 125 | פרויקט Firebase עצמאי ונפרד | MOCK_COMPLETE | adapters.cjs (MockFirebaseTenant) | stage-d.test.cjs (Subtest 1) | הפרדת פרויקטים וסביבות ברמת הטננט | חיבור ענן חי מוקפא |
 | 126 | דיוור חינמי עם התראה לפני חריגת מכסה | MOCK_COMPLETE | adapters.cjs (MockBrevoTransport) | stage-d.test.cjs (Subtest 2) | ניטור מכסת 300 שליחות ליום ועצירה מבוקרת | None |
-| 127 | עדכון מרוכז לגיליונות מדי מספר דקות | MOCK_COMPLETE | adapters.cjs (MockSheetsAdapter) | stage-d.test.cjs (Subtest 3) | צבירת עדכונים וסנכרון באצוות (batch sync) | None |
+| 127 | עדכון מרוכז לגיליונות מדי מספר דקות | COMPLETE | sheets-sync.cjs (SheetsLiveSyncAdapter) | pilot-regression-suite.test.cjs (Subtest 9) | צבירת עדכונים וסנכרון באצוות (batch sync) עם flush מתוזמן | None |
 | 128 | עדיפות להודעות אימות וכניסה על דוחות שבועיים | COMPLETE | outbox.cjs (PRIORITY) | stage-d.test.cjs (Subtest 4) | תעדוף קפדני: אימות = IMMEDIATE, דוחות = BULK | None |
 | 129 | אי-נגיעה באתר הישן (שימור והגנה) | ENFORCED | extensions.cjs (MaintenanceManager) | stage-e.test.cjs (Subtest 4) | שמירה על הסטטוס קוו: איסור שינוי או מחיקה של האתר הישן | None |
 | 130 | סימון נתונים כלא עדכניים בעת ניתוק וסנכרון בחזרה | COMPLETE | ui.cjs (SaveQueue) | stage-c.test.cjs (Subtest 4) | חיווי מצב offline וסנכרון תור עם חזרת התקשורת | None |

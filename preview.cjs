@@ -3,6 +3,7 @@ const _base = fsLocal.existsSync(path.join(__dirname, 'engine.cjs')) ? __dirname
 const { Engine, hash } = require(path.join(_base, 'engine.cjs')), { Auth } = require(path.join(_base, 'auth.cjs')), { Service } = require(path.join(_base, 'service.cjs'));
 const checkpoint = require(path.join(_base, 'checkpoint.cjs'));
 const { Outbox } = require(path.join(_base, 'outbox.cjs'));
+const { SheetsLiveSyncAdapter } = require(path.join(_base, 'sheets-sync.cjs'));
 const checkpointPath = process.env.SHAS_DEMO_CHECKPOINT;
 function getActiveCheckpointPath() { return process.env.SHAS_DEMO_CHECKPOINT || checkpointPath; }
 
@@ -889,6 +890,40 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       });
       return res;
     }
+    case 'adminSchedulePersonalReports': {
+      a.authorize(session, 'READ_MEMBER', targetCommunity);
+      const { schedulePersonalReports } = require(path.join(_base, 'reports.cjs'));
+      const participants = e.snapshot().members
+        .filter(([k]) => {
+          try {
+            const [c] = JSON.parse(k);
+            return c === targetCommunity;
+          } catch { return false; }
+        })
+        .map(([k, accId]) => {
+          const acc = a.getAccount(accId);
+          return { id: accId, name: acc?.profile?.name || acc?.name || 'לומד יקר', email: acc?.email };
+        });
+      const res = schedulePersonalReports({
+        outbox,
+        engine: e,
+        auth: a,
+        communityId: targetCommunity,
+        periodId: input.periodId || targetPeriod,
+        participantsList: participants,
+        weekNumber: input.weekNumber || 1,
+        baseUrl: input.baseUrl || 'https://shas.karlin.onrender.com'
+      });
+      auditLog.push({ action: 'SCHEDULE_PERSONAL_REPORTS', actorId: owner, communityId: targetCommunity, enqueued: res.totalEnqueued, timestamp: new Date().toISOString() });
+      return res;
+    }
+    case 'adminProcessOutboxWorker': {
+      a.authorize(session, 'READ_MEMBER', targetCommunity);
+      const { processOutboxWorker } = require(path.join(_base, 'reports.cjs'));
+      const res = processOutboxWorker({ outbox, limit: input.limit || 20 });
+      auditLog.push({ action: 'PROCESS_OUTBOX_WORKER', actorId: owner, communityId: targetCommunity, processed: res.processed, timestamp: new Date().toISOString() });
+      return res;
+    }
     case 'adminWeeklyReport': {
       a.authorize(session, 'READ_MEMBER', targetCommunity);
       const { generateWeeklyReport } = require(path.join(_base, 'reports.cjs'));
@@ -1328,6 +1363,7 @@ function createServer(opts = {}) {
 }
 
 module.exports = {
+  SheetsLiveSyncAdapter,
   dispatch,
   newClient,
   getTestMailbox: email => testMailbox.get((email || '').toLowerCase().trim()) || null,
