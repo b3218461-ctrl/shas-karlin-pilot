@@ -294,6 +294,10 @@ class MockBrevo {
     return copy(this.#sentLog);
   }
 
+  get sentMails() {
+    return copy(this.#sentLog);
+  }
+
   snapshot() {
     return {
       version: 1,

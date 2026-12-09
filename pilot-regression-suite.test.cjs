@@ -449,10 +449,43 @@ test('PILOT 11. End-to-End Server Lifecycle: HTTP Commit -> Sheets Sync -> Sched
     assert.equal(commRows[1][8], firstItem.itemId, 'Tractate column must match');
     assert.equal(commRows[1][1], 'green-park', 'Community column must be green-park');
 
+    assert.equal(commRows[1][4], 'לומד יקר', 'Learner name must match real profile name in Sheets');
+
+    // 3b. Update progress and assert Sheets Live update
+    const progRes = await fetch(baseUrl + '/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: authCookie },
+      body: JSON.stringify({
+        action: 'progress',
+        input: { itemId: firstItem.itemId, cycle: firstItem.cycle || 1, revision: 0, from: 1, to: 1, marked: true }
+      })
+    });
+    const progData = await progRes.json();
+    assert.equal(progData.ok, true, 'Progress update must succeed');
+    await server.sheetsAdapter.flush();
+    const progRows = mockSheets.tabs['קהילה - green-park'];
+    assert.equal(progRows[1][10], 1, 'Learned units must be 1 in Sheets row');
+    assert.equal(progRows[1][13], 'בתהליך', 'Status must be in-progress in Sheets row');
+
+    // 3c. Simulate restart recovery / reconcile and assert no duplicate rows
+    await server.sheetsAdapter.reconcile({ engine: preview.getEngine(), auth: preview.getAuth(), items: preview.getItems() });
+    const postReconcileRows = mockSheets.tabs['קהילה - green-park'];
+    assert.equal(postReconcileRows.length, 2, 'Reconciliation after restart must deduplicate and retain exactly 1 commitment row');
+
     // 4. Report Scheduler on permitted Motzei Shabbat window (winter schedule)
     const motzeiShabbatWinter = new Date('2026-12-12T19:30:00Z');
     const schedRes = await server.runReportScheduler(motzeiShabbatWinter);
     assert.equal(schedRes.executed, true, 'Scheduler must execute on Motzei Shabbat after nightfall');
+    assert.ok(sentMails.length >= 1, 'sentMails must receive email');
+    const firstMail = sentMails[0];
+    assert.equal(firstMail.to, 'learner.e2e@example.invalid');
+    assert.ok(firstMail.subject.includes('דוח לימוד שבועי אישי') && firstMail.subject.includes('שבוע 50'), 'Subject must contain personal report and real week number: ' + firstMail.subject);
+    assert.ok(firstMail.htmlContent.includes('שלום וברכה <strong>לומד יקר</strong>'), 'Email must be personalized with participant name');
+
+    // 4b. Rerun check: running scheduler again should NOT produce duplicate emails (dedup)
+    const initialSentCount = sentMails.length;
+    await server.runReportScheduler(motzeiShabbatWinter);
+    assert.equal(sentMails.length, initialSentCount, 'Rerun must not produce duplicate emails (dedup key active)');
 
     // 5. Report Scheduler on Shabbat (must fail-closed)
     const shabbat = new Date('2026-12-12T10:00:00Z');

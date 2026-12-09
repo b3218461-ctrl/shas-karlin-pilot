@@ -7,6 +7,14 @@ const escape = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&l
 
 const WEEKDAYS = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
+function getWeekNumber(date = new Date()) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+}
+
 function getJerusalemDayAndHour(date = new Date()) {
   const jerusalemWeekdayStr = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'short' }).format(date);
   const dayOfWeek = WEEKDAYS[jerusalemWeekdayStr];
@@ -87,7 +95,7 @@ function isReportSchedulingTime(date = new Date(), season = 'winter') {
   }
 }
 
-function generateWeeklyReport({ engine, communityId, periodId, weekNumber = 1, reportDate = new Date() }) {
+function generateWeeklyReport({ engine, communityId, periodId, weekNumber = null, reportDate = new Date() }) {
   if (!engine || !communityId || !periodId) throw Error('INVALID_PARAMS');
   const stats = engine.publicStats(communityId, periodId);
 
@@ -149,12 +157,14 @@ function generatePersonalProgressReport({
   participantEmail,
   communityId,
   periodId,
-  weekNumber = 1,
+  weekNumber = null,
+  now = new Date(),
   baseUrl = 'https://shas.karlin.onrender.com'
 }) {
   if (!engine || !participantId || !communityId || !periodId) {
     throw new Error('INVALID_PARAMS: engine, participantId, communityId and periodId required');
   }
+  const resolvedWeek = (typeof weekNumber === 'number' && weekNumber > 0) ? weekNumber : getWeekNumber(now);
 
   // Fetch participant obligations
   let commitments = [];
@@ -241,13 +251,13 @@ function generatePersonalProgressReport({
   const unsubscribeLink = `${baseUrl}/#optout?account=${encodeURIComponent(participantId)}`;
 
   const subject = isAllComplete
-    ? `מזל טוב! דוח התקדמות אישי - חלוקת הש״ס (שבוע ${weekNumber})`
-    : `דוח לימוד שבועי אישי - ${participantName} (שבוע ${weekNumber})`;
+    ? `מזל טוב! דוח התקדמות אישי - חלוקת הש״ס (שבוע ${resolvedWeek})`
+    : `דוח לימוד שבועי אישי - ${participantName} (שבוע ${resolvedWeek})`;
 
   const htmlContent = `<div dir="rtl" lang="he" style="font-family: Arial, sans-serif; line-height: 1.6; color: #1a1a1a; max-width: 600px; margin: 0 auto; border: 1px solid #d4af37; border-radius: 8px; padding: 24px; background-color: #fdfdfd;">
   <div style="text-align: center; border-bottom: 2px solid #d4af37; padding-bottom: 12px; margin-bottom: 16px;">
     <h2 style="color: #0b1a30; margin: 0;">חלוקת הש״ס המרכזי</h2>
-    <p style="color: #666; margin: 4px 0 0;">דוח התקדמות שבועי אישי - שבוע ${weekNumber}</p>
+    <p style="color: #666; margin: 4px 0 0;">דוח התקדמות שבועי אישי - שבוע ${resolvedWeek}</p>
   </div>
   <p>שלום וברכה <strong>${escape(participantName)}</strong>,</p>
   <div style="background-color: #f4f6fa; border-right: 4px solid #0b1a30; padding: 12px 16px; margin: 16px 0; border-radius: 4px;">
@@ -317,9 +327,11 @@ function schedulePersonalReports({
   communityId,
   periodId,
   participantsList = [],
-  weekNumber = 1,
+  weekNumber = null,
+  now = new Date(),
   baseUrl = 'https://shas.karlin.onrender.com'
 }) {
+  const resolvedWeek = (typeof weekNumber === 'number' && weekNumber > 0) ? weekNumber : getWeekNumber(now);
   if (!outbox || !engine || !communityId || !periodId) {
     throw Error('INVALID_PARAMS');
   }
@@ -341,12 +353,13 @@ function schedulePersonalReports({
       participantEmail: p.email,
       communityId,
       periodId,
-      weekNumber,
+      weekNumber: resolvedWeek,
+      now,
       baseUrl
     });
 
     // Dedup key per participant + period + weekNum
-    const dedupKey = `personal-weekly:${communityId}:${periodId}:${p.id}:w${weekNumber}`;
+    const dedupKey = `personal-weekly:${communityId}:${periodId}:${p.id}:w${resolvedWeek}`;
 
     const res = outbox.enqueue({
       to: p.email,
@@ -361,7 +374,7 @@ function schedulePersonalReports({
         participantId: p.id,
         communityId,
         periodId,
-        weekNumber
+        weekNumber: resolvedWeek
       }
     });
 
@@ -385,7 +398,7 @@ function syncReportToSheets(sheets, spreadsheetId, reportData) {
   return { spreadsheetId, tabTitle, appended: true };
 }
 
-function scheduleWeeklyReport({ outbox, sheets = null, spreadsheetId = null, engine, communityId, periodId, recipientEmails, weekNumber = 1 }) {
+function scheduleWeeklyReport({ outbox, sheets = null, spreadsheetId = null, engine, communityId, periodId, recipientEmails, weekNumber = null, now = new Date() }) {
   if (!outbox || !engine || !communityId || !periodId || !Array.isArray(recipientEmails)) {
     throw Error('INVALID_PARAMS');
   }
@@ -500,5 +513,6 @@ module.exports = {
   sendImmediateNotification,
   isShabbatOrHoliday,
   isReportSchedulingTime,
-  getJerusalemDate
+  getJerusalemDate,
+  getWeekNumber
 };

@@ -389,10 +389,48 @@ function login(client, token, options = {}) {
 }
 
 
+function getParticipantDetails(actorId, communityId) {
+  let name = null;
+  let phone = null;
+  let email = null;
+  let anonymous = false;
+
+  if (a && typeof a.getMember === 'function') {
+    const m = a.getMember(actorId, communityId);
+    if (m) {
+      name = m.name || m.profile?.name || null;
+      phone = m.phone || m.profile?.phone || null;
+      email = m.email || m.profile?.email || null;
+      anonymous = Boolean(m.anonymous || m.profile?.anonymous);
+    }
+  }
+
+  if (!name || !phone || !email) {
+    try {
+      const snap = e.snapshot();
+      const accountsMap = new Map(snap.accounts);
+      const acc = accountsMap.get(actorId);
+      if (acc?.profile) {
+        if (!name) name = acc.profile.name || null;
+        if (!phone) phone = acc.profile.phone || null;
+        if (!email) email = acc.profile.email || null;
+        if (!anonymous) anonymous = Boolean(acc.profile.anonymous);
+      }
+    } catch {}
+  }
+
+  return {
+    name: name || 'לומד יקר',
+    phone: phone || '',
+    email: email || '',
+    anonymous
+  };
+}
+
 function autoQueueSheetsSync(communityId, periodId, itemId, cycle, participant, status = 'COMMITTED', learnedUnits = 0) {
   if (!activeSheetsAdapter) return;
   try {
-    const totalUnits = (items[itemId] && items[itemId].length) || 0;
+    const totalUnits = typeof items[itemId] === 'number' ? items[itemId] : (items[itemId]?.length || 0);
     activeSheetsAdapter.queueCommitmentSync({
       commitmentId: communityId + '_' + periodId + '_' + itemId + '_' + cycle,
       communityId,
@@ -723,7 +761,13 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         otherConsent
       });
       e.addCommunityMembership(targetCommunity, id);
-      a.provision(id, targetCommunity, 'MEMBER');
+      a.provision(id, targetCommunity, 'MEMBER', true, {
+        name,
+        phone,
+        email,
+        anonymous,
+        profile: { name, phone, email, anonymous }
+      });
 
       const token = a.issueLink(id, targetCommunity);
       const hostUrl = process.env.SHAS_APP_URL || 'https://shas-karlin-pilot-rev2.onrender.com';
@@ -806,6 +850,11 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       const freeCycle = e.findFirstFreeCycle(targetCommunity, targetPeriod, input.itemId);
       const inputIdem = input.idempotencyKey || ('idem-' + require('node:crypto').randomUUID());
       const res = s.create(session, { ...q, requestedCycle: input.requestedCycle || freeCycle, consentedCycle: input.consentedCycle ?? null, idempotencyKey: inputIdem });
+      if (res && res.success) {
+        const participant = getParticipantDetails(owner, targetCommunity);
+        const assignedCycle = res.assignedCycle || input.requestedCycle || freeCycle;
+        autoQueueSheetsSync(targetCommunity, targetPeriod, input.itemId, assignedCycle, participant, 'COMMITTED', 0);
+      }
       return {
         success: res.success,
         status: res.status,
@@ -818,7 +867,9 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
     case 'create': {
       const res = s.create(session, q);
       if (res && res.success) {
-        autoQueueSheetsSync(targetCommunity, targetPeriod, q.itemId, res.cycle || q.requestedCycle, { name: 'לומד' }, 'COMMITTED', 0);
+        const participant = getParticipantDetails(owner, targetCommunity);
+        const assignedCycle = res.assignedCycle || res.cycle || q.requestedCycle;
+        autoQueueSheetsSync(targetCommunity, targetPeriod, q.itemId, assignedCycle, participant, 'COMMITTED', 0);
       }
       return res;
     }
@@ -832,9 +883,35 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         throw err;
       }
     }
-    case 'progress': return s.progress(session, q);
-    case 'complete': return s.complete(session, q);
-    case 'cancel': return s.requestCancel(session, q);
+    case 'progress': {
+      const res = s.progress(session, q);
+      if (res) {
+        const participant = getParticipantDetails(res.actorId || owner, targetCommunity);
+        const totalUnits = typeof items[res.itemId || q.itemId] === 'number' ? items[res.itemId || q.itemId] : (items[res.itemId || q.itemId]?.length || 0);
+        const learned = res.progress ? res.progress.length : 0;
+        const status = (learned >= totalUnits && totalUnits > 0) ? 'COMPLETED' : 'בתהליך';
+        autoQueueSheetsSync(targetCommunity, targetPeriod, res.itemId || q.itemId, res.cycleNumber || q.cycle, participant, status, learned);
+      }
+      return res;
+    }
+    case 'complete': {
+      const res = s.complete(session, q);
+      if (res) {
+        const participant = getParticipantDetails(res.actorId || owner, targetCommunity);
+        const totalUnits = typeof items[res.itemId || q.itemId] === 'number' ? items[res.itemId || q.itemId] : (items[res.itemId || q.itemId]?.length || 0);
+        autoQueueSheetsSync(targetCommunity, targetPeriod, res.itemId || q.itemId, res.cycleNumber || q.cycle, participant, 'הושלם', totalUnits);
+      }
+      return res;
+    }
+    case 'cancel': {
+      const res = s.requestCancel(session, q);
+      if (res) {
+        const participant = getParticipantDetails(res.actorId || owner, targetCommunity);
+        const learned = res.progress ? res.progress.length : 0;
+        autoQueueSheetsSync(targetCommunity, targetPeriod, res.itemId || q.itemId, res.cycleNumber || q.cycle, participant, 'בוטל', learned);
+      }
+      return res;
+    }
     case 'adminRegister': {
       const res = s.adminRegister(admin, { ...currentScope, ...input, owner: input.owner, profile: input.profile });
       auditLog.push({ action: 'ADMIN_REGISTER', actorId: owner, communityId: targetCommunity, owner: input.owner, timestamp: new Date().toISOString() });
@@ -842,21 +919,45 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
     }
     case 'adminCommit': {
       const res = s.adminCommit(admin, { ...q, owner: input.owner });
+      if (res && res.success) {
+        const participant = getParticipantDetails(input.owner, targetCommunity);
+        const assignedCycle = res.assignedCycle || res.cycle || input.requestedCycle;
+        autoQueueSheetsSync(targetCommunity, targetPeriod, input.itemId, assignedCycle, participant, 'COMMITTED', 0);
+      }
       auditLog.push({ action: 'ADMIN_COMMIT', actorId: owner, communityId: targetCommunity, owner: input.owner, itemId: input.itemId, timestamp: new Date().toISOString() });
       return res;
     }
     case 'adminProgress': {
       const res = s.adminProgress(admin, { ...q, owner: input.owner });
+      if (res) {
+        const participant = getParticipantDetails(res.actorId || input.owner, targetCommunity);
+        const totalUnits = typeof items[res.itemId || q.itemId] === 'number' ? items[res.itemId || q.itemId] : (items[res.itemId || q.itemId]?.length || 0);
+        const learned = res.progress ? res.progress.length : 0;
+        const status = (learned >= totalUnits && totalUnits > 0) ? 'COMPLETED' : 'בתהליך';
+        autoQueueSheetsSync(targetCommunity, targetPeriod, res.itemId || q.itemId, res.cycleNumber || q.cycle, participant, status, learned);
+      }
       auditLog.push({ action: 'ADMIN_PROGRESS', actorId: owner, communityId: targetCommunity, owner: input.owner, itemId: input.itemId, timestamp: new Date().toISOString() });
       return res;
     }
+    case 'transfer':
     case 'adminTransfer': {
-      const res = s.adminTransfer(admin, { ...q, owner: input.owner });
-      auditLog.push({ action: 'ADMIN_TRANSFER', actorId: owner, communityId: targetCommunity, owner: input.owner, target: input.target, timestamp: new Date().toISOString() });
+      const res = s.adminTransfer(admin, { ...q, owner: input.owner || owner, target: input.target });
+      if (res) {
+        const newParticipant = getParticipantDetails(res.actorId || input.target, targetCommunity);
+        const learned = res.progress ? res.progress.length : 0;
+        const status = res.status === 'COMPLETED' ? 'הושלם' : (learned > 0 ? 'בתהליך' : 'נלקח');
+        autoQueueSheetsSync(targetCommunity, targetPeriod, res.itemId || q.itemId, res.cycleNumber || q.cycle, newParticipant, status, learned);
+      }
+      auditLog.push({ action: 'ADMIN_TRANSFER', actorId: owner, communityId: targetCommunity, owner: input.owner || owner, target: input.target, timestamp: new Date().toISOString() });
       return res;
     }
     case 'adminReopen': {
       const res = s.adminReopen(admin, { ...q, owner: input.owner });
+      if (res) {
+        const participant = getParticipantDetails(res.actorId || input.owner, targetCommunity);
+        const learned = res.progress ? res.progress.length : 0;
+        autoQueueSheetsSync(targetCommunity, targetPeriod, res.itemId || q.itemId, res.cycleNumber || q.cycle, participant, 'COMMITTED', learned);
+      }
       auditLog.push({ action: 'ADMIN_REOPEN', actorId: owner, communityId: targetCommunity, owner: input.owner, itemId: input.itemId, timestamp: new Date().toISOString() });
       return res;
     }
@@ -879,6 +980,17 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
     }
     case 'approve': {
       const res = s.approveCancel(admin, { ...q, owner: input.owner });
+      if (res && res.cancelled) {
+        const participant = getParticipantDetails(res.cancelled.actorId || input.owner, targetCommunity);
+        const learned = res.cancelled.progress ? res.cancelled.progress.length : 0;
+        autoQueueSheetsSync(targetCommunity, targetPeriod, res.cancelled.itemId || q.itemId, res.cancelled.cycleNumber || q.cycle, participant, 'בוטל', learned);
+      }
+      if (res && res.moved) {
+        const movedParticipant = getParticipantDetails(res.moved.actorId, targetCommunity);
+        const movedLearned = res.moved.progress ? res.moved.progress.length : 0;
+        const movedStatus = res.moved.status === 'COMPLETED' ? 'הושלם' : (movedLearned > 0 ? 'בתהליך' : 'נלקח');
+        autoQueueSheetsSync(targetCommunity, targetPeriod, res.moved.itemId, res.moved.cycleNumber, movedParticipant, movedStatus, movedLearned);
+      }
       auditLog.push({ action: 'ADMIN_APPROVE_CANCEL', actorId: owner, communityId: targetCommunity, owner: input.owner, itemId: input.itemId, timestamp: new Date().toISOString() });
       return res;
     }
@@ -930,11 +1042,30 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
             return c === targetCommunity;
           } catch { return false; }
         })
-        .map(([k, accId]) => {
-          const mKey = JSON.stringify([accId, targetCommunity]);
-          const m = new Map(a.snapshot().members).get(mKey);
-          return { id: accId, name: m?.profile?.name || m?.name || 'לומד יקר', email: m?.email || m?.profile?.email || null };
-        });
+        .map(([k]) => {
+          try {
+            const [c, accId] = JSON.parse(k);
+            let name = null;
+            let email = null;
+            if (a && typeof a.getMember === 'function') {
+              const m = a.getMember(accId, targetCommunity);
+              if (m) {
+                name = m.name || m.profile?.name;
+                email = m.email || m.profile?.email;
+              }
+            }
+            if (!email) {
+              const snap = e.snapshot();
+              const acc = new Map(snap.accounts).get(accId);
+              if (acc?.profile) {
+                name = name || acc.profile.name;
+                email = acc.profile.email;
+              }
+            }
+            return { id: accId, name: name || 'לומד יקר', email: email || null };
+          } catch { return null; }
+        })
+        .filter(Boolean);
       const res = schedulePersonalReports({
         outbox,
         engine: e,
@@ -942,7 +1073,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         communityId: targetCommunity,
         periodId: input.periodId || targetPeriod,
         participantsList: participants,
-        weekNumber: input.weekNumber || 1,
+        weekNumber: input.weekNumber || null, now: input.now || new Date(),
         baseUrl: input.baseUrl || 'https://shas.karlin.onrender.com'
       });
       auditLog.push({ action: 'SCHEDULE_PERSONAL_REPORTS', actorId: owner, communityId: targetCommunity, enqueued: res.totalEnqueued, timestamp: new Date().toISOString() });
@@ -965,7 +1096,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       a.authorize(session, 'READ_MEMBER', targetCommunity);
       const { generateWeeklyReport } = require(path.join(_base, 'reports.cjs'));
       const rep = generateWeeklyReport({ engine: e, communityId: targetCommunity, periodId: targetPeriod, weekNumber: input.weekNumber || 1 });
-      auditLog.push({ action: 'WEEKLY_REPORT', actorId: owner, communityId: targetCommunity, periodId: targetPeriod, weekNumber: input.weekNumber || 1, timestamp: new Date().toISOString() });
+      auditLog.push({ action: 'WEEKLY_REPORT', actorId: owner, communityId: targetCommunity, periodId: targetPeriod, weekNumber: input.weekNumber || null, now: input.now || new Date(), timestamp: new Date().toISOString() });
       return rep;
     }
     case 'adminExportCsv': {
@@ -1405,6 +1536,8 @@ module.exports = {
   getSheetsAdapter,
   dispatch,
   newClient,
+  getItems: () => items,
+  getParticipantDetails,
   getTestMailbox: email => testMailbox.get((email || '').toLowerCase().trim()) || null,
   clearTestMailbox: () => testMailbox.clear(),
   isReconciliationRequired,

@@ -34,7 +34,7 @@ const HEADERS = [
 function sanitizeLearnerData(participant = {}) {
   // STRICT PRIVACY: NEVER export PIN, last4, or tokens!
   const isAnon = Boolean(participant.anonymous || participant.isAnonymous);
-  const displayName = isAnon ? 'פלוני / בעילום שם' : (participant.name || 'לא צוין');
+  const displayName = isAnon ? 'פלוני / בעילום שם' : (participant.name || participant.displayName || 'לא צוין');
   const phone = participant.phone || '';
   const email = participant.email || '';
 
@@ -108,6 +108,15 @@ class SheetsLiveSyncAdapter {
     const remaining = Math.max(0, totalUnits - learnedUnits);
     const pct = totalUnits > 0 ? Math.round((learnedUnits / totalUnits) * 100) : 0;
 
+    let displayStatus = 'נלקח';
+    if (status === 'COMPLETED' || status === 'הושלם') {
+      displayStatus = 'הושלם';
+    } else if (status === 'CANCELLED' || status === 'בוטל' || status === 'PENDING_CANCEL') {
+      displayStatus = 'בוטל';
+    } else if (status === 'IN_PROGRESS' || status === 'בתהליך' || learnedUnits > 0) {
+      displayStatus = 'בתהליך';
+    }
+
     const rowData = [
       commitmentId,
       communityId,
@@ -122,7 +131,7 @@ class SheetsLiveSyncAdapter {
       learnedUnits,
       remaining,
       `${pct}%`,
-      status === 'COMPLETED' ? 'הושלם' : (learnedUnits > 0 ? 'בתהליך' : 'נלקח'),
+      displayStatus,
       notes,
       lastUpdated
     ];
@@ -179,24 +188,91 @@ class SheetsLiveSyncAdapter {
     };
   }
 
+  deduplicateTab(tabName) {
+    if (!this.#spreadsheetId) return;
+    this.ensureTab(tabName);
+    const existing = this.#sheets.getRows(this.#spreadsheetId, tabName);
+    const rows = Array.isArray(existing) ? existing : (existing?.rows || []);
+    const seen = new Set();
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const r = rows[i];
+      if (!r || !r[0]) continue;
+      const key = r[0];
+      if (seen.has(key)) {
+        if (typeof this.#sheets.deleteRow === 'function') {
+          this.#sheets.deleteRow(this.#spreadsheetId, tabName, i);
+        } else {
+          rows.splice(i, 1);
+        }
+      } else {
+        seen.add(key);
+      }
+    }
+  }
+
+  async reconcile({ engine, auth, items = {} } = {}) {
+    if (!engine) return { reconciled: 0 };
+    const obligations = engine.snapshot().obligations || [];
+    let count = 0;
+    for (const [k, obl] of obligations) {
+      const communityId = obl.communityId;
+      const periodId = obl.periodId;
+      const itemId = obl.itemId;
+      const cycle = obl.cycleNumber;
+      let participant = {};
+      if (auth && typeof auth.getMember === 'function') {
+        participant = auth.getMember(obl.actorId, communityId) || {};
+      }
+      const totalUnits = typeof items[itemId] === 'number' ? items[itemId] : (items[itemId]?.length || 0);
+      const learned = obl.progress ? obl.progress.length : 0;
+      const status = obl.status === 'COMPLETED' ? 'הושלם' : (obl.status === 'PENDING_CANCEL' ? 'בוטל' : (learned > 0 ? 'בתהליך' : 'נלקח'));
+      this.queueCommitmentSync({
+        commitmentId: `${communityId}_${periodId}_${itemId}_${cycle}`,
+        communityId,
+        periodId,
+        participant,
+        tractate: itemId,
+        cycle,
+        totalUnits,
+        learnedUnits: learned,
+        status
+      });
+      count++;
+    }
+    const flushRes = await this.flush();
+    return { reconciled: count, ...flushRes };
+  }
+
   #upsertRowInTab(tabName, commitmentId, rowData) {
     this.ensureTab(tabName);
     const existing = this.#sheets.getRows(this.#spreadsheetId, tabName);
-    const rows = existing.rows || [];
+    const rows = Array.isArray(existing) ? existing : (existing?.rows || []);
 
-    // Find row with matching commitmentId (column 0)
-    const existingIndex = rows.findIndex(r => r[0] === commitmentId);
+    const matchingIndices = [];
+    for (let idx = 0; idx < rows.length; idx++) {
+      if (rows[idx] && rows[idx][0] === commitmentId) {
+        matchingIndices.push(idx);
+      }
+    }
 
-    if (existingIndex >= 0) {
-      // Update in-place to avoid duplicate rows
+    if (matchingIndices.length > 0) {
+      const firstIdx = matchingIndices[0];
       if (typeof this.#sheets.updateRow === 'function') {
-        this.#sheets.updateRow(this.#spreadsheetId, tabName, existingIndex, rowData);
+        this.#sheets.updateRow(this.#spreadsheetId, tabName, firstIdx, rowData);
       } else {
-        // Fallback for MockSheets without updateRow: replace in array
-        rows[existingIndex] = rowData;
+        rows[firstIdx] = rowData;
+      }
+      if (matchingIndices.length > 1) {
+        for (let i = matchingIndices.length - 1; i >= 1; i--) {
+          const dupIdx = matchingIndices[i];
+          if (typeof this.#sheets.deleteRow === 'function') {
+            this.#sheets.deleteRow(this.#spreadsheetId, tabName, dupIdx);
+          } else {
+            rows.splice(dupIdx, 1);
+          }
+        }
       }
     } else {
-      // Append new row
       this.#sheets.appendRows(this.#spreadsheetId, tabName, [rowData]);
     }
   }

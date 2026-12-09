@@ -20,12 +20,27 @@ class Auth {
     const memberData = {
       role,
       verified,
-      adminPasswordHash: options.adminPassword ? digest(options.adminPassword) : null
+      adminPasswordHash: options.adminPassword ? digest(options.adminPassword) : null,
+      name: options.name || options.profile?.name || null,
+      phone: options.phone || options.profile?.phone || null,
+      email: options.email || options.profile?.email || null,
+      anonymous: Boolean(options.anonymous || options.profile?.anonymous),
+      profile: options.profile || {
+        name: options.name || null,
+        phone: options.phone || null,
+        email: options.email || null,
+        anonymous: Boolean(options.anonymous || options.profile?.anonymous)
+      }
     };
     this.#members.set(JSON.stringify([account, community]), memberData);
     if (!verified) {
       this.revokeAccount(account, community);
     }
+  }
+
+  getMember(account, community) {
+    if (!account) return null;
+    return this.#members.get(JSON.stringify([account, community])) || null;
   }
 
   issueLink(account, community) {
