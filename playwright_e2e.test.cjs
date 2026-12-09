@@ -28,7 +28,7 @@ test('E2E Playwright: full cycle test covering self-registration, commit, cycle 
     // -------------------------------------------------------------
     // 1. Initial Load & Privacy Scan (Clean UI, No Leaks)
     // -------------------------------------------------------------
-    await page.goto(baseUrl + '/');
+    await page.goto(baseUrl + '/?community=demo');
     await page.waitForFunction(() => document.querySelectorAll('#items option').length > 0);
 
     const htmlContent = await page.content();

@@ -598,7 +598,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         ok: true,
         owner: res.owner,
         communityId: res.communityId,
-        periodId: res.communityId === 'other' ? 'other' : 'demo'
+        periodId: res.communityId === 'other' ? 'other' : (res.communityId === 'demo' ? 'demo' : 'green-park')
       };
     }
 
@@ -955,14 +955,15 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
           a.authorize(session, 'CREATE_COMMUNITY', client.communityId || communityId);
           isHeadAdmin = true;
         } catch {}
-        if (!isHeadAdmin && a.memberCommunities) {
+        if (isHeadAdmin) return all;
+        if (a.memberCommunities) {
           const userComms = a.memberCommunities(owner);
           if (userComms && userComms.length > 0) {
             return userComms;
           }
         }
       }
-      return all;
+      return all.filter(c => !DEMO_COMMUNITY_IDS.has(c));
     }
     case 'listPeriods': {
       const res = [];

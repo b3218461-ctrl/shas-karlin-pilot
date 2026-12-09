@@ -177,8 +177,12 @@ const $ = id => document.getElementById(id);
 let catalog = [], filteredCatalog = [], selection = null, consent = null, busy = false;
 let currentCommitActionId = 0;
 let inTransition = false;
-let currentCommunity = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_community')) || 'demo';
-let currentPeriod = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_period')) || 'demo';
+let currentCommunity = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_community')) || 'green-park';
+if (currentCommunity === 'demo' || currentCommunity === 'other') { currentCommunity = 'green-park'; }
+const urlComm = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('community'));
+if (urlComm) currentCommunity = urlComm;
+let currentPeriod = (typeof localStorage !== 'undefined' && localStorage.getItem('shas_period')) || 'green-park';
+if (currentPeriod === 'demo' || currentPeriod === 'other') { currentPeriod = 'green-park'; }
 
 let currentNavGeneration = 0;
 const isStale = (gen) => typeof gen !== 'number' || gen !== currentNavGeneration;
@@ -384,13 +388,37 @@ $('regOther').onchange = () => {
   $('consentDiv').style.display = $('regOther').checked ? 'flex' : 'none';
 };
 
+
+function formatPeriodLabel(periodId, status) {
+  let name = periodId;
+  if (periodId === 'green-park' || periodId === '1' || periodId === 'cycle-1') {
+    name = 'מחזור א׳';
+  } else if (periodId === 'demo') {
+    name = 'מחזור דמו';
+  } else if (periodId === 'other') {
+    name = 'מחזור בדיקה';
+  } else if (/^\d+$/.test(periodId)) {
+    const letters = ['', 'א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ז׳', 'ח׳', 'ט׳', 'י׳'];
+    const n = parseInt(periodId, 10);
+    name = 'מחזור ' + (letters[n] || n);
+  }
+  const sHebrew = status === 'OPEN' ? 'פתוח' : (status === 'CLOSED' ? 'סגור' : (status === 'ACTIVE' ? 'פעיל' : status));
+  return name + ' - ' + sHebrew;
+}
+
 const COMM_NAMES = { 'green-park': 'בית אהרן וישראל - גרין פארק', 'demo': 'demo', 'other': 'other' };
 async function loadCommunities(expectedGen) {
   try {
     const comms = await api('listCommunities');
     if (isStale(expectedGen)) return;
-    if (!comms.includes(currentCommunity) && comms.length > 0) {
-      currentCommunity = comms[0];
+    if (!currentOwner) {
+      const urlParam = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('community'));
+      if (!urlParam && comms.includes('green-park') && (currentCommunity === 'demo' || currentCommunity === 'other' || !comms.includes(currentCommunity))) {
+        currentCommunity = 'green-park';
+        if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
+      }
+    } else if (!comms.includes(currentCommunity) && comms.length > 0) {
+      currentCommunity = comms.includes('green-park') ? 'green-park' : comms[0];
       if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
     }
     $('commSelect').replaceChildren(...comms.map(c => new Option(COMM_NAMES[c] || c, c, c === currentCommunity, c === currentCommunity)));
@@ -403,7 +431,7 @@ async function loadCommunities(expectedGen) {
       currentPeriod = fallbackPeriod;
       if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
     }
-    $('periodSelect').replaceChildren(...periods.map(p => new Option(p.periodId + ' (' + p.status + ')', p.periodId, p.periodId === currentPeriod, p.periodId === currentPeriod)));
+    $('periodSelect').replaceChildren(...periods.map(p => new Option(formatPeriodLabel(p.periodId, p.status), p.periodId, p.periodId === currentPeriod, p.periodId === currentPeriod)));
     if (pids.includes(currentPeriod)) {
       $('periodSelect').value = currentPeriod;
     }
@@ -791,8 +819,8 @@ $('logout').onclick = async () => {
     await api('logout');
     if (isStale(thisGen)) return;
     $('accountStatus').textContent = 'התנתקת מהמערכת';
-    currentCommunity = 'demo';
-    currentPeriod = 'demo';
+    currentCommunity = 'green-park';
+    currentPeriod = 'green-park';
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem('shas_community');
       localStorage.removeItem('shas_period');
