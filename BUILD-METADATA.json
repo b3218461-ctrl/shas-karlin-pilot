@@ -1,7 +1,7 @@
 {
   "project": "shas-karlin-v16",
   "version": "16.2.0-pilot-audit-1707",
-  "builtAt": "2026-12-09T16:53:30.672Z",
+  "builtAt": "2026-12-09T17:11:49.819Z",
   "dateHebrew": "כ״ט כסלו תשפ״ז (09/12/2026)",
   "testsTotal": 230,
   "testsPassed": 230,
@@ -9,7 +9,7 @@
   "testsSkipped": 0,
   "manifest": "MANIFEST.sha256",
   "sourceCommitClaim": "pending-f3514ef-audit1707-runner",
-  "sourceCommitVerification": "audit 1707 complete: SheetsLiveSyncAdapter auto-queue on commit & live lifecycle, report scheduler runner with Motzei Shabbat & Shabbat guard, PILOT 11 E2E HTTP->Sheets->Scheduler passed 11/11",
+  "sourceCommitVerification": "audit 1707 complete: pure CJS clean tree (no temp .js files), full manifest of 137 files, 11/11 pilot tests pass",
   "fixSet": "audit-1707-sheets-lifecycle-worker-runner-e2e",
   "deploymentApproved": false,
   "expensesApproved": false,
