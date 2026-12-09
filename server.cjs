@@ -233,9 +233,21 @@ async function createServerWithSync(options = {}) {
       outbox: preview.getOutbox(),
       transport: optionsOverride.transport || options.transport || null,
       mockBrevo: optionsOverride.mockBrevo || options.mockBrevo || null,
-      limit: 50
+      limit: optionsOverride.limit || 50
     });
-    return { executed: true, scheduleRes, workerRes, weekNumber };
+
+    const activeCp = getCheckpointFile();
+    const checkpointModule = require('./checkpoint.cjs');
+    checkpointModule.save(preview.getEngine(), activeCp, preview.getAuth(), {
+      outbox: preview.getOutbox(),
+      auditLog: preview.getAuditLog ? preview.getAuditLog() : [],
+      tickets: preview.getTickets ? preview.getTickets() : []
+    });
+    if (fbClient && onMutationSync) {
+      await onMutationSync('adminReportDispatch', activeCp);
+    }
+    const pendingRemaining = preview.getOutbox().getPendingMessages().length;
+    return { executed: true, scheduleRes, workerRes, weekNumber, pendingRemaining, currentVersion };
   };
 
   const oldClose = baseServer.close.bind(baseServer);

@@ -90,8 +90,8 @@ function isReportSchedulingTime(date = new Date(), season = 'winter') {
     // Thursday evening 19:00 - 23:00
     return dayOfWeek === 4 && jerusalemHours >= 19 && jerusalemHours <= 23;
   } else {
-    // Winter: Saturday night (מוצ״ש) after 20:30, or Sunday morning
-    return (dayOfWeek === 6 && jerusalemHours >= 20) || (dayOfWeek === 0 && jerusalemHours <= 10);
+    // Winter: Saturday night (מוצ״ש) 21:00 - 23:59 (Decision 1719), or Sunday morning
+    return (dayOfWeek === 6 && jerusalemHours >= 21) || (dayOfWeek === 0 && jerusalemHours <= 10);
   }
 }
 

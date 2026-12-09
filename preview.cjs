@@ -1217,7 +1217,7 @@ const mutations = new Set([
   'requestLogin', 'selfRegister', 'adminCreateCommunity', 'adminCreatePeriod', 'adminSetPeriodStatus',
   'create', 'commit', 'progress', 'complete', 'cancel', 'adminRegister', 'adminCommit',
   'adminProgress', 'adminTransfer', 'adminReopen', 'approve', 'login', 'logout',
-  'adminVerify', 'ticketSubmit', 'adminResolveTicket'
+  'adminVerify', 'ticketSubmit', 'adminResolveTicket', 'adminSchedulePersonalReports'
 ]);
 
 // Full Snapshot & Rollback engine for all state components

@@ -67,7 +67,7 @@ test('Deploy Entrypoint & Runner Lifecycle with Dedicated Secret, Shared Store &
     const guestRes = await fetch(baseUrl1 + '/api/runner', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ now: '2026-12-12T19:30:00Z' })
+      body: JSON.stringify({ now: '2026-12-12T19:00:00Z' })
     });
     assert.equal(guestRes.status, 401, 'Guest call to /api/runner without secret must return 401');
 
@@ -77,7 +77,7 @@ test('Deploy Entrypoint & Runner Lifecycle with Dedicated Secret, Shared Store &
     const badSecretRes = await fetch(baseUrl1 + '/api/runner', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-runner-secret': 'wrong-secret' },
-      body: JSON.stringify({ now: '2026-12-12T19:30:00Z' })
+      body: JSON.stringify({ now: '2026-12-12T19:00:00Z' })
     });
     assert.equal(badSecretRes.status, 401, 'Call with invalid runner secret must return 401');
 
@@ -145,7 +145,7 @@ test('Deploy Entrypoint & Runner Lifecycle with Dedicated Secret, Shared Store &
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-runner-secret': RUNNER_SECRET },
       body: JSON.stringify({
-        now: '2026-12-12T19:30:00Z',
+        now: '2026-12-12T19:00:00Z',
         reconcile: true
       })
     });
@@ -154,6 +154,7 @@ test('Deploy Entrypoint & Runner Lifecycle with Dedicated Secret, Shared Store &
     assert.equal(runnerData.ok, true);
     assert.equal(runnerData.schedRes.executed, true);
     assert.equal(runnerData.schedRes.weekNumber, 50);
+    assert.equal(runnerData.schedRes.currentVersion, 5, 'Firebase version must bump to 5 after report dispatch');
 
     // Verify initial Sheets & Outbox
     const commRows = mockSheets.tabs['קהילה - green-park'];
@@ -201,7 +202,7 @@ test('Deploy Entrypoint & Runner Lifecycle with Dedicated Secret, Shared Store &
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-runner-secret': RUNNER_SECRET },
       body: JSON.stringify({
-        now: '2026-12-12T19:30:00Z',
+        now: '2026-12-12T19:00:00Z',
         reconcile: true
       })
     });
