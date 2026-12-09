@@ -72,7 +72,7 @@ function createEnv(fetchHandler) {
       ok: true,
       json: async () => {
         if (body.action === 'listCommunities') return { ok: true, data: ['demo'] };
-        if (body.action === 'listPeriods') return { ok: true, data: [{ periodId: 'demo', status: 'ACTIVE' }] };
+        if (body.action === 'listPeriods') return { ok: true, data: [{ periodId: 'green-park', status: 'ACTIVE' }] };
         if (body.action === 'catalog') return { ok: true, data: [] };
         if (body.action === 'list') return { ok: true, data: [] };
         if (body.action === 'adminList') return { ok: true, data: [] };
@@ -130,8 +130,8 @@ test('Audit 1525: Point 1 - api wrapper preserves explicit communityId and perio
 
   // Call api without explicit scope: should default to currentCommunity & currentPeriod ('demo')
   await env.evalIn("api('testExplicitScope', { foo: 'baz' })");
-  assert.equal(capturedPayload.communityId, 'demo');
-  assert.equal(capturedPayload.periodId, 'demo');
+  assert.equal(capturedPayload.communityId, 'green-park');
+  assert.equal(capturedPayload.periodId, 'green-park');
   assert.equal(capturedPayload.foo, 'baz');
 });
 
@@ -202,7 +202,7 @@ test('Audit 1525: Point 5 - admin.onclick handles manual click with Event object
       json: async () => {
         if (body.action === 'catalog') return { ok: true, data: [] };
         if (body.action === 'listCommunities') return { ok: true, data: ['demo'] };
-        if (body.action === 'listPeriods') return { ok: true, data: [{ periodId: 'demo', status: 'ACTIVE' }] };
+        if (body.action === 'listPeriods') return { ok: true, data: [{ periodId: 'green-park', status: 'ACTIVE' }] };
         return { ok: true, data: [] };
       }
     };
@@ -248,7 +248,7 @@ test('Audit 1525: Point 4 & 9 - Inverted out-of-order network responses discarde
       json: async () => {
         if (body.action === 'catalog') return { ok: true, data: [] };
         if (body.action === 'listCommunities') return { ok: true, data: ['demo', 'slow-comm', 'fast-comm'] };
-        if (body.action === 'listPeriods') return { ok: true, data: [{ periodId: 'demo', status: 'ACTIVE' }] };
+        if (body.action === 'listPeriods') return { ok: true, data: [{ periodId: 'green-park', status: 'ACTIVE' }] };
         return { ok: true, data: [] };
       }
     };
@@ -315,7 +315,7 @@ test('Audit 1525: Point 6 & 7 - Community switch during retry suppresses stale D
       json: async () => {
         if (body.action === 'catalog') return { ok: true, data: [{ itemId: 'שבת', units: 10, cycle: 1 }] };
         if (body.action === 'listCommunities') return { ok: true, data: ['comm-a', 'comm-b'] };
-        if (body.action === 'listPeriods') return { ok: true, data: [{ periodId: 'demo', status: 'ACTIVE' }] };
+        if (body.action === 'listPeriods') return { ok: true, data: [{ periodId: 'green-park', status: 'ACTIVE' }] };
         return { ok: true, data: [] };
       }
     };
@@ -367,7 +367,7 @@ test('Audit 1525: Point 8 & 9 - Login and Logout bump generation and isolate ses
       json: async () => {
         if (body.action === 'catalog') return { ok: true, data: [] };
         if (body.action === 'listCommunities') return { ok: true, data: ['comm-login', 'demo'] };
-        if (body.action === 'listPeriods') return { ok: true, data: [{ periodId: 'demo', status: 'ACTIVE' }] };
+        if (body.action === 'listPeriods') return { ok: true, data: [{ periodId: 'green-park', status: 'ACTIVE' }] };
         return { ok: true, data: [] };
       }
     };
@@ -388,7 +388,7 @@ test('Audit 1525: Point 8 & 9 - Login and Logout bump generation and isolate ses
   await env.$('logout').onclick();
   const genAfterLogout = env.evalIn('currentNavGeneration');
   assert.ok(genAfterLogout > genAfterLogin);
-  assert.equal(env.evalIn('currentCommunity'), 'demo');
+  assert.equal(env.evalIn('currentCommunity'), 'green-park');
   assert.equal(env.evalIn('isStale(' + genAfterLogin + ')'), true);
 });
 

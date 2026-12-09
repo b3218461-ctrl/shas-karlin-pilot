@@ -386,10 +386,38 @@ function login(client, token, options = {}) {
 
 function dispatchRaw(action, input = {}, client = defaultClient) {
   const owner = client.owner, session = client.session, admin = session;
-  const targetCommunity = input.communityId || client.communityId || communityId;
-  const targetPeriod = input.periodId || periodId;
+  const defaultComm = areDemoAccountsEnabled() ? communityId : 'green-park';
+  const defaultPer = areDemoAccountsEnabled() ? periodId : 'green-park';
+  const targetCommunity = input.communityId || client.communityId || defaultComm;
+  const targetPeriod = input.periodId || defaultPer;
   const currentScope = { communityId: targetCommunity, periodId: targetPeriod };
   const q = { ...currentScope, ...input, owner };
+
+  if (DEMO_COMMUNITY_IDS.has(targetCommunity) && action !== 'listCommunities' && action !== 'logout' && action !== 'status') {
+    let isHeadAdmin = false;
+    if (session) {
+      try {
+        a.authorize(session, 'CREATE_COMMUNITY', client.communityId || targetCommunity);
+        isHeadAdmin = true;
+      } catch {}
+    }
+    if (!isHeadAdmin) {
+      if (!session) {
+        if (!areDemoAccountsEnabled()) {
+          throw Error('DENIED');
+        }
+      } else {
+        const sComm = (a.sessionCommunity && a.sessionCommunity(session)) || client.communityId;
+        const userComms = (a.memberCommunities && owner) ? a.memberCommunities(owner) : (sComm ? [sComm] : []);
+        if (sComm && sComm !== targetCommunity && (!userComms || !userComms.includes(targetCommunity))) {
+          throw Error('DENIED');
+        }
+        if (!areDemoAccountsEnabled() && !DEMO_COMMUNITY_IDS.has(sComm)) {
+          throw Error('DENIED');
+        }
+      }
+    }
+  }
 
   switch (action) {
     case 'status': {
@@ -963,6 +991,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
           }
         }
       }
+      if (areDemoAccountsEnabled()) return all;
       return all.filter(c => !DEMO_COMMUNITY_IDS.has(c));
     }
     case 'listPeriods': {

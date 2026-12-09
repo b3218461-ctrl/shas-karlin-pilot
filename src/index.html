@@ -1133,7 +1133,10 @@ async function loadCommunities(expectedGen) {
     if (isStale(expectedGen)) return;
     if (!currentOwner) {
       const urlParam = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('community'));
-      if (!urlParam && comms.includes('green-park') && (currentCommunity === 'demo' || currentCommunity === 'other' || !comms.includes(currentCommunity))) {
+      if (urlParam && comms.includes(urlParam)) {
+        currentCommunity = urlParam;
+        if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
+      } else if (comms.includes('green-park') && (currentCommunity === 'demo' || currentCommunity === 'other' || !comms.includes(currentCommunity))) {
         currentCommunity = 'green-park';
         if (typeof localStorage !== 'undefined') localStorage.setItem('shas_community', currentCommunity);
       }
@@ -1146,7 +1149,7 @@ async function loadCommunities(expectedGen) {
     if (isStale(expectedGen)) return;
     const pids = periods.map(p => p.periodId);
     const active = periods.find(p => p.status === 'ACTIVE');
-    const fallbackPeriod = active ? active.periodId : (pids[0] || 'demo');
+    const fallbackPeriod = active ? active.periodId : (pids[0] || 'green-park');
     if (!pids.includes(currentPeriod) && pids.length > 0) {
       currentPeriod = fallbackPeriod;
       if (typeof localStorage !== 'undefined') localStorage.setItem('shas_period', currentPeriod);
