@@ -14,35 +14,89 @@ function getJerusalemDate() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
 }
 
-function readDurableQuota(quotaFilePath, defaultLimit) {
+function readDurableQuota(quotaFilePath, defaultLimit, fbClient = null) {
   const today = getJerusalemDate();
+  let localData = { date: today, sentToday: 0, limit: defaultLimit, lastUpdated: new Date().toISOString() };
   try {
-    if (fs.existsSync(quotaFilePath)) {
+    if (quotaFilePath && fs.existsSync(quotaFilePath)) {
       const raw = fs.readFileSync(quotaFilePath, 'utf8');
       const data = JSON.parse(raw);
       if (data && data.date === today && typeof data.sentToday === 'number') {
-        return data;
+        localData = data;
       }
     }
   } catch {}
-  return { date: today, sentToday: 0, limit: defaultLimit, lastUpdated: new Date().toISOString() };
+
+  if (fbClient) {
+    try {
+      if (fbClient._mockStore) {
+        const remote = fbClient._mockStore.get('quota/brevo');
+        if (remote && remote.data && remote.data.date === today && typeof remote.data.sentToday === 'number') {
+          localData.sentToday = Math.max(localData.sentToday, remote.data.sentToday);
+          localData.lastUpdated = remote.data.lastUpdated || localData.lastUpdated;
+        }
+      }
+    } catch {}
+  }
+  return localData;
 }
 
-function recordDurableSend(quotaFilePath, defaultLimit) {
-  const data = readDurableQuota(quotaFilePath, defaultLimit);
+async function readDurableQuotaAsync(quotaFilePath, defaultLimit, fbClient = null) {
+  const localData = readDurableQuota(quotaFilePath, defaultLimit, fbClient);
+  if (fbClient && typeof fbClient.getWithETag === 'function') {
+    try {
+      const res = await fbClient.getWithETag('quota/brevo');
+      if (res && res.data && res.data.date === localData.date && typeof res.data.sentToday === 'number') {
+        localData.sentToday = Math.max(localData.sentToday, res.data.sentToday);
+        localData.lastUpdated = res.data.lastUpdated || localData.lastUpdated;
+        if (quotaFilePath) {
+          try { fs.writeFileSync(quotaFilePath, JSON.stringify(localData, null, 2), 'utf8'); } catch {}
+        }
+      }
+    } catch (err) {
+      // Fallback cleanly to local data
+    }
+  }
+  return localData;
+}
+
+function recordDurableSend(quotaFilePath, defaultLimit, fbClient = null) {
+  const data = readDurableQuota(quotaFilePath, defaultLimit, fbClient);
   data.sentToday = (data.sentToday || 0) + 1;
   data.lastUpdated = new Date().toISOString();
-  try {
-    const tmp = quotaFilePath + '.tmp.' + process.pid + '.' + Date.now();
-    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
-    fs.renameSync(tmp, quotaFilePath);
-  } catch (err) {
-    try { fs.writeFileSync(quotaFilePath, JSON.stringify(data, null, 2), 'utf8'); } catch {}
+  if (quotaFilePath) {
+    try {
+      const tmp = quotaFilePath + '.tmp.' + process.pid + '.' + Date.now();
+      fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+      fs.renameSync(tmp, quotaFilePath);
+    } catch (err) {
+      try { fs.writeFileSync(quotaFilePath, JSON.stringify(data, null, 2), 'utf8'); } catch {}
+    }
+  }
+  if (fbClient) {
+    try {
+      if (fbClient._mockStore) {
+        fbClient._mockStore.set('quota/brevo', { data: { ...data }, etag: 'quota-' + Date.now() });
+      } else if (typeof fbClient.setWithETag === 'function') {
+        fbClient.getWithETag('quota/brevo').then(curr => {
+          const etag = curr ? curr.etag : 'null_etag';
+          return fbClient.setWithETag('quota/brevo', data, etag);
+        }).catch(err => {
+          console.warn('[DurableQuota] Firebase sync fallback:', err.message);
+        });
+      }
+    } catch {}
   }
   return data;
 }
 
 function createBrevoTransport(apiKey, sender = { name: 'חלוקת הש״ס', email: 'shas.karlin@gmail.com' }, options = {}) {
+  if (typeof apiKey === 'object' && apiKey !== null) {
+    options = apiKey;
+    apiKey = options.apiKey;
+    sender = options.sender || { name: 'חלוקת הש״ס', email: 'shas.karlin@gmail.com' };
+  }
+  const fbClient = options.fbClient || null;
   const limit = options.quotaLimit || (parseInt(process.env.SHAS_BREVO_DAILY_QUOTA || process.env.BREVO_DAILY_QUOTA, 10) || 300);
   const quotaHeadroom = typeof options.quotaHeadroom === 'number' ? options.quotaHeadroom : 20;
   const quotaFilePath = options.quotaFilePath || process.env.SHAS_BREVO_QUOTA_FILE || path.join(os.tmpdir(), 'shas-brevo-quota.json');
@@ -75,7 +129,7 @@ function createBrevoTransport(apiKey, sender = { name: 'חלוקת הש״ס', em
       throw new Error('BREVO_SEND_FAILED_' + res.status + ': ' + errText);
     }
     const data = await res.json();
-    recordDurableSend(quotaFilePath, limit);
+    recordDurableSend(quotaFilePath, limit, fbClient);
     return { messageId: data.messageId || 'brevo-' + Date.now() };
   };
 
@@ -91,7 +145,7 @@ function createBrevoTransport(apiKey, sender = { name: 'חלוקת הש״ס', em
       };
     }
     try {
-      const data = readDurableQuota(quotaFilePath, limit);
+      const data = readDurableQuota(quotaFilePath, limit, fbClient);
       const remaining = Math.max(0, data.limit - data.sentToday);
       return {
         limit: data.limit,
@@ -148,7 +202,7 @@ async function launchDeployServer(options = {}) {
   let mockBrevo = options.mockBrevo || null;
   if (!transport && !mockBrevo) {
     if (process.env.SHAS_BREVO_API_KEY) {
-      transport = createBrevoTransport(process.env.SHAS_BREVO_API_KEY);
+      transport = createBrevoTransport(process.env.SHAS_BREVO_API_KEY, undefined, { fbClient });
     } else if (process.env.SHAS_BREVO_MOCK === '1' || process.env.NODE_ENV === 'test') {
       mockBrevo = new MockBrevo();
     }
@@ -189,4 +243,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { launchDeployServer, createBrevoTransport };
+module.exports = { launchDeployServer, createBrevoTransport, readDurableQuota, readDurableQuotaAsync, recordDurableSend, getJerusalemDate };

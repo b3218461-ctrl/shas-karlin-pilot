@@ -1,4 +1,4 @@
-const fsLocal = require('node:fs'), path = require('node:path');
+const fsLocal = require('node:fs'), path = require('node:path'), os = require('node:os');
 const _base = fsLocal.existsSync(path.join(__dirname, 'engine.cjs')) ? __dirname : path.join(__dirname, '..');
 const { Engine, hash } = require(path.join(_base, 'engine.cjs')), { Auth } = require(path.join(_base, 'auth.cjs')), { Service } = require(path.join(_base, 'service.cjs'));
 const checkpoint = require(path.join(_base, 'checkpoint.cjs'));
@@ -7,6 +7,9 @@ const { SheetsLiveSyncAdapter } = require(path.join(_base, 'sheets-sync.cjs'));
 let activeSheetsAdapter = null;
 function setSheetsAdapter(ad) { activeSheetsAdapter = ad; }
 function getSheetsAdapter() { return activeSheetsAdapter; }
+let activeFbClient = null;
+function setFbClient(fb) { activeFbClient = fb; }
+function getFbClient() { return activeFbClient; }
 const checkpointPath = process.env.SHAS_DEMO_CHECKPOINT;
 function getActiveCheckpointPath() { return process.env.SHAS_DEMO_CHECKPOINT || checkpointPath; }
 
@@ -641,19 +644,30 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         testMailbox.set(foundId + '@example.invalid', mailEntry);
       }
 
-      if (process.env.BREVO_API_KEY && userEmail && APPROVED_PILOT_RECIPIENTS.has(userEmail.toLowerCase().trim())) {
+      const isOpenAccess = (process.env.SHAS_OPEN_ACCESS === '1') || Boolean(input.openAccess);
+      const isAllowedLoginRecipient = isOpenAccess || (userEmail && APPROVED_PILOT_RECIPIENTS.has(userEmail.toLowerCase().trim()));
+      let liveLoginSent = false;
+
+      if (process.env.BREVO_API_KEY && userEmail && isAllowedLoginRecipient) {
         try {
           const sendMail = brevo({
             apiKey: process.env.BREVO_API_KEY,
             transport: globalThis.fetch,
-            enforceWhitelist: true
+            enforceWhitelist: !isOpenAccess
           });
           sendMail(mail).catch(e => console.error('[Mail] Send failed:', e.message));
           console.log('[Mail] Sent login link via Brevo to ' + userEmail);
+          liveLoginSent = true;
+          try {
+            const { recordDurableSend } = require('./deploy-server.cjs');
+            recordDurableSend(process.env.SHAS_BREVO_QUOTA_FILE || path.join(os.tmpdir(), 'shas-brevo-quota.json'), 300, activeFbClient);
+          } catch {}
         } catch (mailErr) {
           console.error('[Mail] Brevo send error: ' + mailErr.message);
         }
       }
+
+      const wasLoginEmailIssued = Boolean(userEmail && (testMailbox.has(userEmail.toLowerCase()) || liveLoginSent));
 
       if (input.isHttp || strictSecurity) {
         return {
@@ -661,9 +675,9 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
           owner: foundId,
           communityId: effectiveCommunity,
           newDevice: !isRemembered,
-          emailSent: Boolean(userEmail),
+          emailSent: wasLoginEmailIssued,
           maskedEmail: userEmail ? maskEmail(userEmail) : null,
-          message: 'קישור כניסה נשלח לכתובת המייל הרשומה במערכת'
+          message: wasLoginEmailIssued ? 'קישור כניסה נשלח לכתובת המייל הרשומה במערכת' : 'שגיאה בהנפקת הודעת הדואר'
         };
       }
 
@@ -786,28 +800,41 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         sentAt: Date.now()
       });
 
-      if (process.env.BREVO_API_KEY && email && APPROVED_PILOT_RECIPIENTS.has(email.toLowerCase().trim())) {
+      const isOpenAccessReg = (process.env.SHAS_OPEN_ACCESS === '1') || Boolean(input.openAccess);
+      const isAllowedRegRecipient = isOpenAccessReg || (email && APPROVED_PILOT_RECIPIENTS.has(email.toLowerCase().trim()));
+      let liveRegSent = false;
+
+      if (process.env.BREVO_API_KEY && email && isAllowedRegRecipient) {
         try {
           const sendMail = brevo({
             apiKey: process.env.BREVO_API_KEY,
             transport: globalThis.fetch,
-            enforceWhitelist: true
+            enforceWhitelist: !isOpenAccessReg
           });
           sendMail(mail).catch(e => console.error('[Mail] Send failed:', e.message));
           console.log('[Mail] Sent selfRegister link via Brevo to ' + email);
+          liveRegSent = true;
+          try {
+            const { recordDurableSend } = require('./deploy-server.cjs');
+            recordDurableSend(process.env.SHAS_BREVO_QUOTA_FILE || path.join(os.tmpdir(), 'shas-brevo-quota.json'), 300, activeFbClient);
+          } catch {}
         } catch (mailErr) {
           console.error('[Mail] Brevo send error: ' + mailErr.message);
         }
       }
+
+      const wasRegEmailIssued = Boolean(email && (testMailbox.has(email.toLowerCase()) || liveRegSent));
 
       if (input.isHttp || input.strictSecurity) {
         return {
           ok: true,
           owner: id,
           communityId: targetCommunity,
-          emailSent: true,
-          maskedEmail: maskEmail(email),
-          message: 'ההרשמה נקלטה בהצלחה. קישור כניסה נשלח לכתובת המייל שהוזנה'
+          emailSent: wasRegEmailIssued,
+          maskedEmail: email ? maskEmail(email) : null,
+          message: wasRegEmailIssued
+            ? 'ההרשמה נקלטה בהצלחה. קישור כניסה נשלח לכתובת המייל שהוזנה'
+            : 'ההרשמה נקלטה, אך לא הונפקה הודעת דואר'
         };
       }
 
@@ -1217,7 +1244,7 @@ const mutations = new Set([
   'requestLogin', 'selfRegister', 'adminCreateCommunity', 'adminCreatePeriod', 'adminSetPeriodStatus',
   'create', 'commit', 'progress', 'complete', 'cancel', 'adminRegister', 'adminCommit',
   'adminProgress', 'adminTransfer', 'adminReopen', 'approve', 'login', 'logout',
-  'adminVerify', 'ticketSubmit', 'adminResolveTicket'
+  'adminVerify', 'ticketSubmit', 'adminResolveTicket', 'adminSchedulePersonalReports'
 ]);
 
 // Full Snapshot & Rollback engine for all state components
@@ -1552,7 +1579,9 @@ module.exports = {
   getAuth: () => a,
   getTickets: () => tickets,
   getAuditLog: () => auditLog,
-  getOutbox: () => outbox
+  getOutbox: () => outbox,
+  setFbClient,
+  getFbClient
 };
 
 if (require.main === module) {

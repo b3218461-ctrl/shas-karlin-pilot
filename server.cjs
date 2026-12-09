@@ -58,8 +58,9 @@ async function createServerWithSync(options = {}) {
   const stagingPass = options.stagingPass !== undefined ? options.stagingPass : (process.env.STAGING_AUTH_PASS || process.env.SHAS_PILOT_STAGING_PASSWORD);
 
   // Startup Fail-Closed: in deployment mode, sync, key AND staging credentials are strictly required at startup!
-  if (isDeploy) {
-    if (!options.fbClient && (process.env.SHAS_FIREBASE_SYNC !== '1' || !process.env.SHAS_PILOT_FIREBASE_KEY)) {
+  const hasFirebase = Boolean(options.fbClient || (process.env.SHAS_FIREBASE_SYNC === '1' && process.env.SHAS_PILOT_FIREBASE_KEY));
+  if (isDeploy || process.env.NODE_ENV === 'production') {
+    if (!hasFirebase) {
       if (!options.isTest) {
         throw new Error('DEPLOYMENT_SYNC_REQUIRED: In deployment mode, SHAS_FIREBASE_SYNC=1 and SHAS_PILOT_FIREBASE_KEY are strictly required at server startup.');
       }
@@ -182,6 +183,9 @@ async function createServerWithSync(options = {}) {
   // Load preview after setting SHAS_DEMO_CHECKPOINT
   const preview = require('./preview.cjs');
   preview.setReconciliationRequired(false);
+  if (options.fbClient && typeof preview.setFbClient === 'function') {
+    preview.setFbClient(options.fbClient);
+  }
   const baseServer = preview.createServer({
     stagingUser,
     stagingPass,
@@ -238,7 +242,22 @@ async function createServerWithSync(options = {}) {
       transport: optionsOverride.transport || options.transport || null,
       mockBrevo: optionsOverride.mockBrevo || options.mockBrevo || null,
       limit: optionsOverride.limit || 50,
-      onMessageDelivered: async () => {
+      onMessageProcessing: async (msg) => {
+        syncedInWorker = true;
+        const activeCp = getCheckpointFile();
+        const checkpointModule = require('./checkpoint.cjs');
+        checkpointModule.save(preview.getEngine(), activeCp, preview.getAuth(), {
+          outbox: preview.getOutbox(),
+          auditLog: preview.getAuditLog ? preview.getAuditLog() : [],
+          tickets: preview.getTickets ? preview.getTickets() : []
+        });
+        if (typeof optionsOverride.onMessageProcessing === 'function') {
+          await optionsOverride.onMessageProcessing(msg);
+        } else if (typeof options.onMessageProcessing === 'function') {
+          await options.onMessageProcessing(msg);
+        }
+      },
+      onMessageDelivered: async (msg) => {
         syncedInWorker = true;
         const activeCp = getCheckpointFile();
         const checkpointModule = require('./checkpoint.cjs');

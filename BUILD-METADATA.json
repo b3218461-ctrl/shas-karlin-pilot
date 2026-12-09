@@ -1,22 +1,22 @@
 {
   "project": "shas-karlin-v16",
-  "version": "16.2.0-pilot-audit-1712",
-  "builtAt": "2026-12-09T17:55:28.081Z",
-  "dateHebrew": "כ״ט כסלו תשפ״ז (09/12/2026)",
-  "testsTotal": 230,
-  "testsPassed": 230,
+  "version": "16.8.0-pilot-audit-1730-1731",
+  "builtAt": "2026-12-09T23:18:12.424Z",
+  "dateHebrew": "ל׳ כסלו תשפ״ז (10/12/2026)",
+  "testsTotal": 239,
+  "testsPassed": 239,
   "testsFailed": 0,
   "testsSkipped": 0,
   "manifest": "MANIFEST.sha256",
   "sourceCommitClaim": "pending-f3514ef-audit1707-runner",
-  "sourceCommitVerification": "Audit 1712 verified: full production lifecycle, Sheets sync on all lifecycle events with real member profiles, deduplication on restart, personal weekly report with real dynamic week calculation, outbox worker awaiting transport, Shabbat guard, 230/230 tests pass.",
-  "fixSet": "audit-1712-production-lifecycle-sheets-scheduler-clean-manifest",
+  "sourceCommitVerification": "Audits 1730 & 1731 verified: CAS-safe onMessageProcessing, Brevo durable quota in Firebase & local, openAccess login links, production job scripts (jobs/), DEPLOYMENT-GUIDE.md, and continuous e2e acceptance test pass 100%.",
+  "fixSet": "audit-1730-1731-cas-quota-jobs-acceptance",
   "deploymentApproved": false,
   "expensesApproved": false,
-  "timestamp": "2026-12-09T17:55:28.081Z",
+  "timestamp": "2026-12-09T23:18:12.425Z",
   "buildStatus": "verified",
   "testResults": {
     "pilotRegressionSuite": "11/11 passed (100%)",
-    "unitAndIntegration": "230/230 passed (100%)"
+    "unitAndIntegration": "239/239 passed (100%)"
   }
 }

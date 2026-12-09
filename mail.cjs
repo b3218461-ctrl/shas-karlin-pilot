@@ -29,7 +29,8 @@ function message({ email, token, baseUrl, sender }) {
 
 function brevo({ apiKey, transport, allowedRecipients = null, enforceWhitelist = false }) {
   if (!apiKey || typeof transport !== 'function') throw Error('MAIL_NOT_CONFIGURED');
-  const isEnforced = enforceWhitelist || (process.env.SHAS_ENFORCE_MAIL_WHITELIST === 'true');
+  const isOpenAccess = process.env.SHAS_OPEN_ACCESS === '1';
+  const isEnforced = !isOpenAccess && (enforceWhitelist || (process.env.SHAS_ENFORCE_MAIL_WHITELIST === 'true'));
   const allowed = allowedRecipients instanceof Set ? allowedRecipients :
     Array.isArray(allowedRecipients) ? new Set(allowedRecipients.map(e => String(e).toLowerCase().trim())) :
     APPROVED_PILOT_RECIPIENTS;
