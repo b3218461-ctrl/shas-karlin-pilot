@@ -134,6 +134,19 @@ let s = new Service(e, a);
 const communityId = 'demo', periodId = 'demo';
 const scope = { communityId, periodId };
 const items = Object.fromEntries(require(path.join(_base, 'catalog.cjs')));
+try {
+  const snapComms = e.snapshot().communities;
+  const commsSet = snapComms instanceof Set ? snapComms : new Set(snapComms);
+  if (!commsSet.has('green-park')) {
+    e.createCommunity('green-park');
+    e.createPeriod('green-park', 'green-park');
+    for (const [i, n] of Object.entries(items)) {
+      try { e.registerItem('green-park', 'green-park', i, n); } catch {}
+    }
+  }
+} catch (err) {
+  console.error('[CommunityInit] Failed to ensure green-park:', err.message);
+}
 
 function ensureDemoAccounts(targetE = e, targetA = a) {
   if (!areDemoAccountsEnabled()) return;
