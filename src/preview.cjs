@@ -1329,7 +1329,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         }
       }
       if (areDemoAccountsEnabled()) return all;
-      return all.filter(c => !DEMO_COMMUNITY_IDS.has(c));
+      return all.filter(c => !DEMO_COMMUNITY_IDS.has(c) && !c.startsWith("test-") && !c.startsWith("test_"));
     }
     case 'listPeriods': {
       const res = [];
