@@ -197,6 +197,9 @@ async function createServerWithSync(options = {}) {
     reconcile: fbClient ? reconcile : null
   });
   baseServer.reconcile = reconcile;
+  if (fbClient && (isDeploy || options.isDeploy)) {
+    await reconcile();
+  }
   baseServer.processOutboxWorker = processOutboxWorker;
   baseServer.schedulePersonalReports = schedulePersonalReports;
   baseServer.SheetsLiveSyncAdapter = SheetsLiveSyncAdapter;
