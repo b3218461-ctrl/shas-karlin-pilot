@@ -186,6 +186,9 @@ async function createServerWithSync(options = {}) {
   if (options.fbClient && typeof preview.setFbClient === 'function') {
     preview.setFbClient(options.fbClient);
   }
+  if (options.mailTransport && typeof preview.setMailTransport === 'function') {
+    preview.setMailTransport(options.transport);
+  }
   const baseServer = preview.createServer({
     stagingUser,
     stagingPass,
@@ -251,6 +254,7 @@ async function createServerWithSync(options = {}) {
           auditLog: preview.getAuditLog ? preview.getAuditLog() : [],
           tickets: preview.getTickets ? preview.getTickets() : []
         });
+        if (fbClient && onMutationSync && options.syncOnProcessing) { await onMutationSync(adminReportProcessing, activeCp); }
         if (typeof optionsOverride.onMessageProcessing === 'function') {
           await optionsOverride.onMessageProcessing(msg);
         } else if (typeof options.onMessageProcessing === 'function') {
@@ -393,6 +397,8 @@ async function createServerWithSync(options = {}) {
           const snap = engine.snapshot();
           const rows = [];
           const obligations = snap.obligations || [];
+          const urlObj = new URL(req.url, 'http://127.0.0.1');
+          const reqPeriodId = urlObj.searchParams.get('periodId') || req.headers['x-period-id'] || 'green-park';
           for (const [k, obl] of obligations) {
             if (!obl || typeof obl !== 'object') {
               throw new Error('MALFORMED_OBLIGATION_RECORD');
@@ -400,6 +406,7 @@ async function createServerWithSync(options = {}) {
             const cId = obl.communityId;
             if (cId !== 'green-park') continue;
             const pId = obl.periodId;
+            if (reqPeriodId && pId !== reqPeriodId) continue;
             const itemId = obl.itemId;
             const cycle = obl.cycleNumber;
             const actorId = obl.actorId;
@@ -433,8 +440,10 @@ async function createServerWithSync(options = {}) {
             rows,
             count: rows.length,
             version: currentVersion,
+            snapshot: rows,
             scope: {
               communityId: 'green-park',
+              periodId: reqPeriodId,
               verified: true
             }
           }));

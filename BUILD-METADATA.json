@@ -1,22 +1,22 @@
 {
   "project": "shas-karlin-v16",
-  "version": "16.8.0-pilot-audit-1730-1731",
-  "builtAt": "2026-12-09T23:18:12.424Z",
+  "version": "16.9.0-pilot-audit-1732",
+  "builtAt": "2026-12-10T00:21:38.372589+00:00",
   "dateHebrew": "ל׳ כסלו תשפ״ז (10/12/2026)",
-  "testsTotal": 239,
-  "testsPassed": 239,
+  "testsTotal": 240,
+  "testsPassed": 240,
   "testsFailed": 0,
   "testsSkipped": 0,
   "manifest": "MANIFEST.sha256",
   "sourceCommitClaim": "pending-f3514ef-audit1707-runner",
-  "sourceCommitVerification": "Audits 1730 & 1731 verified: CAS-safe onMessageProcessing, Brevo durable quota in Firebase & local, openAccess login links, production job scripts (jobs/), DEPLOYMENT-GUIDE.md, and continuous e2e acceptance test pass 100%.",
-  "fixSet": "audit-1730-1731-cas-quota-jobs-acceptance",
+  "sourceCommitVerification": "Audit 1732 verified: login link async await & transport ACK, atomic CAS Brevo quota reserve with 20-headroom and 0-login override, outbox UNCERTAIN deduplication, sheets sync job fail-closed with 4 validation gates, and 9-step continuous acceptance test 100% PASS.",
+  "fixSet": "audit-1732-login-quota-outbox-sheets",
   "deploymentApproved": false,
   "expensesApproved": false,
-  "timestamp": "2026-12-09T23:18:12.425Z",
+  "timestamp": "2026-12-10T00:21:38.372589+00:00",
   "buildStatus": "verified",
   "testResults": {
-    "pilotRegressionSuite": "11/11 passed (100%)",
-    "unitAndIntegration": "239/239 passed (100%)"
+    "audit1732Acceptance": "9/9 passed (100%)",
+    "unitAndIntegration": "240/240 passed (100%)"
   }
 }

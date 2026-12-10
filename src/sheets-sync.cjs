@@ -295,8 +295,191 @@ class SheetsLiveSyncAdapter {
   }
 }
 
+const TRACTATE_SEDER = {
+  'ברכות': 'זרעים',
+  'סדר זרעים': 'זרעים',
+  'שבת': 'מועד',
+  'עירובין': 'מועד',
+  'פסחים': 'מועד',
+  'שקלים': 'מועד',
+  'יומא': 'מועד',
+  'סוכה': 'מועד',
+  'ביצה': 'מועד',
+  'ראש השנה': 'מועד',
+  'תענית': 'מועד',
+  'מגילה': 'מועד',
+  'מועד קטן': 'מועד',
+  'חגיגה': 'מועד',
+  'יבמות': 'נשים',
+  'כתובות': 'נשים',
+  'נדרים': 'נשים',
+  'נזיר': 'נשים',
+  'סוטה': 'נשים',
+  'גיטין': 'נשים',
+  'קידושין': 'נשים',
+  'בבא קמא': 'נזיקין',
+  'בבא מציעא': 'נזיקין',
+  'בבא בתרא': 'נזיקין',
+  'סנהדרין': 'נזיקין',
+  'מכות': 'נזיקין',
+  'שבועות': 'נזיקין',
+  'עדיות': 'נזיקין',
+  'עבודה זרה': 'נזיקין',
+  'הוריות': 'נזיקין',
+  'אבות': 'נזיקין',
+  'אבות דר"נ': 'נזיקין',
+  'מסכתות קטנות': 'נזיקין',
+  'זבחים': 'קדשים',
+  'מנחות': 'קדשים',
+  'חולין': 'קדשים',
+  'בכורות': 'קדשים',
+  'ערכין': 'קדשים',
+  'תמורה': 'קדשים',
+  'כריתות': 'קדשים',
+  'מעילה': 'קדשים',
+  'קינים': 'קדשים',
+  'תמיד': 'קדשים',
+  'מידות': 'קדשים',
+  'נידה': 'טהרות',
+  'סדר טהרות': 'טהרות'
+};
+
+async function syncSnapshotToSheets({
+  snapshotRows,
+  sheetsApi,
+  spreadsheetId,
+  sheetName = 'מרכז ראשי - כל הקהילות',
+  communityId = 'green-park',
+  periodId = 'green-park', isPartial = false
+}) {
+  const catalogList = require('./catalog.cjs');
+  const catalogPages = Object.fromEntries(catalogList);
+
+  const readRes = await sheetsApi.getValues(spreadsheetId, sheetName + '!A:P');
+  let existingRows = readRes.values || [];
+
+  if (existingRows.length === 0) {
+    await sheetsApi.updateValues(spreadsheetId, sheetName + '!A1:P1', [HEADERS], 'RAW');
+    existingRows = [HEADERS];
+  }
+
+  const existingMap = new Map();
+  for (let i = 1; i < existingRows.length; i++) {
+    const r = existingRows[i];
+    if (r && r[0]) {
+      existingMap.set(r[0], { rowIndex: i + 1, data: r });
+    }
+  }
+
+  const activeCommitmentIds = new Set();
+  const updates = [];
+  const appends = [];
+
+  for (const item of snapshotRows) {
+    const commitmentId = item.communityId + '_' + item.periodId + '_' + item.itemId + '_' + item.cycle;
+    activeCommitmentIds.add(commitmentId);
+
+    const totalPages = item.totalUnits || catalogPages[item.itemId] || 60;
+    const learned = item.progressCount || 0;
+    const remaining = Math.max(0, totalPages - learned);
+    const pct = totalPages > 0 ? Math.round((learned / totalPages) * 100) : 0;
+    const status = item.completed ? 'הושלם' : (item.status === 'CANCELLED' ? 'בוטל' : (learned > 0 ? 'בתהליך' : 'נלקח'));
+    const nowIso = new Date().toISOString();
+    const seder = item.seder || TRACTATE_SEDER[item.itemId] || '';
+
+    const existingEntry = existingMap.get(commitmentId);
+    const existingNotes = existingEntry ? (existingEntry.data[14] || '') : (item.notes || '');
+
+    const formattedRow = [
+      commitmentId,
+      item.communityId,
+      item.periodId,
+      String(item.cycle),
+      item.name || 'בעילום שם',
+      item.phone || '',
+      item.email || '',
+      seder,
+      item.itemId,
+      totalPages,
+      learned,
+      remaining,
+      String(pct) + '%',
+      status,
+      existingNotes,
+      nowIso
+    ];
+
+    if (existingEntry) {
+      const prev = existingEntry.data;
+      const isDifferent =
+        prev[1] !== item.communityId ||
+        prev[2] !== item.periodId ||
+        String(prev[3]) !== String(item.cycle) ||
+        prev[4] !== (item.name || 'בעילום שם') ||
+        prev[5] !== (item.phone || '') ||
+        prev[6] !== (item.email || '') ||
+        prev[7] !== seder ||
+        prev[8] !== item.itemId ||
+        Number(prev[9]) !== totalPages ||
+        Number(prev[10]) !== learned ||
+        Number(prev[11]) !== remaining ||
+        prev[12] !== (String(pct) + '%') ||
+        prev[13] !== status;
+
+      if (isDifferent) {
+        updates.push({
+          range: sheetName + '!A' + existingEntry.rowIndex + ':P' + existingEntry.rowIndex,
+          values: [formattedRow]
+        });
+      }
+    } else {
+      appends.push(formattedRow);
+    }
+  }
+
+  if (!isPartial) {
+  for (const [commitmentId, existing] of existingMap.entries()) {
+      const existingComm = existing.data[1];
+      const existingPeriod = existing.data[2];
+  
+      if (existingComm !== communityId || existingPeriod !== periodId) {
+        continue;
+      }
+  
+      if (!activeCommitmentIds.has(commitmentId)) {
+        if (existing.data[13] !== 'בוטל') {
+          const cancelledRow = [...existing.data];
+          cancelledRow[13] = 'בוטל';
+          cancelledRow[15] = new Date().toISOString();
+          updates.push({
+            range: sheetName + '!A' + existing.rowIndex + ':P' + existing.rowIndex,
+            values: [cancelledRow]
+          });
+        }
+      }
+    }
+  }
+
+  for (const u of updates) {
+    await sheetsApi.updateValues(spreadsheetId, u.range, u.values, 'RAW');
+  }
+
+  if (appends.length > 0) {
+    await sheetsApi.appendValues(spreadsheetId, sheetName + '!A:P', appends, 'RAW');
+  }
+
+  return {
+    updated: updates.length,
+    appended: appends.length,
+    totalExisting: existingRows.length - 1
+  };
+}
+
 module.exports = {
   SheetsLiveSyncAdapter,
   HEADERS,
-  sanitizeLearnerData
+  sanitizeLearnerData,
+  TRACTATE_SEDER,
+  syncSnapshotToSheets
 };
+

@@ -3,15 +3,15 @@
  * Enforces strict fail-closed deployment guarantees before starting HTTP listener.
  */
 
-const { createServerWithSync } = require('./server.cjs');
-const { MockSheets, MockBrevo } = require('./adapters.cjs');
+const { createServerWithSync } = require("./server.cjs");
+const { MockSheets, MockBrevo } = require("./adapters.cjs");
 
-const fs = require('node:fs');
-const path = require('node:path');
-const os = require('node:os');
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
 
 function getJerusalemDate() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
 }
 
 function readDurableQuota(quotaFilePath, defaultLimit, fbClient = null) {
@@ -19,9 +19,9 @@ function readDurableQuota(quotaFilePath, defaultLimit, fbClient = null) {
   let localData = { date: today, sentToday: 0, limit: defaultLimit, lastUpdated: new Date().toISOString() };
   try {
     if (quotaFilePath && fs.existsSync(quotaFilePath)) {
-      const raw = fs.readFileSync(quotaFilePath, 'utf8');
+      const raw = fs.readFileSync(quotaFilePath, "utf8");
       const data = JSON.parse(raw);
-      if (data && data.date === today && typeof data.sentToday === 'number') {
+      if (data && data.date === today && typeof data.sentToday === "number") {
         localData = data;
       }
     }
@@ -30,8 +30,8 @@ function readDurableQuota(quotaFilePath, defaultLimit, fbClient = null) {
   if (fbClient) {
     try {
       if (fbClient._mockStore) {
-        const remote = fbClient._mockStore.get('quota/brevo');
-        if (remote && remote.data && remote.data.date === today && typeof remote.data.sentToday === 'number') {
+        const remote = fbClient._mockStore.get("quota/brevo");
+        if (remote && remote.data && remote.data.date === today && typeof remote.data.sentToday === "number") {
           localData.sentToday = Math.max(localData.sentToday, remote.data.sentToday);
           localData.lastUpdated = remote.data.lastUpdated || localData.lastUpdated;
         }
@@ -43,14 +43,14 @@ function readDurableQuota(quotaFilePath, defaultLimit, fbClient = null) {
 
 async function readDurableQuotaAsync(quotaFilePath, defaultLimit, fbClient = null) {
   const localData = readDurableQuota(quotaFilePath, defaultLimit, fbClient);
-  if (fbClient && typeof fbClient.getWithETag === 'function') {
+  if (fbClient && typeof fbClient.getWithETag === "function") {
     try {
-      const res = await fbClient.getWithETag('quota/brevo');
-      if (res && res.data && res.data.date === localData.date && typeof res.data.sentToday === 'number') {
+      const res = await fbClient.getWithETag("quota/brevo");
+      if (res && res.data && res.data.date === localData.date && typeof res.data.sentToday === "number") {
         localData.sentToday = Math.max(localData.sentToday, res.data.sentToday);
         localData.lastUpdated = res.data.lastUpdated || localData.lastUpdated;
         if (quotaFilePath) {
-          try { fs.writeFileSync(quotaFilePath, JSON.stringify(localData, null, 2), 'utf8'); } catch {}
+          try { fs.writeFileSync(quotaFilePath, JSON.stringify(localData, null, 2), "utf8"); } catch {}
         }
       }
     } catch (err) {
@@ -60,29 +60,129 @@ async function readDurableQuotaAsync(quotaFilePath, defaultLimit, fbClient = nul
   return localData;
 }
 
+async function reserveBrevoQuotaCAS({
+  fbClient = null,
+  quotaFilePath = null,
+  limit = 300,
+  isLoginLink = false,
+  quotaHeadroom = 20,
+  maxRetries = 10
+} = {}) {
+  const today = getJerusalemDate();
+  const isDeploy = process.env.NODE_ENV === "production" || 
+                   process.env.SHAS_DEPLOY === "1" || 
+                   process.env.SHAS_PILOT_MODE === "production";
+
+  if (fbClient && typeof fbClient.getWithETag === "function") {
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      let remoteEntry;
+      try {
+        remoteEntry = await fbClient.getWithETag("quota/brevo");
+      } catch (getErr) {
+        throw new Error("QUOTA_UNKNOWN_FAIL_CLOSED: Failed to read Firebase Brevo quota: " + getErr.message);
+      }
+
+      let current = remoteEntry ? remoteEntry.data : null;
+      let etag = remoteEntry ? remoteEntry.etag : "null_etag";
+      if (!current || typeof current !== "object" || current.date !== today) {
+        current = { date: today, limit, sentToday: 0 };
+      }
+
+      const effLimit = typeof current.limit === "number" ? current.limit : limit;
+      const sent = typeof current.sentToday === "number" ? current.sentToday : 0;
+      const remaining = Math.max(0, effLimit - sent);
+
+      if (isLoginLink) {
+        if (remaining <= 0) {
+          throw new Error("QUOTA_EXHAUSTED: Brevo daily quota exhausted for login links (remaining: " + remaining + ")");
+        }
+      } else {
+        if (remaining <= quotaHeadroom) {
+          throw new Error("QUOTA_HEADROOM_PROTECTION: Reserve limit of " + quotaHeadroom + " reached (remaining: " + remaining + ")");
+        }
+      }
+
+      const nextData = {
+        date: today,
+        limit: effLimit,
+        sentToday: sent + 1,
+        lastUpdated: new Date().toISOString()
+      };
+
+      try {
+        await fbClient.setWithETag("quota/brevo", nextData, etag);
+        if (quotaFilePath) {
+          try {
+            const tmp = quotaFilePath + ".tmp." + process.pid + "." + Date.now();
+            fs.writeFileSync(tmp, JSON.stringify(nextData, null, 2), "utf8");
+            fs.renameSync(tmp, quotaFilePath);
+          } catch {}
+        }
+        return { success: true, sentToday: nextData.sentToday, remaining: Math.max(0, effLimit - nextData.sentToday), limit: effLimit };
+      } catch (setErr) {
+        if (setErr.isConflict || setErr.status === 412 || String(setErr.message).includes("412")) {
+          continue;
+        }
+        throw setErr;
+      }
+    }
+    throw new Error("QUOTA_CAS_CONFLICT_MAX_RETRIES: Failed to atomically reserve Brevo quota after " + maxRetries + " attempts");
+  }
+
+  if (isDeploy && !fbClient) {
+    throw new Error("QUOTA_UNKNOWN_FAIL_CLOSED: Mandatory deployment requires fbClient for CAS quota verification");
+  }
+
+  const localData = readDurableQuota(quotaFilePath, limit, null);
+  const remaining = Math.max(0, localData.limit - localData.sentToday);
+
+  if (isLoginLink) {
+    if (remaining <= 0) {
+      throw new Error("QUOTA_EXHAUSTED: Brevo daily quota exhausted for login links (remaining: " + remaining + ")");
+    }
+  } else {
+    if (remaining <= quotaHeadroom) {
+      throw new Error("QUOTA_HEADROOM_PROTECTION: Reserve limit of " + quotaHeadroom + " reached (remaining: " + remaining + ")");
+    }
+  }
+
+  localData.sentToday = (localData.sentToday || 0) + 1;
+  localData.lastUpdated = new Date().toISOString();
+  if (quotaFilePath) {
+    try {
+      const tmp = quotaFilePath + ".tmp." + process.pid + "." + Date.now();
+      fs.writeFileSync(tmp, JSON.stringify(localData, null, 2), "utf8");
+      fs.renameSync(tmp, quotaFilePath);
+    } catch {
+      try { fs.writeFileSync(quotaFilePath, JSON.stringify(localData, null, 2), "utf8"); } catch {}
+    }
+  }
+  return { success: true, sentToday: localData.sentToday, remaining: Math.max(0, localData.limit - localData.sentToday), limit: localData.limit };
+}
+
 function recordDurableSend(quotaFilePath, defaultLimit, fbClient = null) {
   const data = readDurableQuota(quotaFilePath, defaultLimit, fbClient);
   data.sentToday = (data.sentToday || 0) + 1;
   data.lastUpdated = new Date().toISOString();
   if (quotaFilePath) {
     try {
-      const tmp = quotaFilePath + '.tmp.' + process.pid + '.' + Date.now();
-      fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+      const tmp = quotaFilePath + ".tmp." + process.pid + "." + Date.now();
+      fs.writeFileSync(tmp, JSON.stringify(data, null, 2), "utf8");
       fs.renameSync(tmp, quotaFilePath);
     } catch (err) {
-      try { fs.writeFileSync(quotaFilePath, JSON.stringify(data, null, 2), 'utf8'); } catch {}
+      try { fs.writeFileSync(quotaFilePath, JSON.stringify(data, null, 2), "utf8"); } catch {}
     }
   }
   if (fbClient) {
     try {
       if (fbClient._mockStore) {
-        fbClient._mockStore.set('quota/brevo', { data: { ...data }, etag: 'quota-' + Date.now() });
-      } else if (typeof fbClient.setWithETag === 'function') {
-        fbClient.getWithETag('quota/brevo').then(curr => {
-          const etag = curr ? curr.etag : 'null_etag';
-          return fbClient.setWithETag('quota/brevo', data, etag);
+        fbClient._mockStore.set("quota/brevo", { data: { ...data }, etag: "quota-" + Date.now() });
+      } else if (typeof fbClient.setWithETag === "function") {
+        fbClient.getWithETag("quota/brevo").then(curr => {
+          const etag = curr ? curr.etag : "null_etag";
+          return fbClient.setWithETag("quota/brevo", data, etag);
         }).catch(err => {
-          console.warn('[DurableQuota] Firebase sync fallback:', err.message);
+          console.warn("[DurableQuota] Firebase sync fallback:", err.message);
         });
       }
     } catch {}
@@ -90,32 +190,45 @@ function recordDurableSend(quotaFilePath, defaultLimit, fbClient = null) {
   return data;
 }
 
-function createBrevoTransport(apiKey, sender = { name: 'חלוקת הש״ס', email: 'shas.karlin@gmail.com' }, options = {}) {
-  if (typeof apiKey === 'object' && apiKey !== null) {
+function createBrevoTransport(apiKey, sender = { name: "חלוקת הש״ס", email: "shas.karlin@gmail.com" }, options = {}) {
+  if (typeof apiKey === "object" && apiKey !== null) {
     options = apiKey;
     apiKey = options.apiKey;
-    sender = options.sender || { name: 'חלוקת הש״ס', email: 'shas.karlin@gmail.com' };
+    sender = options.sender || { name: "חלוקת הש״ס", email: "shas.karlin@gmail.com" };
   }
   const fbClient = options.fbClient || null;
   const limit = options.quotaLimit || (parseInt(process.env.SHAS_BREVO_DAILY_QUOTA || process.env.BREVO_DAILY_QUOTA, 10) || 300);
-  const quotaHeadroom = typeof options.quotaHeadroom === 'number' ? options.quotaHeadroom : 20;
-  const quotaFilePath = options.quotaFilePath || process.env.SHAS_BREVO_QUOTA_FILE || path.join(os.tmpdir(), 'shas-brevo-quota.json');
+  const quotaHeadroom = typeof options.quotaHeadroom === "number" ? options.quotaHeadroom : 20;
+  const quotaFilePath = options.quotaFilePath || process.env.SHAS_BREVO_QUOTA_FILE || path.join(os.tmpdir(), "shas-brevo-quota.json");
+  const mockBrevo = options.mockBrevo || null;
 
   const transport = async function(msg) {
     const status = transport.getQuotaStatus();
     if (status.isUnknown) {
-      throw new Error('QUOTA_UNKNOWN_FAIL_CLOSED: Brevo account quota cannot be verified');
-    }
-    if (status.remaining <= quotaHeadroom) {
-      throw new Error('QUOTA_HEADROOM_PROTECTION: Reserve limit of ' + quotaHeadroom + ' reached (remaining: ' + status.remaining + ')');
+      throw new Error("QUOTA_UNKNOWN_FAIL_CLOSED: Brevo account quota cannot be verified");
     }
 
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
+    // Atomic CAS reservation on quota/brevo
+    if (!msg || !msg._quotaAlreadyReserved) {
+      await reserveBrevoQuotaCAS({
+        fbClient,
+        quotaFilePath,
+        limit,
+        isLoginLink: Boolean(msg && msg.isLoginLink),
+        quotaHeadroom
+      });
+    }
+
+    if (mockBrevo && typeof mockBrevo.send === "function") {
+      return await mockBrevo.send(msg);
+    }
+
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
       headers: {
-        'accept': 'application/json',
-        'api-key': apiKey,
-        'content-type': 'application/json'
+        "accept": "application/json",
+        "api-key": apiKey,
+        "content-type": "application/json"
       },
       body: JSON.stringify({
         sender,
@@ -126,22 +239,21 @@ function createBrevoTransport(apiKey, sender = { name: 'חלוקת הש״ס', em
     });
     if (!res.ok) {
       const errText = await res.text();
-      throw new Error('BREVO_SEND_FAILED_' + res.status + ': ' + errText);
+      throw new Error("BREVO_SEND_FAILED_" + res.status + ": " + errText);
     }
     const data = await res.json();
-    recordDurableSend(quotaFilePath, limit, fbClient);
-    return { messageId: data.messageId || 'brevo-' + Date.now() };
+    return { messageId: data.messageId || "brevo-" + Date.now() };
   };
 
   transport.getQuotaStatus = function() {
-    if (!apiKey || typeof apiKey !== 'string' || !apiKey.trim()) {
+    if (!apiKey && !mockBrevo) {
       return {
         limit: 0,
         sentToday: 0,
         remaining: 0,
         isExceeded: true,
         isUnknown: true,
-        reason: 'API_KEY_MISSING'
+        reason: "API_KEY_MISSING"
       };
     }
     try {
@@ -243,4 +355,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { launchDeployServer, createBrevoTransport, readDurableQuota, readDurableQuotaAsync, recordDurableSend, getJerusalemDate };
+module.exports = { launchDeployServer, createBrevoTransport, readDurableQuota, readDurableQuotaAsync, recordDurableSend, reserveBrevoQuotaCAS, getJerusalemDate };

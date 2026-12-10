@@ -350,7 +350,7 @@ async function syncSnapshotToSheets({
   spreadsheetId,
   sheetName = 'מרכז ראשי - כל הקהילות',
   communityId = 'green-park',
-  periodId = 'green-park'
+  periodId = 'green-park', isPartial = false
 }) {
   const catalogList = require('./catalog.cjs');
   const catalogPages = Object.fromEntries(catalogList);
@@ -437,23 +437,25 @@ async function syncSnapshotToSheets({
     }
   }
 
+  if (!isPartial) {
   for (const [commitmentId, existing] of existingMap.entries()) {
-    const existingComm = existing.data[1];
-    const existingPeriod = existing.data[2];
-
-    if (existingComm !== communityId || existingPeriod !== periodId) {
-      continue;
-    }
-
-    if (!activeCommitmentIds.has(commitmentId)) {
-      if (existing.data[13] !== 'בוטל') {
-        const cancelledRow = [...existing.data];
-        cancelledRow[13] = 'בוטל';
-        cancelledRow[15] = new Date().toISOString();
-        updates.push({
-          range: sheetName + '!A' + existing.rowIndex + ':P' + existing.rowIndex,
-          values: [cancelledRow]
-        });
+      const existingComm = existing.data[1];
+      const existingPeriod = existing.data[2];
+  
+      if (existingComm !== communityId || existingPeriod !== periodId) {
+        continue;
+      }
+  
+      if (!activeCommitmentIds.has(commitmentId)) {
+        if (existing.data[13] !== 'בוטל') {
+          const cancelledRow = [...existing.data];
+          cancelledRow[13] = 'בוטל';
+          cancelledRow[15] = new Date().toISOString();
+          updates.push({
+            range: sheetName + '!A' + existing.rowIndex + ':P' + existing.rowIndex,
+            values: [cancelledRow]
+          });
+        }
       }
     }
   }
