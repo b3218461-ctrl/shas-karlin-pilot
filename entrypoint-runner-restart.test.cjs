@@ -154,7 +154,7 @@ test('Deploy Entrypoint & Runner Lifecycle with Dedicated Secret, Shared Store &
     assert.equal(runnerData.ok, true);
     assert.equal(runnerData.schedRes.executed, true);
     assert.equal(runnerData.schedRes.weekNumber, 50);
-    assert.equal(runnerData.schedRes.currentVersion, 5, 'Firebase version must bump to 5 after report dispatch');
+    assert.equal(runnerData.schedRes.currentVersion, 6, 'Firebase version must bump to 6 after report dispatch');
 
     // Verify initial Sheets & Outbox
     const commRows = mockSheets.tabs['קהילה - green-park'];

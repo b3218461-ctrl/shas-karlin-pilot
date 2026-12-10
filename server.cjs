@@ -183,8 +183,8 @@ async function createServerWithSync(options = {}) {
   // Load preview after setting SHAS_DEMO_CHECKPOINT
   const preview = require('./preview.cjs');
   preview.setReconciliationRequired(false);
-  if (options.fbClient && typeof preview.setFbClient === 'function') {
-    preview.setFbClient(options.fbClient);
+  if (fbClient && typeof preview.setFbClient === 'function') {
+    preview.setFbClient(fbClient);
   }
   if (options.mailTransport && typeof preview.setMailTransport === 'function') {
     preview.setMailTransport(options.transport);
@@ -254,7 +254,7 @@ async function createServerWithSync(options = {}) {
           auditLog: preview.getAuditLog ? preview.getAuditLog() : [],
           tickets: preview.getTickets ? preview.getTickets() : []
         });
-        if (fbClient && onMutationSync && options.syncOnProcessing) { await onMutationSync(adminReportProcessing, activeCp); }
+        if (fbClient && onMutationSync) { await onMutationSync('adminReportProcessing', activeCp); }
         if (typeof optionsOverride.onMessageProcessing === 'function') {
           await optionsOverride.onMessageProcessing(msg);
         } else if (typeof options.onMessageProcessing === 'function') {

@@ -290,7 +290,7 @@ async function launchDeployServer(options = {}) {
 
   // Hard enforcement before any listening:
   if (!options.fbClient && (sync !== '1' || !key)) {
-    if (!options.isTest) {
+    if (!options.isTest && !options.mockStore) {
       throw new Error('DEPLOY_FATAL: Mandatory deployment requires SHAS_FIREBASE_SYNC=1 and SHAS_PILOT_FIREBASE_KEY');
     }
   }
@@ -300,9 +300,20 @@ async function launchDeployServer(options = {}) {
 
   // Provider resolution via options or environment variables
   let fbClient = options.fbClient || null;
-  if (!fbClient && !key && options.isTest) {
+  if (!fbClient) {
     const { FirebasePilotClient } = require('./firebase-pilot-client.cjs');
-    fbClient = new FirebasePilotClient({ mockStore: new Map() });
+    if (key || (sync === '1' && process.env.SHAS_PILOT_FIREBASE_KEY)) {
+      fbClient = new FirebasePilotClient();
+    } else if (options.mockStore) {
+      fbClient = new FirebasePilotClient({ mockStore: options.mockStore });
+    } else if (options.isTest) {
+      fbClient = new FirebasePilotClient({ mockStore: new Map() });
+    }
+  }
+
+  const preview = require('./preview.cjs');
+  if (fbClient && typeof preview.setFbClient === 'function') {
+    preview.setFbClient(fbClient);
   }
 
   let sheetsClient = options.sheetsClient || null;
@@ -312,11 +323,26 @@ async function launchDeployServer(options = {}) {
 
   let transport = options.transport || null;
   let mockBrevo = options.mockBrevo || null;
-  if (!transport && !mockBrevo) {
-    if (process.env.SHAS_BREVO_API_KEY) {
-      transport = createBrevoTransport(process.env.SHAS_BREVO_API_KEY, undefined, { fbClient });
+  if (!transport) {
+    const apiKey = options.brevoApiKey || process.env.SHAS_BREVO_API_KEY;
+    if (apiKey) {
+      transport = createBrevoTransport(apiKey, options.brevoSender, {
+        fbClient,
+        mockBrevo,
+        quotaFilePath: options.quotaFilePath
+      });
+    } else if (mockBrevo) {
+      // keep mockBrevo
     } else if (process.env.SHAS_BREVO_MOCK === '1' || process.env.NODE_ENV === 'test') {
       mockBrevo = new MockBrevo();
+    }
+  }
+
+  if (!options.isTest || options.mailTransport) {
+    if (transport && typeof preview.setMailTransport === 'function') {
+      preview.setMailTransport(transport);
+    } else if (mockBrevo && typeof preview.setMailTransport === 'function') {
+      preview.setMailTransport(mockBrevo);
     }
   }
 

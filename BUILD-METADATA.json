@@ -1,22 +1,22 @@
 {
   "project": "shas-karlin-v16",
-  "version": "16.9.0-pilot-audit-1732",
-  "builtAt": "2026-12-10T00:21:38.372589+00:00",
+  "version": "16.10.0-pilot-audit-1736",
+  "builtAt": "2026-12-10T01:08:19.770Z",
   "dateHebrew": "ל׳ כסלו תשפ״ז (10/12/2026)",
-  "testsTotal": 240,
-  "testsPassed": 240,
+  "testsTotal": 241,
+  "testsPassed": 241,
   "testsFailed": 0,
   "testsSkipped": 0,
   "manifest": "MANIFEST.sha256",
-  "sourceCommitClaim": "pending-f3514ef-audit1707-runner",
-  "sourceCommitVerification": "Audit 1732 verified: login link async await & transport ACK, atomic CAS Brevo quota reserve with 20-headroom and 0-login override, outbox UNCERTAIN deduplication, sheets sync job fail-closed with 4 validation gates, and 9-step continuous acceptance test 100% PASS.",
-  "fixSet": "audit-1732-login-quota-outbox-sheets",
+  "sourceCommitClaim": "786dc7dee96b759e3c87b58541c7ff38df165080",
+  "sourceCommitVerification": "Audit 1736 verified: deploy path Firebase client passed to preview and Brevo transport before send, atomic CAS PROCESSING saved to Firebase before provider call, targeted 2-server restart verification, and full suite 241/241 passed 100%.",
+  "fixSet": "audit-1736-wiring-deploy-transport-processing-cas",
   "deploymentApproved": false,
   "expensesApproved": false,
-  "timestamp": "2026-12-10T00:21:38.372589+00:00",
+  "timestamp": "2026-12-10T01:08:19.771Z",
   "buildStatus": "verified",
   "testResults": {
-    "audit1732Acceptance": "9/9 passed (100%)",
-    "unitAndIntegration": "240/240 passed (100%)"
+    "audit1736Wiring": "1/1 passed (100%)",
+    "unitAndIntegration": "241/241 passed (100%)"
   }
 }

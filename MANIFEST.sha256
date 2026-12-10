@@ -1,5 +1,4 @@
 0016f73d5d7ab888343052399daf818def720a33f56ac9015a4e7883a8840c47  ./reports-quota-safety.test.cjs
-019a8814e7ed33b2ca542bf11e25332e5fb1cd44ddd20cdfde4562831997b123  ./server.cjs
 0215fa65fd8cecfd2d99791cdbaa91d18d34ec672af12c21ada0d2a9aaa192ca  ./preview.test.cjs
 0344d6bbe53257cd83c098179a43aed9dfb05f38651102a557e47e416acd4a40  ./PILOT-SETUP-GUIDE.md
 04238f262c22ee55f503d4c2e099bb0770b57202824568ca1e85fa5216e57344  ./jobs/sync-sheets.cjs
@@ -69,7 +68,7 @@
 57f1248248b68d2a9f6693aa92ffaf4f3b44ec84c4ea03f24d371bd6917c3db8  ./ui.test.cjs
 58b2412cf85ea66a0d45d2b4e9c7e5d4473e904bab4ed64e2541a5702b2092d9  ./live_http_index.test.cjs
 58cad7d748e72232e9eb36dc61b5c84aad7a35a5b9b5db620afa264325e6e40a  ./catalog.test.cjs
-5bfb0df095253df0a19f377db9eb9039067963f1b41aff6459badc5fb8d50dbc  ./BUILD-METADATA.json
+5d1596b726983962302bd77ad1e45ac09e0de6a3ef956e511f116a2bef025d35  ./BUILD-METADATA.json
 5d34f468f9601a49faeadb339e26a441790f7449e2e4a15c554c57134e2ab719  ./adapters.cjs
 6013fc39463d1292bba0b3ae813e120d82ab78dbd94cae91a239423337801685  ./manifest-c344da0-codex-fix-1.sha256
 6914cf17c6262bb3698af12cf8733329e2a9ad790ca924012b6deda51df47466  ./security-negative-1425.test.cjs
@@ -78,12 +77,14 @@
 734add0c392fcc9c07c51e65cf55bf0aa3a9dca9bc7f78e98d3ada7efa139dd4  ./service.test.cjs
 752628b75cd77ace44de12a440b8055cc3c75774fc3966965d61788d0abda076  ./manifest-v14-stage-a.sha256
 7756a0828c93729a173bfab040ad19fdc281e08092e24944dfb4c916267f945f  ./REMAINING-LIMITATIONS.md
+7864e526be9caa70f88b5b54ceb7a8eca8d2e69e978ebdc8583a8cf72075b81f  ./entrypoint-runner-restart.test.cjs
 79de7908d4c69b5b26a7c597750b37e73f2ff15fce966f93fe1b7960bab87ab1  ./TEST-RESULTS-135-FULL.txt
 7d027a24d0a41a80d8196e144361b52b9bc0eed4ac6c27c4f800eaafa9fd906b  ./service.cjs
 7f351e0407645a8fd8e346543cb0f4c9187507d645fb9282d99ea4ec6beb2f2b  ./manifest-v16-pilot-stage-k.sha256
 801a198d127993839995a16a22513b467310ce8c8d4dddfb546b8d35d6f0ddf8  ./manifest-v16-pilot-stage-h.sha256
 81a8eb9bd621ad1cafd6f3324ee8880980857696a40d70ba67291ce88e1c41b7  ./STAGE-K-REV2-AUDIT-FIX-1450.md
 84e0ca8ec6757a0c634fa8578097d60bf80257f8d8d1e7c0e5a31ced50f59821  ./http-transport-cas-audit-1431.test.cjs
+86304a41d8aed4a5779490aace5282e42dc0b50623b4a9d941eacaa5dbd5bb91  ./server.cjs
 871bfe1728a954405059d85033bf8433368310b78b69365f245ca033c8f6466a  ./manifest-v16.sha256
 88ea4aa0106dedb8a53e4ebf0294d5facbc30b4f0c711675d371114f8f0672b9  ./catalog.cjs
 8b51cc2dfe8db4e550e5396a89579efb71bd7334babb0ff07740c73a9725097f  ./PENDING-USER-ACTIONS.md
@@ -99,7 +100,6 @@
 9764bd8e2a0cd54a7c12951d74b89cf0c451c21297eab4e3d2d1cab3462bbd90  ./PILOT-EXECUTION-REPORT-1418.md
 9bd57f28bb480ff1ffff337b2bf1653fd640aa298d72f1763b8d9bf231fea22a  ./src/reports.cjs
 9dfd886dc2ff1fcf62a8a6bc2df15aa2f12ef823b277ae8a7f23439d829e9651  ./package.json
-9ed59f37e501e3a0b8898d31b7ffcf0cedf8783fb70dcadc3c578e3af2c1191d  ./deploy-server.cjs
 a098a03b59c820e789843155b3499f4ca8a02d27c164bc3626598cd5054bee90  ./outbox.cjs
 a21fad2c9adb96c5c59ee3a47b45c4ee12b59f2140105acf8d5c7dbee3a42d6d  ./render.yaml
 a3bb62a71bd020184528bad45c269801a1686b288d83a122791f74c6f628c02f  ./SAVEPOINT-STAGE-G.md
@@ -110,6 +110,7 @@ a732506ca309b3ce6728cf72e3cde2f445e6f91d38381dfb7edb86a12f790d43  ./gen_email.cj
 a849720365bdf012d65eb1742294b2f9525e62c7398a50c315e94eb33f5ee57a  ./final-checkpoint-state.json
 aa6c291eec0243f0f16de04b8a52e3b6040fdd309205aff3c9fb67ab0e0caba7  ./transfer.test.cjs
 aafe683bf6cc94f0a62dea7a32dd5c8c4f4a643eab98e1714e8a2c467335cd12  ./chatgpt-audit-v15.test.cjs
+ae085581208e00464cc4aa7165f2ba0147f9a3df8b363d20f7925bc4337d4a6f  ./deploy-server.cjs
 b3519392aa7de0ae0853f45ab333ff10026914ddd84c018fa56c7d6777a49044  ./integration-mail.test.cjs
 b6e5c3e1d1e0586d71f91cdac498b8f0d8454fabc613af4f65d3c695a0ce2c67  ./TEST-RUN-EVIDENCE-142.txt
 ba29ca196473ccfe696fb1acef8da8f5308fd1bb1612ca4f9112d7e7bff0c7ff  ./FINAL-HANDOVER-SUMMARY.md
@@ -117,10 +118,10 @@ bc34b0cea278821dbabdd7fa866fb0b551affb5fa6bfea79047fdf69c2231ef4  ./manifest-v16
 bef8f6cb6a42eff22d2617564f0b91412df202b0a1c8ade7031e268c14bab8ec  ./independent-audit-report-706a239.md
 bf4bd33de106f5103db8c77293610b9bccbf823e8a8925ef1ffe7a2c4837d61f  ./durable-sync-rollback.test.cjs
 c0ff18c9ce775b7ae70d5944ceb49777f978d93d1770b87e9a1cc04a11a1549d  ./static-scan.test.cjs
+c7cd81d43f2b28549367d2fc0ddcf10e37ac52dd0ee4de01cba2377f5651bedb  ./audit-1736-wiring.test.cjs
 c882881d34d53967f791693fefc535d086e274f16b25acfa7350db6ec0f75997  ./manifest-v16-pilot-audit-1533.sha256
 c92a0348e42e23936e627046633ee6b27751ac78a5cc0b0b998c221fceedff82  ./CODEX-FIX-REPORT-c344da0.md
 c9b54451f700bad44c933d61a22c3a5ebfea5368b919ce0e6be5323210e9be1c  ./manifest-v15.sha256
-c9d35d228be2fd76b3aad6f51653f11cf88f6995f719933c00879a91800f7bde  ./entrypoint-runner-restart.test.cjs
 ca24d4934e8157822d18c1ad23b8779c44e36d70cdb5e41c1a28830094f238d4  ./mail.cjs
 cb81e3f9688e6b2138d70d5204e6f6330285d8e60d503db4b6c1f4d405a096a7  ./manifest-v16-final.sha256
 cc6aa9ceed67ebad70cfae604e40ca8c0884330200e9ccae72ae771952cec9f6  ./TEST-RESULTS-REPORT.md
