@@ -160,6 +160,18 @@ class Outbox {
     };
   }
 
+  // הודעות שממתינות ואיבדו רלוונטיות (למשל תזכורת של שבוע קודם) לא יישלחו
+  expirePending(shouldExpire) {
+    let expired = 0;
+    for (const m of this.#messages.values()) {
+      if (m.status !== 'PENDING' || !shouldExpire(m)) continue;
+      m.status = 'EXPIRED';
+      m.updatedAt = this.#clock();
+      expired++;
+    }
+    return expired;
+  }
+
   // --- Dequeue / Batch Processing ---
   getPendingMessages() {
     return Array.from(this.#messages.values())

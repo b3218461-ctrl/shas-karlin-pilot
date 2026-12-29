@@ -343,6 +343,13 @@ function schedulePersonalReports({
     throw Error('INVALID_PARAMS');
   }
 
+  // תזכורות של שבועות קודמים שנתקעו בתור לא נשלחות יחד עם התזכורת הנוכחית
+  if (typeof outbox.expirePending === 'function') {
+    outbox.expirePending(m => m.type === 'PERSONAL_WEEKLY_REPORT' &&
+      m.metadata?.communityId === communityId && m.metadata?.periodId === periodId &&
+      m.metadata?.weekNumber !== resolvedWeek);
+  }
+
   const enqueued = [];
   const processedAccounts = new Set();
 

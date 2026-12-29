@@ -324,9 +324,13 @@ async function launchDeployServer(options = {}) {
   let transport = options.transport || null;
   let mockBrevo = options.mockBrevo || null;
   if (!transport) {
-    const apiKey = options.brevoApiKey || process.env.SHAS_BREVO_API_KEY;
+    // קישורי הכניסה עובדים גם עם השם BREVO_API_KEY. התזכורות השבועיות משתמשות באותו חיבור.
+    const mainKey = options.brevoApiKey || process.env.SHAS_BREVO_API_KEY;
+    const apiKey = mainKey || process.env.BREVO_API_KEY;
     if (apiKey) {
-      transport = createBrevoTransport(apiKey, options.brevoSender, {
+      const sender = options.brevoSender ||
+        (!mainKey && process.env.SHAS_MAIL_SENDER ? { name: 'חלוקת הש״ס', email: process.env.SHAS_MAIL_SENDER } : undefined);
+      transport = createBrevoTransport(apiKey, sender, {
         fbClient,
         mockBrevo,
         quotaFilePath: options.quotaFilePath
