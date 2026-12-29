@@ -272,14 +272,13 @@ function generatePersonalProgressReport({
   </div>
   ${commitments.length > 0 ? `
   <h3 style="color: #0b1a30; margin-top: 20px;">מצב המסכתות שלך:</h3>
-  <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; width: 100%; border-color: #ddd; margin: 12px 0;">
+  <table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%; border-color: #ddd; margin: 12px 0; font-size: 15px;">
     <tr style="background-color: #0b1a30; color: #fff;">
       <th style="text-align: right;">מסכת</th>
       <th>מחזור</th>
       <th>נלמד</th>
       <th>נותר</th>
       <th>התקדמות</th>
-      <th>סטטוס</th>
     </tr>
     ${masechtotSummary.map(m => `
     <tr>
@@ -287,8 +286,7 @@ function generatePersonalProgressReport({
       <td style="text-align: center;">${m.cycleNumber}</td>
       <td style="text-align: center;">${m.learnedInMasechet} ${isPerakim(m.itemId) ? 'פרקים' : 'דפים'}</td>
       <td style="text-align: center;">${m.remaining}</td>
-      <td style="text-align: center;">${m.pct}%</td>
-      <td style="text-align: center;">${m.status === 'COMPLETED' ? '<span style="color: #15803d; font-weight: bold;">הושלם!</span>' : 'בתהליך'}</td>
+      <td style="text-align: center;">${m.status === 'COMPLETED' ? '<span style="color: #15803d; font-weight: bold;">הושלם!</span>' : m.pct + '%'}</td>
     </tr>
     `).join('')}
   </table>
