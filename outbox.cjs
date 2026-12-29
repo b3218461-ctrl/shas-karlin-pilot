@@ -173,7 +173,7 @@ class Outbox {
   }
 
   // תפיסת הודעות מיידיות לשליחה. הסימון נשמר יחד עם הפעולה עצמה, ולכן כל הודעה נשלחת לכל היותר פעם אחת.
-  claimNotifications(limit = 5) {
+  claimNotifications(limit = 12) {
     const claimed = this.getPendingMessages().filter(m => m.category === 'NOTIFICATIONS').slice(0, limit);
     for (const m of claimed) {
       m.status = 'PROCESSING';

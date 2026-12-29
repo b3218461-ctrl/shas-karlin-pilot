@@ -181,6 +181,7 @@ dialog::backdrop{background:rgb(5 13 25/.72)}
    <div class="tool"><button id="btnExportCsv">הורדה לאקסל</button><p>כל הרישומים עם שם, טלפון, מייל והתקדמות.</p></div>
    <div class="tool"><button id="btnBackup">הורדת גיבוי</button><p>קובץ עם הלומדים, הרישומים, ההתקדמות והפניות. נשמר במחשב שלכם. יש בו פרטים אישיים, אז לא להעביר הלאה.</p></div>
    <div class="tool"><button id="btnOutbox">מצב המיילים</button><p>כמה תזכורות והודעות נשלחו, וכמה עוד ממתינות.</p></div>
+   <div class="tool"><button id="btnSamples">דוגמאות מיילים</button><p>שולח למייל של חשבון הגבאי דוגמה מכל סוג הודעה שהאתר שולח.</p></div>
    <div class="tool"><button id="btnAudit">יומן פעולות</button><p>מה נעשה בניהול, ומתי.</p></div>
   <div id="adminOutput" role="status" aria-live="polite" style="display:none"></div>
   <button id="cpy" hidden>העתקת הסיכום</button>
@@ -1391,6 +1392,9 @@ const HEB={
   TICKET_LIMIT:'נשלחו כבר כמה פניות בשעה האחרונה. נסו שוב מאוחר יותר, או התקשרו: 058-4218461.',
   TICKET_TOO_LONG:'הפנייה ארוכה מדי. קצרו אותה מעט ונסו שוב.',
   PENDING_TRANSFER_REVIEW:'יש בקשת ביטול גם במחזור הבא של אותה מסכת. אשרו קודם אותה.',
+  SAMPLES_LIMIT:'הדוגמאות כבר נשלחו לפני כמה דקות. בדקו גם בספאם, ואפשר לשלוח שוב בעוד 10 דקות.',
+  NO_ADMIN_EMAIL:'אין מייל רשום לחשבון הגבאי, ולכן אי אפשר לשלוח דוגמאות.',
+  INCOMPLETE:'עוד לא סומן הכול כנלמד.',
   NOT_PENDING:'הבקשה הזו כבר טופלה.',
   LOCKED:'אי אפשר לשנות את הרישום הזה במצבו הנוכחי.',
   INVALID_PHONE:'מספר הטלפון לא תקין.',INVALID_EMAIL:'כתובת המייל לא תקינה.',INVALID_LAST4:'צריך בדיוק 4 ספרות.'};
@@ -1567,7 +1571,7 @@ const opt=()=>{const m=location.hash.match(/^#optout\?account=([^&]+)/);if(!m)re
 window.addEventListener('hashchange',opt);opt();
 // אזור הגבאי: תרגום מצבים, הודעות ודוחות לעברית
 const WORDS={PENDING_CANCEL:'ממתין לאישור ביטול',COMMITTED:'בלימוד',COMPLETED:'הושלם',DENIED:'אין הרשאה לפעולה הזו'};
-const ACTS={ADMIN_REGISTER:'רישום לומד',ADMIN_COMMIT:'רישום מסכת',WEEKLY_REPORT:'הפקת דוח שבועי',EXPORT_CSV:'ייצוא',CREATE_BACKUP:'גיבוי',RESOLVE_TICKET:'טיפול בפנייה',DOWNLOAD_BACKUP:'הורדת גיבוי',ADMIN_PROGRESS:'עדכון התקדמות',ADMIN_TRANSFER:'העברת מסכת',ADMIN_REOPEN:'החזרה ללימוד',ADMIN_APPROVE_CANCEL:'אישור ביטול',PROCESS_OUTBOX_WORKER:'שליחת מיילים',SET_PERIOD_STATUS:'שינוי מצב תקופה',CREATE_PERIOD:'פתיחת תקופה',CREATE_COMMUNITY:'פתיחת קהילה',ADMIN_RECONCILE:'סנכרון נתונים',FLUSH_OUTBOX:'שליחת מיילים',SCHEDULE_PERSONAL_REPORTS:'תזכורות אישיות'};
+const ACTS={ADMIN_REGISTER:'רישום לומד',ADMIN_COMMIT:'רישום מסכת',WEEKLY_REPORT:'הפקת דוח שבועי',EXPORT_CSV:'ייצוא',CREATE_BACKUP:'גיבוי',RESOLVE_TICKET:'טיפול בפנייה',DOWNLOAD_BACKUP:'הורדת גיבוי',ADMIN_COMPLETE:'סיום מסכת',SEND_SAMPLES:'שליחת דוגמאות מיילים',ADMIN_PROGRESS:'עדכון התקדמות',ADMIN_TRANSFER:'העברת מסכת',ADMIN_REOPEN:'החזרה ללימוד',ADMIN_APPROVE_CANCEL:'אישור ביטול',PROCESS_OUTBOX_WORKER:'שליחת מיילים',SET_PERIOD_STATUS:'שינוי מצב תקופה',CREATE_PERIOD:'פתיחת תקופה',CREATE_COMMUNITY:'פתיחת קהילה',ADMIN_RECONCILE:'סנכרון נתונים',FLUSH_OUTBOX:'שליחת מיילים',SCHEDULE_PERSONAL_REPORTS:'תזכורות אישיות'};
 const AP=$('adminPanel'),AO=$('adminOutput');
 const he=()=>{const w=document.createTreeWalker(AP,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){let t=n.data;for(const k in WORDS)t=t.split(k).join(WORDS[k]);if(t!==n.data)n.data=t}};
 // ===== אזור הניהול =====
@@ -1593,6 +1597,7 @@ function tools(x){
     if(x.status==='COMMITTED'){
       const o=s=>Array.from({length:n},(_,i)=>'<option value="'+(i+1)+'"'+(i+1===s?' selected':'')+'>'+esc(unit(x.itemId,i+1).full)+'</option>').join('');let nx=1;while(nx<n&&x.progress?.includes(nx))nx++;
       h='<div class="form-row"><label>מ-<select data-f aria-label="מאיפה">'+o(nx)+'</select></label><label>עד <select data-t2 aria-label="עד איפה">'+o(nx)+'</select></label></div><button data-ad="mark" data-k="'+k+'">סימון כנלמד</button><button data-ad="unmark" data-k="'+k+'">ביטול הסימון</button>'}
+    if(x.status==='COMMITTED'&&n&&(x.progress?.length||0)>=n)h='<p>הכול סומן כנלמד. נשאר לסיים.</p><button data-ad="finish" data-k="'+k+'">סיום '+W(x.itemId)+'</button>'+h;
     if(x.status==='COMPLETED')h='<p>אם סומן כגמור בטעות, אפשר להחזיר אותו ללימוד. הסימונים נשארים.</p><button data-ad="reopen" data-k="'+k+'">החזרה ללימוד</button>';
     if(mo&&x.actorId!==mo.id&&x.status!=='PENDING_CANCEL')h+='<div class="warn"><b>העברה אל '+esc(mo.name)+'</b><p>'+esc(ttl(x.itemId))+' '+(sd(x.itemId)?'יילקח':'תילקח')+' מ'+esc(x.displayName)+' ותירשם על שם '+esc(mo.name)+'.</p><button data-ad="move" data-k="'+k+'">העברה עם מה שנלמד</button><button data-ad="movereset" data-k="'+k+'">העברה מהתחלה</button></div>';
     return h}
@@ -1609,6 +1614,7 @@ async function adAct(b){
   const q={itemId:x.itemId,cycle:x.cycleNumber,owner:x.actorId,revision:x.revision,communityId:currentCommunity,periodId:currentPeriod},t=ttl(x.itemId);let p;
   if(a==='approve'){if(!confirm('לאשר את הביטול של '+t+' אצל '+x.displayName+'?'))return;p=['approve',q,'הביטול אושר.']}
   if(a==='reopen'){if(!confirm('להחזיר את '+t+' של '+x.displayName+' ללימוד?'))return;p=['adminReopen',{...q,confirmed:true},t+' '+(sd(x.itemId)?'חזר':'חזרה')+' ללימוד.']}
+  if(a==='finish'){if(!confirm('לסיים את '+t+' של '+x.displayName+'? אם יש לו מייל, הוא יקבל מזל טוב.'))return;p=['adminComplete',q,'מזל טוב! '+t+' '+(sd(x.itemId)?'הושלם.':'הושלמה.')]}
   if(a==='mark'||a==='unmark'){const c=b.closest('details'),f=+c.querySelector('[data-f]').value,to=+c.querySelector('[data-t2]').value;if(to<f){$('msg').textContent='ה"עד" צריך להיות אחרי ה"מ-".';return}p=['adminProgress',{...q,from:f,to,marked:a==='mark'},a==='mark'?'הסימון נשמר.':'הסימון בוטל.']}
   if(a==='move'||a==='movereset'){const keep=a==='move';if(!confirm('להעביר את '+t+' מ'+x.displayName+' אל '+mo.name+'?'+(keep?' מה שנלמד נשמר.':' כל מה שסומן יימחק, ואי אפשר לשחזר אותו.')))return;p=['adminTransfer',{...q,target:mo.id,keep},'ההעברה נשמרה.']}
   b.disabled=true;$('msg').textContent='שומר...';let m;
@@ -1647,6 +1653,7 @@ tl('btnBackup',async q=>{
   show('הגיבוי ירד: '+d.participants.length+' לומדים ו-'+d.commitments.length+' רישומים. שמרו אותו במקום בטוח, כי יש בו פרטים אישיים.')});
 tl('btnOutbox',async q=>{const s=await api('adminOutboxStats',q),bad=(s.deadLetter||0)+(s.uncertain||0);
   show(['נשלחו: '+(s.delivered||0),'ממתינים: '+(s.pending||0),'לא נשלחו, או שלא ברור אם הגיעו: '+bad,'לא נשלחו כי הלומד ביקש להפסיק: '+(s.skippedOptOut||0),'קישורי הכניסה לא נספרים כאן.'].join('\n'))});
+tl('btnSamples',async()=>{try{const r=await api('adminSendSamples',{communityId:currentCommunity,periodId:currentPeriod});show(r.count+' דוגמאות '+(r.held?'יישלחו אחרי שבת או החג':'בדרך')+' אל '+r.maskedEmail+'. אם הן לא מגיעות תוך כמה דקות, בדקו בספאם.')}catch(e){show(heb(e))}});
 tl('btnAudit',async q=>{const g=await api('adminAuditLog',q);
   show(g.length?g.slice().reverse().map(x=>[new Date(x.timestamp||x.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'}),ACTS[x.action]||'פעולת מערכת',x.itemId,x.owner&&who(x.owner),x.target&&who(x.target)&&'אל '+who(x.target)].filter(Boolean).join(', ')).join('\n'):'אין עדיין פעולות להצגה.')});
 new MutationObserver(he).observe(AP,{childList:true,characterData:true,subtree:true});

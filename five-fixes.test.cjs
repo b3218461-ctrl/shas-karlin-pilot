@@ -155,6 +155,33 @@ test('אקסל עם שמות וגיבוי שיורד: רק לגבאי, בלי 4 
   require('node:fs').unlinkSync(old.data.backupPath);
 });
 
+test('גבאי מסיים מסכת במקום לומד, ורק כשהכול סומן', async () => {
+  const u = await loginAs('u1'), g = await loginAs('g1');
+  await g('adminVerify', { password: 'local-test-only' });
+  await take(u, 'קינים', 1, 'q1');
+  let r = (await g('adminList')).data.find(x => x.itemId === 'קינים');
+  const q = { itemId: 'קינים', cycle: 1, owner: 'u1' };
+  assert.equal((await u('adminComplete', { ...q, revision: r.revision })).ok, false);
+  assert.equal((await g('adminComplete', { ...q, revision: r.revision })).error, 'INCOMPLETE');
+  r = (await g('adminProgress', { ...q, revision: r.revision, from: 1, to: v.getItems()['קינים'], marked: true })).data;
+  await settle(); sent = [];
+  assert.equal((await g('adminComplete', { ...q, revision: r.revision })).data.status, 'COMPLETED');
+  await settle();
+  assert.deepEqual(sent.map(m => m.to), ['u1@example.invalid']);
+});
+
+test('דוגמאות מיילים נשלחות רק לגבאי עצמו, ולא שוב תוך 10 דקות', async () => {
+  const u = await loginAs('u1'), g = await loginAs('g1');
+  assert.equal((await u('adminSendSamples')).ok, false);
+  await g('adminVerify', { password: 'local-test-only' });
+  sent = [];
+  assert.equal((await g('adminSendSamples')).data.count, 6);
+  await settle();
+  assert.equal(sent.length, 6);
+  assert.ok(sent.every(m => m.to === 'u9@example.invalid' && m.subject.startsWith('דוגמה: ') && m.htmlContent.includes('dir="rtl"')));
+  assert.equal((await g('adminSendSamples')).error, 'SAMPLES_LIMIT');
+});
+
 test('הודעה שנתפסה לשליחה לא נשלחת שוב אחרי הפעלה מחדש', () => {
   const o = new Outbox();
   reports.sendImmediateNotification({ outbox: o, to: 'a@example.invalid', type: 'COMPLETION_MILESTONE', payload: { tractateName: 'ברכות' } });

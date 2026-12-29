@@ -1,6 +1,6 @@
 // Weekly report generator, personal progress reports, spreadsheet export, and notification dispatchers.
 // Local synthetic reporting; no external network.
-const { message: buildMailMessage } = require('./mail.cjs');
+const { message: buildMailMessage, layout, mailButton } = require('./mail.cjs');
 const catalogUnits = Object.fromEntries(require('./catalog.cjs'));
 const isPerakim = itemId => /^(סדר .*|עדיות|אבות|אבות דר"נ)$/.test(itemId); // נמנים בפרקים ולא בדפים
 const copy = x => structuredClone(x);
@@ -263,7 +263,7 @@ function generatePersonalProgressReport({
 
   const htmlContent = `<div dir="rtl" lang="he" style="font-family: Arial, sans-serif; line-height: 1.6; color: #1a1a1a; max-width: 600px; margin: 0 auto; border: 1px solid #d4af37; border-radius: 8px; padding: 24px; background-color: #fdfdfd;">
   <div style="text-align: center; border-bottom: 2px solid #d4af37; padding-bottom: 12px; margin-bottom: 16px;">
-    <h2 style="color: #0b1a30; margin: 0;">חלוקת הש״ס המרכזי</h2>
+    <h2 style="color: #0b1a30; margin: 0;">חלוקת הש״ס</h2>
     <p style="color: #666; margin: 4px 0 0;">דוח התקדמות שבועי אישי - שבוע ${resolvedWeek}</p>
   </div>
   <p>שלום וברכה <strong>${escape(participantName)}</strong>,</p>
@@ -299,7 +299,7 @@ function generatePersonalProgressReport({
   </div>
   <hr style="border: 0; border-top: 1px solid #eee; margin: 24px 0 12px;" />
   <p style="font-size: 12px; color: #888; text-align: center; margin: 0;">
-    הודעה זו נשלחה באופן מאובטח עבור חשבונך בקהילת ${escape(communityId)}.<br />
+    הודעה זו נשלחה באופן מאובטח עבור חשבונך בקהילת ${escape(communityId === 'green-park' ? 'בית אהרן וישראל - גרין פארק' : communityId)}.<br />
     לניהול העדפות דיוור והסרה: <a href="${escape(unsubscribeLink)}" style="color: #666;">לחץ כאן</a>.
   </p>
 </div>`;
@@ -500,9 +500,36 @@ const isSeder = name => /^סדר /.test(String(name || ''));
 const itemTitle = name => isSeder(name) ? String(name) : 'מסכת ' + (name || '');
 
 function noticeHtml({ siteUrl, accountId }, body) {
-  const site = siteUrl ? `<p><a href="${escape(siteUrl)}">לאתר חלוקת הש״ס</a></p>` : '';
-  const stop = siteUrl && accountId ? `<p style="font-size: 13px; color: #555;"><a href="${escape(siteUrl)}/#optout?account=${encodeURIComponent(accountId)}">להפסקת המיילים</a></p>` : '';
-  return `<div dir="rtl" lang="he" style="font-family: sans-serif; line-height: 1.6; color: #222;">${body}${site}${stop}</div>`;
+  const stop = siteUrl && accountId ? `<a href="${escape(siteUrl)}/#optout?account=${encodeURIComponent(accountId)}" style="color:#666;">להפסקת המיילים</a>` : '';
+  return layout(body + (siteUrl ? mailButton(siteUrl, 'לאתר חלוקת הש״ס') : ''), stop);
+}
+
+// דוגמה אחת מכל סוג מייל, מתוך אותם נוסחים שנשלחים באמת
+function sampleMails({ name = 'לומד לדוגמה', siteUrl = 'https://shas.example.invalid' } = {}) {
+  const { Outbox } = require('./outbox.cjs');
+  const outbox = new Outbox();
+  const to = 'sample@example.invalid';
+  const out = [];
+  const login = buildMailMessage({ email: to, token: '0'.repeat(64), baseUrl: siteUrl, sender: {} });
+  out.push({ kind: 'קישור כניסה', subject: login.subject, htmlContent: login.htmlContent });
+  const add = (kind, type, payload) => {
+    const { messageId } = sendImmediateNotification({ outbox, to, type, payload: { name, siteUrl, accountId: 'sample', dedupKey: kind, ...payload } });
+    const { subject, htmlContent } = outbox.getMessage(messageId);
+    out.push({ kind, subject, htmlContent });
+  };
+  add('אישור לקיחת מסכת', 'OBLIGATION_CONFIRMED', { tractateName: 'ברכות', cycle: 1, amount: '63 דפים' });
+  const weekly = generatePersonalProgressReport({
+    engine: { listOwn: () => [
+      { itemId: 'ברכות', cycleNumber: 1, status: 'COMMITTED', progress: Array.from({ length: 20 }, (_, i) => i + 1) },
+      { itemId: 'סדר טהרות', cycleNumber: 1, status: 'COMMITTED', progress: [1, 2, 3] }
+    ] },
+    communityId: 'green-park', periodId: 'green-park', participantId: 'sample', participantName: name, participantEmail: to, baseUrl: siteUrl, weekNumber: getWeekNumber(new Date())
+  });
+  out.push({ kind: 'תזכורת שבועית', subject: weekly.subject, htmlContent: weekly.htmlContent });
+  add('מזל טוב על סיום', 'COMPLETION_MILESTONE', { tractateName: 'ברכות' });
+  add('מעבר מחזור, ללומד', 'OBLIGATION_MOVED', { tractateName: 'שבת', fromCycle: 2, toCycle: 1 });
+  add('מעבר מחזור, לגבאי', 'OBLIGATION_MOVED', { tractateName: 'שבת', fromCycle: 2, toCycle: 1, forGabbai: true, learnerName: 'לומד לדוגמה' });
+  return out;
 }
 
 function sendImmediateNotification({ outbox, to, type, payload }) {
@@ -565,6 +592,7 @@ module.exports = {
   scheduleWeeklyReport,
   processOutboxWorker,
   sendImmediateNotification,
+  sampleMails,
   isShabbatOrHoliday,
   isReportSchedulingTime,
   getJerusalemDate,

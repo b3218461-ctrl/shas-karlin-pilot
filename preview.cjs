@@ -1163,6 +1163,27 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       auditLog.push({ action: 'ADMIN_TRANSFER', actorId: owner, communityId: targetCommunity, owner: input.owner || owner, target: input.target, timestamp: new Date().toISOString() });
       return res;
     }
+    // הגבאי מסיים במקום הלומד, למשל לומד בלי מייל שלא יכול להיכנס בעצמו
+    case 'adminComplete': {
+      a.authorize(session, 'UPDATE_MEMBER', targetCommunity, input.owner);
+      const res = e.complete(targetCommunity, targetPeriod, q.itemId, q.cycle, input.owner, input.revision);
+      autoQueueSheetsSync(targetCommunity, targetPeriod, res.itemId, res.cycleNumber, getParticipantDetails(res.actorId, targetCommunity), 'הושלם', res.progress.length);
+      auditLog.push({ action: 'ADMIN_COMPLETE', actorId: owner, communityId: targetCommunity, owner: input.owner, itemId: input.itemId, timestamp: new Date().toISOString() });
+      if (input.isHttp) notify('COMPLETION_MILESTONE', res.actorId, targetCommunity, { tractateName: res.itemId }, [targetPeriod, q.itemId, q.cycle, res.revision].join('|'));
+      return res;
+    }
+    case 'adminSendSamples': {
+      a.authorize(session, 'READ_MEMBER', targetCommunity);
+      const me = getParticipantDetails(owner, targetCommunity);
+      if (!mayMail(me.email)) throw Error('NO_ADMIN_EMAIL');
+      const at = new Date().toISOString();
+      if (auditLog.some(x => x.action === 'SEND_SAMPLES' && x.actorId === owner && Date.now() - Date.parse(x.timestamp) < 600000)) throw Error('SAMPLES_LIMIT');
+      const { sampleMails, isShabbatOrHoliday } = require(path.join(_base, 'reports.cjs'));
+      const mails = sampleMails({ name: me.name, siteUrl: siteUrl() });
+      mails.forEach((m, i) => outbox.enqueue({ to: me.email, subject: 'דוגמה: ' + m.subject, htmlContent: m.htmlContent, type: 'SAMPLE', category: 'NOTIFICATIONS', priority: 'HIGH', critical: true, dedupKey: ['SAMPLE', owner, at, i].join('|') }));
+      auditLog.push({ action: 'SEND_SAMPLES', actorId: owner, communityId: targetCommunity, timestamp: at });
+      return { count: mails.length, maskedEmail: maskEmail(me.email), held: isShabbatOrHoliday(new Date()) };
+    }
     case 'adminReopen': {
       const res = s.adminReopen(admin, { ...q, owner: input.owner });
       if (res) {
@@ -1481,7 +1502,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
 const mutations = new Set([
   'requestLogin', 'selfRegister', 'adminCreateCommunity', 'adminCreatePeriod', 'adminSetPeriodStatus',
   'create', 'commit', 'progress', 'complete', 'cancel', 'adminRegister', 'adminCommit',
-  'adminProgress', 'adminTransfer', 'adminReopen', 'approve', 'login', 'logout',
+  'adminProgress', 'adminTransfer', 'adminReopen', 'adminComplete', 'adminSendSamples', 'approve', 'login', 'logout',
   'adminVerify', 'ticketSubmit', 'adminResolveTicket', 'adminSchedulePersonalReports', 'unsubscribe'
 ]);
 
