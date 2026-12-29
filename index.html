@@ -1441,7 +1441,7 @@ stopped:()=>T('תזכורות')+'<h2 id="dt">התזכורות הופסקו</h2><
 menu:()=>T('תפריט נגישות')+'<h2 id="dt">התאמת התצוגה</h2><div class="act"><button class="btn line full" data-t="big">הגדלת הטקסט</button><button class="btn line full" data-t="hc">ניגודיות חזקה</button><button class="btn line full" data-go="acc">הצהרת נגישות</button></div>'};
 const D=$('dlg');let view='';
 async function openArea(){if(!catalog.length)try{await reload()}catch{}go(me.owner?'area':'login')}
-function go(v,keep){const y=D.scrollTop;view=v;$('in').innerHTML=V[v]();if(!D.open)D.showModal();D.scrollTop=keep?y:0}
+function go(v,keep){const y=D.scrollTop;view=v;$('in').innerHTML=V[v]()+((v==='login'||v==='area')&&!me.admin?'<p style="text-align:center;margin-top:14px"><button type="button" class="lnk" data-go="gabbai">כניסת גבאי</button></p>':'');if(!D.open)D.showModal();D.scrollTop=keep?y:0}
 const say=t=>{const f=$('fm');if(f)f.textContent=t};
 const bad=(id,t)=>{$('e_'+id).textContent=t;$(id).setAttribute('aria-invalid',!!t);return!!t};
 const tel=v=>v.replace(/[^\d+]/g,'').replace(/^(\+|00)?972/,'0');
