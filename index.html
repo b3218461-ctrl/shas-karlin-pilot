@@ -402,7 +402,7 @@ function select() {
   }
   selection = { itemId: x.itemId, requestedCycle: x.cycle, idempotencyKey: crypto.randomUUID() };
   consent = null;
-  $('choice').textContent = 'מחזור ' + x.cycle + ' (' + x.units + (/^סדר /.test(x.itemId) ? ' פרקי משניות' : ' דפים') + ')';
+  $('choice').textContent = 'מחזור ' + x.cycle + ' (' + x.units + (/^סדר /.test(x.itemId) ? ' פרקי משניות' : /^(עדיות|אבות|אבות דר"נ)$/.test(x.itemId) ? ' פרקים' : ' דפים') + ')';
   $('commit').disabled = !currentOwner;
   $('commit').textContent = 'אישור התחייבות';
   if ($('managedCommit') && typeof managedOwner !== 'undefined' && managedOwner) $('managedCommit').disabled = false;
@@ -436,7 +436,7 @@ function renderCatalogCards() {
 
     const pages = document.createElement('div');
     pages.className = 'card-pages';
-    pages.textContent = x.units + (/^סדר /.test(x.itemId) ? ' פרקי משניות' : ' דפים') + '';
+    pages.textContent = x.units + (/^סדר /.test(x.itemId) ? ' פרקי משניות' : /^(עדיות|אבות|אבות דר"נ)$/.test(x.itemId) ? ' פרקים' : ' דפים') + '';
     card.appendChild(pages);
 
     const status = document.createElement('div');
@@ -467,7 +467,7 @@ function renderCatalogOptions(force = false) {
   if (inTransition && !force) return;
   const q = $('catalogSearch')?.value.trim() || '';
   filteredCatalog = q ? catalog.filter(x => x.itemId.includes(q)) : [...catalog];
-  $('items').replaceChildren(...filteredCatalog.map(x => new Option(x.itemId + ' (' + x.units + (/^סדר /.test(x.itemId) ? ' פרקי משניות' : ' דפים') + ')', x.itemId)));
+  $('items').replaceChildren(...filteredCatalog.map(x => new Option(x.itemId + ' (' + x.units + (/^סדר /.test(x.itemId) ? ' פרקי משניות' : /^(עדיות|אבות|אבות דר"נ)$/.test(x.itemId) ? ' פרקים' : ' דפים') + ')', x.itemId)));
   if (filteredCatalog.length > 0) {
     if (!$('items').value || !filteredCatalog.some(x => x.itemId === $('items').value)) {
       $('items').value = filteredCatalog[0].itemId;
@@ -1341,8 +1341,9 @@ const shas=n=>ORD[n]?'לש"ס ה'+ORD[n]:'לש"ס מספר '+n;
 const gem=n=>toGematria(n).replace(/[׳״]/g,'');
 // סדר זרעים וסדר טהרות נלמדים בפרקי משניות. מספר היחידות במערכת שווה למספר הפרקים.
 const PER={'סדר זרעים':[['פאה',8],['דמאי',7],['כלאים',9],['שביעית',10],['תרומות',11],['מעשרות',5],['מעשר שני',5],['חלה',4],['ערלה',3],['ביכורים',4]],'סדר טהרות':[['כלים',30],['אהלות',18],['נגעים',14],['פרה',12],['טהרות',10],['מקוואות',10],['מכשירין',6],['זבים',5],['טבול יום',4],['ידים',4],['עוקצין',3]]};
-const pk=id=>!!PER[id],ttl=id=>pk(id)?id:'מסכת '+id,W=id=>pk(id)?'הסדר':'המסכת',U=id=>pk(id)?'פרקי משניות':'דפים',free=id=>pk(id)?'פנוי':'פנויה';
-function unit(id,i){if(!pk(id))return{l:gem(i+1),full:'דף '+gem(i+1)};let k=i;for(const[m,c]of PER[id]){if(k<=c)return{m,l:gem(k),full:m+' פרק '+gem(k),first:k===1};k-=c}return{l:String(i),full:'פרק '+i}}
+const PRK=['עדיות','אבות','אבות דר"נ']; // מסכתות שנמנות בפרקים ולא בדפים
+const sd=id=>!!PER[id],pk=id=>sd(id)||PRK.includes(id),ttl=id=>sd(id)?id:'מסכת '+id,W=id=>sd(id)?'הסדר':'המסכת',U=id=>sd(id)?'פרקי משניות':pk(id)?'פרקים':'דפים',free=id=>sd(id)?'פנוי':'פנויה';
+function unit(id,i){if(!pk(id))return{l:gem(i+1),full:'דף '+gem(i+1)};if(!sd(id))return{l:gem(i),full:'פרק '+gem(i)};let k=i;for(const[m,c]of PER[id]){if(k<=c)return{m,l:gem(k),full:m+' פרק '+gem(k),first:k===1};k-=c}return{l:String(i),full:'פרק '+i}}
 let sed='הכל',cur=null,rows=[],me={},active=null,fresh=false,mailTo='',queue=Promise.resolve();
 const store={
   get(){try{const p=JSON.parse(localStorage.getItem('shas_pending'));return p&&Date.now()-p.at<7*864e5?p.itemId:null}catch{return null}},
@@ -1380,7 +1381,7 @@ function list(){
   const q=$('q').value.trim();let h='';
   for(const[s]of SED){
     const a=catalog.map((m,i)=>[m,i]).filter(([m,i])=>sedOf(i)===s&&(q||sed==='הכל'||sed===s)&&m.itemId.includes(q));
-    if(a.length)h+='<div class="grp"><h3>סדר '+s+'</h3><div class="grid">'+a.map(([m,i])=>'<button class="tile" data-m="'+i+'"><span class="name">'+esc(m.itemId)+'</span><span class="d">'+m.units+' '+U(m.itemId)+'</span><span class="s">'+(m.cycle>1?free(m.itemId)+' '+shas(m.cycle)+(m.holders?.length?'<small>'+(pk(m.itemId)?'נלקח':'נלקחה')+' ע"י '+esc(m.holders.join(', '))+'</small>':''):free(m.itemId))+'</span></button>').join('')+'</div></div>'}
+    if(a.length)h+='<div class="grp"><h3>סדר '+s+'</h3><div class="grid">'+a.map(([m,i])=>'<button class="tile" data-m="'+i+'"><span class="name">'+esc(m.itemId)+'</span><span class="d">'+m.units+' '+U(m.itemId)+'</span><span class="s">'+(m.cycle>1?free(m.itemId)+' '+shas(m.cycle)+(m.holders?.length?'<small>'+(sd(m.itemId)?'נלקח':'נלקחה')+' ע"י '+esc(m.holders.join(', '))+'</small>':''):free(m.itemId))+'</span></button>').join('')+'</div></div>'}
   $('list').innerHTML=h||'<p class="none">לא מצאנו מסכת בשם הזה. נסו לכתוב רק חלק מהשם.</p>'}
 
 const X='<button class="x" data-x aria-label="סגירה"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>';
@@ -1397,7 +1398,7 @@ form:()=>T('שלב 2 מתוך 3')+st(2)+'<h2 id="dt">'+esc(ttl(cur.itemId))+'</h
 mail:()=>T('שלב 3 מתוך 3')+st(3)+'<h2 id="dt">נשאר רק לאשר במייל</h2><p style="margin-top:8px">שלחנו קישור אל <b dir="ltr">'+esc(mailTo)+'</b>. פותחים אותו, ומאשרים את המסכת בלחיצה אחת.</p><div class="note">המסכת תירשם על שמכם רק אחרי האישור. לא הגיע מייל תוך כמה דקות? כדאי לבדוק בתיקיית הספאם.</div><div class="act"><button class="btn full" data-x>הבנתי</button></div>',
 nomail:()=>T('ההרשמה נקלטה')+'<h2 id="dt">המייל לא נשלח</h2><p style="margin-top:8px">הפרטים שלכם נשמרו, אבל קישור האישור לא יצא, והמסכת עוד לא רשומה על שמכם.</p><div class="act"><button class="btn full" data-go="login">לנסות לשלוח קישור שוב</button></div><p style="margin-top:14px">לא עובד? '+CONTACT+'</p>',
 confirm:()=>T('אישור המסכת')+'<h2 id="dt">לקבל את '+esc(ttl(cur.itemId))+'?</h2><p style="margin-top:8px">'+cur.units+' '+U(cur.itemId)+', '+shas(cur.cycle)+'. אחרי האישור ההתחייבות תירשם על שמכם.</p>'+MSG+'<div class="act"><button class="btn full" id="take">כן, '+W(cur.itemId)+' עליי</button><button class="btn line full" data-x>לבחור מסכת אחרת</button></div>',
-done:()=>T('המסכת נרשמה')+'<h2 id="dt">'+W(cur.itemId)+' שלכם. בהצלחה!</h2><div class="cert">'+(pk(cur.itemId)?'':'<div>מסכת</div>')+'<div class="name">'+esc(cur.itemId)+'</div><div>'+cur.units+' '+U(cur.itemId)+', '+shas(cur.got)+'</div>'+(me.displayName?'<div style="margin-top:12px">'+(pk(cur.itemId)?'התקבל':'התקבלה')+' ע"י <b>'+esc(me.displayName)+'</b></div>':'')+'</div><div class="act"><button class="btn full" data-go="area">לאזור האישי</button><a class="btn wa full" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent('זכיתי לקבל על עצמי את '+ttl(cur.itemId)+' בחלוקת הש"ס. רוצים להצטרף? '+location.origin)+'">שיתוף בוואטסאפ</a></div>',
+done:()=>T('המסכת נרשמה')+'<h2 id="dt">'+W(cur.itemId)+' שלכם. בהצלחה!</h2><div class="cert">'+(sd(cur.itemId)?'':'<div>מסכת</div>')+'<div class="name">'+esc(cur.itemId)+'</div><div>'+cur.units+' '+U(cur.itemId)+', '+shas(cur.got)+'</div>'+(me.displayName?'<div style="margin-top:12px">'+(sd(cur.itemId)?'התקבל':'התקבלה')+' ע"י <b>'+esc(me.displayName)+'</b></div>':'')+'</div><div class="act"><button class="btn full" data-go="area">לאזור האישי</button><a class="btn wa full" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent('זכיתי לקבל על עצמי את '+ttl(cur.itemId)+' בחלוקת הש"ס. רוצים להצטרף? '+location.origin)+'">שיתוף בוואטסאפ</a></div>',
 login:()=>T('כניסה לרשומים')+'<h2 id="dt">טוב שחזרתם</h2><p>נשלח למייל שלכם קישור כניסה.</p>'+loginForm(),
 sent:()=>T('כניסה לרשומים')+'<h2 id="dt">הקישור בדרך אליכם</h2><p style="margin-top:8px">שלחנו קישור כניסה אל <b dir="ltr">'+esc(mailTo)+'</b>.</p><div class="act"><button class="btn full" data-x>הבנתי</button></div>',
 bad:()=>T('כניסה')+'<h2 id="dt">הקישור כבר לא בתוקף</h2><p style="margin-top:8px">כל קישור פועל פעם אחת, ועד שבוע. אפשר לקבל חדש תוך רגע.</p><div class="act"><button class="btn full" data-go="login">קבלת קישור חדש</button></div>',
@@ -1411,7 +1412,7 @@ area(){
   return T('האזור האישי')
   +(rows.length>1?'<div class="tabs">'+rows.map(x=>'<button class="chip" data-a="'+esc(keyOf(x))+'" aria-pressed="'+(x===r)+'">'+esc(x.itemId)+(rows.filter(y=>y.itemId===x.itemId).length>1?' ('+x.cycleNumber+')':'')+'</button>').join('')+'</div>':'')
   +'<h2 id="dt">'+esc(ttl(r.itemId))+'</h2><div class="pg"><i style="width:'+Math.round(n/u*100)+'%"></i></div><p aria-live="polite"><b>'+n+'</b> מתוך '+u+' '+U(r.itemId)+' נלמדו'+(n<u?', נשארו '+(u-n):'')+'</p>'
-  +(r.status==='COMPLETED'?'<div class="note"><b>הדרן עלך, מזל טוב!</b> '+(pk(r.itemId)?'הסדר סומן כגמור.':'המסכת סומנה כגמורה.')+'</div>':r.status==='PENDING_CANCEL'?'<div class="note">בקשת הביטול נשלחה ומחכה לאישור הגבאי.</div>':'')+MSG
+  +(r.status==='COMPLETED'?'<div class="note"><b>הדרן עלך, מזל טוב!</b> '+(sd(r.itemId)?'הסדר סומן כגמור.':'המסכת סומנה כגמורה.')+'</div>':r.status==='PENDING_CANCEL'?'<div class="note">בקשת הביטול נשלחה ומחכה לאישור הגבאי.</div>':'')+MSG
   +(open?'<div class="row"><div class="fld"><label for="upto">למדתי עד '+(pk(r.itemId)?'פרק':'דף')+'</label><select id="upto">'+o+'</select></div><button class="btn sm" id="mk" style="height:52px">סימון</button></div><p style="margin-top:16px">או לחיצה על '+(pk(r.itemId)?'פרק':'דף')+' אחד, כדי לסמן או לבטל:</p>':'')
   +'<div class="dafs">'+Array.from({length:u},(_,i)=>{const n=unit(r.itemId,i+1);return(n.first?'<h3 class="mas">'+n.m+'</h3>':'')+'<button class="daf" data-d="'+(i+1)+'"'+(open?'':' disabled')+' aria-pressed="'+set.has(i+1)+'" aria-label="'+n.full+'">'+n.l+'</button>'}).join('')+'</div>'
   +(open?'<div class="act">'+(n>=u?'<button class="btn full" id="fin">סיימתי את '+W(r.itemId)+'</button>':'')+'<button class="btn line full" id="can">בקשה לבטל את '+W(r.itemId)+'</button></div>':'')+out},

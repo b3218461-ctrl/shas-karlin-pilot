@@ -2,7 +2,7 @@
 // Local synthetic reporting; no external network.
 const { message: buildMailMessage } = require('./mail.cjs');
 const catalogUnits = Object.fromEntries(require('./catalog.cjs'));
-const isPerakim = itemId => /^סדר /.test(itemId); // סדר זרעים וסדר טהרות נמנים בפרקי משניות
+const isPerakim = itemId => /^(סדר .*|עדיות|אבות|אבות דר"נ)$/.test(itemId); // נמנים בפרקים ולא בדפים
 const copy = x => structuredClone(x);
 const getJerusalemDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const escape = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -292,7 +292,7 @@ function generatePersonalProgressReport({
     </tr>
     `).join('')}
   </table>
-  <p style="margin: 12px 0;"><strong>סך הכל:</strong> ${learnedDapim} מתוך ${totalDapim} ${!commitments.some(c => isPerakim(c.itemId)) ? 'דפים' : commitments.every(c => isPerakim(c.itemId)) ? 'פרקי משניות' : 'דפים ופרקי משניות'} (${overallPct}% ביצוע).</p>
+  <p style="margin: 12px 0;"><strong>סך הכל:</strong> ${learnedDapim} מתוך ${totalDapim} ${!commitments.some(c => isPerakim(c.itemId)) ? 'דפים' : commitments.every(c => isPerakim(c.itemId)) ? 'פרקים' : 'דפים ופרקים'} (${overallPct}% ביצוע).</p>
   ` : ''}
   <div style="text-align: center; margin: 28px 0;">
     <a href="${escape(magicLink)}" style="background-color: #0b1a30; color: #d4af37; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block; border: 1px solid #d4af37;">כניסה מהירה לאזור האישי ועדכון הלימוד</a>
