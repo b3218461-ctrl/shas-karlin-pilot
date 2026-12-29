@@ -153,6 +153,83 @@ function generateWeeklyReport({ engine, communityId, periodId, weekNumber = null
  * Generates personal progress report tailored to an individual learner account (Clauses 6, 23, 28, 53, 54, 59, 111, 122).
  * STRICT PRIVACY: NEVER output PIN, last4, or login tokens in plain text!
  */
+// שבועות הלימוד שנשארו עד היעד, חיי"ט כסלו תשפ"ח. שבוע שיש בו חג, חול המועד או פורים, וכל חודש אב, לא נספרים.
+const TARGET_DATE = '2027-12-19';
+const hebrewDay = new Intl.DateTimeFormat('en-u-ca-hebrew', { timeZone: 'UTC', day: 'numeric', month: 'long' });
+function isRestDay(date) {
+  const parts = hebrewDay.formatToParts(date);
+  const day = Number(parts.find(p => p.type === 'day').value);
+  const month = parts.find(p => p.type === 'month').value;
+  if (month === 'Av') return true;
+  if (month === 'Tishri') return day <= 2 || day === 10 || (day >= 15 && day <= 22);
+  if (month === 'Nisan') return day >= 15 && day <= 21;
+  if (month === 'Sivan') return day === 6;
+  return (month === 'Adar' || month === 'Adar II') && (day === 14 || day === 15);
+}
+function studyWeeks(now = new Date(), target = TARGET_DATE) {
+  const DAY = 86400000;
+  const end = Date.parse(target + 'T00:00:00Z');
+  const today = Date.parse(getJerusalemDate(now) + 'T00:00:00Z');
+  if (today >= end) return null;
+  const weekday = new Date(today).getUTCDay();
+  // משישי והלאה מתחילים לספור מיום ראשון הקרוב
+  let sunday = today - weekday * DAY + (weekday >= 5 ? 7 * DAY : 0);
+  let weeks = 0, rest = 0;
+  for (; sunday < end; sunday += 7 * DAY) {
+    if (Array.from({ length: 7 }, (_, i) => new Date(sunday + i * DAY)).some(isRestDay)) rest++;
+    else weeks++;
+  }
+  return { weeks: Math.max(1, weeks), rest, target };
+}
+function weeklyPaceText(itemId, remaining, plan) {
+  if (!plan || remaining <= 0) return '';
+  const n = Math.ceil(remaining / plan.weeks);
+  const perek = isPerakim(itemId);
+  return n === 1 ? (perek ? 'פרק אחד בשבוע' : 'דף אחד בשבוע') : `${n} ${perek ? 'פרקים' : 'דפים'} בשבוע`;
+}
+
+// תמונת מצב של כל הקהילה: רק מה שכבר הושג, בלי שמות ובלי השוואה בין לומדים
+function communitySummary(engine, communityId, periodId) {
+  try {
+    const rows = engine.adminList(communityId, periodId);
+    const { itemCount } = engine.publicStats(communityId, periodId);
+    if (!rows.length || !itemCount) return null;
+    const cycles = new Map();
+    for (const r of rows) {
+      const c = cycles.get(r.cycleNumber) || { cycle: r.cycleNumber, assigned: 0, completed: 0 };
+      c.assigned++;
+      if (r.status === 'COMPLETED') c.completed++;
+      cycles.set(r.cycleNumber, c);
+    }
+    return {
+      itemCount,
+      cycles: [...cycles.values()].sort((a, b) => a.cycle - b.cycle),
+      learners: new Set(rows.map(r => r.actorId)).size,
+      learned: rows.reduce((sum, r) => sum + (r.progress?.length || 0), 0),
+      completed: rows.filter(r => r.status === 'COMPLETED').map(r => r.itemId)
+    };
+  } catch {
+    return null;
+  }
+}
+function communityHtml(s) {
+  if (!s) return '';
+  const first = s.cycles[0];
+  const pct = Math.round((first.assigned / s.itemCount) * 100);
+  const cell = 'style="text-align: center;"';
+  const anyDone = s.completed.length > 0;
+  const title = id => (id.startsWith('סדר ') ? id : 'מסכת ' + id);
+  return `
+  <h3 style="color: #0b1a30; margin-top: 26px;">כולנו יחד:</h3>
+  <p style="margin: 0 0 8px;">${s.learners === 1 ? 'לומד אחד כבר שותף' : `<strong>${s.learners}</strong> לומדים כבר שותפים`} בחלוקת הש״ס${s.learned > 0 ? `, ויחד למדנו <strong>${s.learned}</strong> דפים ופרקים` : ''}.</p>
+  <div style="background-color: #e6e8ee; border-radius: 6px; height: 14px;"><div style="background-color: #d4af37; border-radius: 6px; height: 14px; width: ${pct}%;"></div></div>
+  <table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%; border-color: #ddd; margin: 12px 0; font-size: 15px;">
+    <tr style="background-color: #0b1a30; color: #fff;"><th style="text-align: right;">מחזור</th><th>כבר נלקחו</th>${anyDone ? '<th>הושלמו</th>' : ''}<th>מחכות ללומד</th></tr>
+    ${s.cycles.map(c => `<tr><td style="font-weight: bold;">${c.cycle}</td><td ${cell}>${c.assigned} מתוך ${s.itemCount}</td>${anyDone ? `<td ${cell}>${c.completed}</td>` : ''}<td ${cell}>${s.itemCount - c.assigned}</td></tr>`).join('')}
+  </table>
+  ${anyDone ? `<p style="margin: 12px 0;"><strong>הדרן עלך!</strong> כבר הושלמו: ${s.completed.slice(-10).map(id => escape(title(id))).join(', ')}${s.completed.length > 10 ? `, ועוד ${s.completed.length - 10}` : ''}.</p>` : ''}`;
+}
+
 function generatePersonalProgressReport({
   engine,
   auth = null,
@@ -261,6 +338,14 @@ function generatePersonalProgressReport({
     ? `מזל טוב! דוח התקדמות אישי - חלוקת הש״ס (שבוע ${resolvedWeek})`
     : `דוח לימוד שבועי אישי - ${participantName} (שבוע ${resolvedWeek})`;
 
+  const plan = studyWeeks(now);
+  const paceRows = masechtotSummary.filter(m => m.status === 'COMMITTED' && m.remaining > 0)
+    .map(m => ({ itemId: m.itemId, text: weeklyPaceText(m.itemId, m.remaining, plan) })).filter(m => m.text);
+  const paceHtml = paceRows.length ? `
+  <h3 style="color: #0b1a30; margin-top: 26px;">כדי לסיים ברוגע:</h3>
+  ${paceRows.map(m => `<p style="margin: 4px 0;"><strong>${escape(m.itemId)}:</strong> ${m.text}</p>`).join('')}
+  <p style="margin: 8px 0; color: #555;">זה הקצב עד חיי״ט כסלו תשפ״ח. שבועות של חגים, חול המועד ופורים וחודש אב לא נכללים בחשבון.</p>` : '';
+
   const htmlContent = `<div dir="rtl" lang="he" style="font-family: Arial, sans-serif; line-height: 1.6; color: #1a1a1a; max-width: 600px; margin: 0 auto; border: 1px solid #d4af37; border-radius: 8px; padding: 24px; background-color: #fdfdfd;">
   <div style="text-align: center; border-bottom: 2px solid #d4af37; padding-bottom: 12px; margin-bottom: 16px;">
     <h2 style="color: #0b1a30; margin: 0;">חלוקת הש״ס</h2>
@@ -291,7 +376,7 @@ function generatePersonalProgressReport({
     `).join('')}
   </table>
   <p style="margin: 12px 0;"><strong>סך הכל:</strong> ${learnedDapim} מתוך ${totalDapim} ${!commitments.some(c => isPerakim(c.itemId)) ? 'דפים' : commitments.every(c => isPerakim(c.itemId)) ? 'פרקים' : 'דפים ופרקים'} (${overallPct}% ביצוע).</p>
-  ` : ''}
+  ` : ''}${paceHtml}${communityHtml(communitySummary(engine, communityId, periodId))}
   <div style="text-align: center; margin: 28px 0;">
     <a href="${escape(magicLink)}" style="background-color: #0b1a30; color: #d4af37; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block; border: 1px solid #d4af37;">כניסה מהירה לאזור האישי ועדכון הלימוד</a>
   </div>
@@ -517,7 +602,10 @@ function sampleMails({ name = 'לומד לדוגמה', siteUrl = 'https://shas.e
   };
   add('אישור לקיחת מסכת', 'OBLIGATION_CONFIRMED', { tractateName: 'ברכות', cycle: 1, amount: '63 דפים' });
   const weekly = generatePersonalProgressReport({
-    engine: { listOwn: () => [
+    engine: { publicStats: () => ({ itemCount: 46 }), adminList: () => [
+      ...Array.from({ length: 9 }, (_, i) => ({ itemId: i ? 'שבת' : 'תענית', cycleNumber: 1, actorId: 'x' + (i % 7), status: i ? 'COMMITTED' : 'COMPLETED', progress: Array(12) })),
+      ...Array.from({ length: 2 }, () => ({ itemId: 'ברכות', cycleNumber: 2, actorId: 'x1', status: 'COMMITTED', progress: [] }))
+    ], listOwn: () => [
       { itemId: 'ברכות', cycleNumber: 1, status: 'COMMITTED', progress: Array.from({ length: 20 }, (_, i) => i + 1) },
       { itemId: 'סדר טהרות', cycleNumber: 1, status: 'COMMITTED', progress: [1, 2, 3] }
     ] },
@@ -591,6 +679,9 @@ module.exports = {
   processOutboxWorker,
   sendImmediateNotification,
   sampleMails,
+  studyWeeks,
+  weeklyPaceText,
+  communitySummary,
   isShabbatOrHoliday,
   isReportSchedulingTime,
   getJerusalemDate,

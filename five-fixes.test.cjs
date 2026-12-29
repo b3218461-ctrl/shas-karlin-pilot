@@ -188,3 +188,29 @@ test('הודעה שנתפסה לשליחה לא נשלחת שוב אחרי הפ�
   assert.equal(o.claimNotifications().length, 1);
   assert.equal(Outbox.restore(JSON.parse(JSON.stringify(o.snapshot()))).claimNotifications().length, 0);
 });
+
+test('מחשבון שבועי: מדלג על חגים, פורים וכל חודש אב', () => {
+  const { studyWeeks, weeklyPaceText } = require('./reports.cjs');
+  const w = d => studyWeeks(new Date(d + 'T10:00:00Z'));
+  assert.deepEqual([w('2027-07-25').weeks - w('2027-09-05').weeks, w('2027-07-25').rest - w('2027-09-05').rest], [1, 5], 'חודש אב לא נספר');
+  assert.equal(w('2027-03-21').weeks, w('2027-03-28').weeks, 'שבוע פורים לא נספר');
+  assert.equal(w('2027-02-21').weeks, w('2027-02-28').weeks + 1, 'פורים קטן כן נספר');
+  assert.equal(w('2027-04-18').weeks, w('2027-05-02').weeks, 'פסח וחול המועד לא נספרים');
+  assert.equal(w('2027-12-18').weeks, 1);
+  assert.equal(w('2027-12-19'), null);
+  assert.equal(weeklyPaceText('ברכות', 63, { weeks: 40 }), '2 דפים בשבוע');
+  assert.equal(weeklyPaceText('סדר זרעים', 5, { weeks: 40 }), 'פרק אחד בשבוע');
+  assert.equal(weeklyPaceText('ברכות', 0, { weeks: 40 }), '');
+});
+
+test('המייל השבועי כולל קצב ותמונת מצב קהילתית, בלי שמות של אחרים', () => {
+  const { generatePersonalProgressReport } = require('./reports.cjs');
+  const mine = { itemId: 'ברכות', cycleNumber: 1, status: 'COMMITTED', progress: [1], actorId: 'me' };
+  const make = other => generatePersonalProgressReport({ communityId: 'c', periodId: 'p', participantId: 'me', participantName: 'אני', participantEmail: 'a@example.invalid', baseUrl: 'https://x.example.invalid', now: new Date('2027-01-02T19:00:00Z'),
+    engine: { listOwn: () => [mine], publicStats: () => ({ itemCount: 46 }), adminList: () => [mine, other] } }).htmlContent;
+  const a = make({ itemId: 'תענית', cycleNumber: 1, status: 'COMPLETED', progress: [1, 2], actorId: 'secret-person' });
+  assert.ok(a.includes('כדי לסיים ברוגע') && a.includes('2 מתוך 46') && a.includes('הדרן עלך') && a.includes('מסכת תענית'));
+  assert.ok(!a.includes('secret-person'));
+  const b = make({ itemId: 'תענית', cycleNumber: 1, status: 'COMMITTED', progress: [], actorId: 'z' });
+  assert.ok(!b.includes('הושלמו'), 'בלי סיומים לא מציגים אפס');
+});

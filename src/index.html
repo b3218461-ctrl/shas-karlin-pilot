@@ -1376,7 +1376,7 @@ const PER={'סדר זרעים':[['פאה',8],['דמאי',7],['כלאים',9],['�
 const PRK=['עדיות','אבות','אבות דר"נ']; // מסכתות שנמנות בפרקים ולא בדפים
 const sd=id=>!!PER[id],pk=id=>sd(id)||PRK.includes(id),ttl=id=>sd(id)?id:'מסכת '+id,W=id=>sd(id)?'הסדר':'המסכת',U=id=>sd(id)?'פרקי משניות':pk(id)?'פרקים':'דפים',free=id=>sd(id)?'פנוי':'פנויה';
 function unit(id,i){if(!pk(id))return{l:gem(i+1),full:'דף '+gem(i+1)};if(!sd(id))return{l:gem(i),full:'פרק '+gem(i)};let k=i;for(const[m,c]of PER[id]){if(k<=c)return{m,l:gem(k),full:m+' פרק '+gem(k),first:k===1};k-=c}return{l:String(i),full:'פרק '+i}}
-let cyc=1,by=[],sed='הכל',cur=null,rows=[],me={},active=null,fresh=false,mailTo='',queue=Promise.resolve();
+let plan=null;let cyc=1,by=[],sed='הכל',cur=null,rows=[],me={},active=null,fresh=false,mailTo='',queue=Promise.resolve();
 const store={
   get(){try{const p=JSON.parse(localStorage.getItem('shas_pending'));return p&&Date.now()-p.at<7*864e5?p.itemId:null}catch{return null}},
   set(v){try{localStorage.setItem('shas_pending',JSON.stringify({itemId:v,at:Date.now()}))}catch{}},
@@ -1401,7 +1401,7 @@ const HEB={
 const heb=e=>{const m=String(e&&e.message||'');for(const k in HEB)if(m.startsWith(k))return HEB[k];return'הפעולה לא נשמרה. בדקו את החיבור ונסו שוב. אם זה חוזר, כתבו לנו.'};
 
 const _api=api;
-api=async(a,i)=>{const d=await _api(a,i);if(a==='status'){me=d||{};if(!me.owner)rows=[]}if(a==='stats')by=d?.byCycle||[];if(a==='list')rows=Array.isArray(d)?d:[];return d};
+api=async(a,i)=>{const d=await _api(a,i);if(a==='status'){me=d||{};if(!me.owner)rows=[]}if(a==='stats'){by=d?.byCycle||[];plan=d?.plan||null}if(a==='list')rows=Array.isArray(d)?d:[];return d};
 const _refresh=refresh;
 refresh=async g=>{const v=await _refresh(g);if(!isStale(g)){head();shelf();if(me.admin)tks();if(fresh&&me.owner){fresh=false;welcome()}}return v};
 const _cards=renderCatalogCards;
@@ -1448,6 +1448,10 @@ login:()=>T('כניסה לרשומים')+'<h2 id="dt">טוב שחזרתם</h2><p
 sent:()=>T('כניסה לרשומים')+'<h2 id="dt">הקישור בדרך אליכם</h2><p style="margin-top:8px">שלחנו קישור כניסה אל <b dir="ltr">'+esc(mailTo)+'</b>.</p><div class="act"><button class="btn full" data-x>הבנתי</button></div>',
 bad:()=>T('כניסה')+'<h2 id="dt">הקישור כבר לא בתוקף</h2><p style="margin-top:8px">כל קישור פועל פעם אחת, ועד שבוע. אפשר לקבל חדש תוך רגע.</p><div class="act"><button class="btn full" data-go="login">קבלת קישור חדש</button></div>',
 hello:()=>T('נכנסתם בהצלחה')+'<h2 id="dt">שלום'+(me.displayName?' '+esc(me.displayName):'')+'</h2><p style="margin-top:8px">עוד לא רשומה על שמכם מסכת. בוחרים אחת מהרשימה ומאשרים.</p><div class="act"><button class="btn full" id="topick">לבחירת מסכת</button></div>',
+pace(r,left){
+  if(!plan||left<=0||r.status!=='COMMITTED')return'';
+  const n=Math.ceil(left/plan.weeks),p=pk(r.itemId);
+  return '<div class="note"><b>כדי לסיים ברוגע: '+(n===1?(p?'פרק אחד':'דף אחד'):n+' '+(p?'פרקים':'דפים'))+' בשבוע</b><p>זה הקצב עד חיי"ט כסלו תשפ"ח. שבועות של חגים, חול המועד ופורים וחודש אב לא נכללים בחשבון, ומי שלומד בהם מרוויח זמן.</p></div>'},
 area(){
   const out='<div class="act"><button class="btn line full" id="out">יציאה</button></div>';
   if(!rows.length)return T('האזור האישי')+'<h2 id="dt">עוד אין לכם מסכת</h2><p style="margin-top:8px">בוחרים מסכת מהרשימה, והיא תופיע כאן.</p><div class="act"><button class="btn full" id="topick">לבחירת מסכת</button></div>'+out;
@@ -1456,7 +1460,7 @@ area(){
   let o='';for(let i=1;i<=u;i++)o+='<option value="'+i+'">'+unit(r.itemId,i).full+'</option>';
   return T('האזור האישי')
   +(rows.length>1?'<div class="tabs">'+rows.map(x=>'<button class="chip" data-a="'+esc(keyOf(x))+'" aria-pressed="'+(x===r)+'">'+esc(x.itemId)+(rows.filter(y=>y.itemId===x.itemId).length>1?' ('+x.cycleNumber+')':'')+'</button>').join('')+'</div>':'')
-  +'<h2 id="dt">'+esc(ttl(r.itemId))+'</h2><div class="pg"><i style="width:'+Math.round(n/u*100)+'%"></i></div><p aria-live="polite"><b>'+n+'</b> מתוך '+u+' '+U(r.itemId)+' נלמדו'+(n<u?', נשארו '+(u-n):'')+'</p>'
+  +'<h2 id="dt">'+esc(ttl(r.itemId))+'</h2><div class="pg"><i style="width:'+Math.round(n/u*100)+'%"></i></div><p aria-live="polite"><b>'+n+'</b> מתוך '+u+' '+U(r.itemId)+' נלמדו'+(n<u?', נשארו '+(u-n):'')+'</p>'+V.pace(r,u-n)
   +(r.status==='COMPLETED'?'<div class="note"><b>הדרן עלך, מזל טוב!</b> '+(sd(r.itemId)?'הסדר סומן כגמור.':'המסכת סומנה כגמורה.')+'</div>':r.status==='PENDING_CANCEL'?'<div class="note">בקשת הביטול נשלחה ומחכה לאישור הגבאי.</div>':'')+MSG
   +(open?'<div class="row"><div class="fld"><label for="upto">למדתי עד '+(pk(r.itemId)?'פרק':'דף')+'</label><select id="upto">'+o+'</select></div><button class="btn sm" id="mk" style="height:52px">סימון</button></div><p style="margin-top:16px">או לחיצה על '+(pk(r.itemId)?'פרק':'דף')+' אחד, כדי לסמן או לבטל:</p>':'')
   +'<div class="dafs">'+Array.from({length:u},(_,i)=>{const n=unit(r.itemId,i+1);return(n.first?'<h3 class="mas">'+n.m+'</h3>':'')+'<button class="daf" data-d="'+(i+1)+'"'+(open?'':' disabled')+' aria-pressed="'+set.has(i+1)+'" aria-label="'+n.full+'">'+n.l+'</button>'}).join('')+'</div>'

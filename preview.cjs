@@ -1052,7 +1052,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
     }
     case 'stats': {
       const st = s.publicStats(currentScope);
-      return input.isHttp ? { ...st, byCycle: cycleSummary(targetCommunity, targetPeriod) } : st;
+      return input.isHttp ? { ...st, byCycle: cycleSummary(targetCommunity, targetPeriod), plan: require(path.join(_base, 'reports.cjs')).studyWeeks() } : st;
     }
     case 'commit': {
       const freeCycle = e.findFirstFreeCycle(targetCommunity, targetPeriod, input.itemId);
