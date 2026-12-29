@@ -172,6 +172,34 @@ class Outbox {
     return expired;
   }
 
+  // תפיסת הודעות מיידיות לשליחה. הסימון נשמר יחד עם הפעולה עצמה, ולכן כל הודעה נשלחת לכל היותר פעם אחת.
+  claimNotifications(limit = 5) {
+    const claimed = this.getPendingMessages().filter(m => m.category === 'NOTIFICATIONS').slice(0, limit);
+    for (const m of claimed) {
+      m.status = 'PROCESSING';
+      m.attempts++;
+      m.updatedAt = this.#clock();
+    }
+    return claimed.map(copy);
+  }
+
+  settleNotification(id, error = null, retry = false) {
+    const m = this.#messages.get(id);
+    if (!m || m.status !== 'PROCESSING') return;
+    m.updatedAt = this.#clock();
+    if (!error) {
+      m.status = 'DELIVERED';
+      m.deliveredAt = this.#clock();
+      m.lastError = null;
+      this.#stats.delivered++;
+      return;
+    }
+    m.lastError = String(error).slice(0, 200);
+    if (!retry) { m.status = 'UNCERTAIN'; this.#stats.uncertain = (this.#stats.uncertain || 0) + 1; }
+    else if (m.attempts >= m.maxRetries) { m.status = 'DEAD_LETTER'; this.#stats.deadLetter++; }
+    else { m.status = 'PENDING'; this.#stats.failed++; }
+  }
+
   // --- Dequeue / Batch Processing ---
   getPendingMessages() {
     return Array.from(this.#messages.values())

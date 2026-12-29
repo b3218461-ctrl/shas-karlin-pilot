@@ -502,6 +502,76 @@ function autoQueueSheetsSync(communityId, periodId, itemId, cycle, participant, 
   }
 }
 
+// ===== הודעות מיידיות: אישור התחייבות, סיום ומעבר מחזור =====
+const siteUrl = () => (process.env.SHAS_APP_URL || 'https://shas-karlin-pilot-rev2.onrender.com').replace(/\/+$/, '');
+const mayMail = to => Boolean(activeMailTransport && to) &&
+  (process.env.SHAS_OPEN_ACCESS === '1' || APPROVED_PILOT_RECIPIENTS.has(to.toLowerCase().trim()));
+
+// כשל במייל לעולם לא מפיל את הפעולה של הלומד
+function notify(type, accountId, community, payload, dedupKey) {
+  try {
+    const who = getParticipantDetails(accountId, community);
+    if (!mayMail(who.email)) return;
+    const { sendImmediateNotification } = require(path.join(_base, 'reports.cjs'));
+    sendImmediateNotification({
+      outbox, to: who.email, type,
+      payload: { ...payload, name: who.name, accountId, siteUrl: siteUrl(), dedupKey: [type, accountId, community, dedupKey].join('|') }
+    });
+  } catch (err) {
+    console.error('[Mail] notification skipped:', err.message);
+  }
+}
+
+function amountOf(itemId) {
+  const n = typeof items[itemId] === 'number' ? items[itemId] : items[itemId]?.length;
+  if (!n) return '';
+  return n + (/^סדר /.test(itemId) ? ' פרקי משניות' : ['עדיות', 'אבות', 'אבות דר"נ'].includes(itemId) ? ' פרקים' : ' דפים');
+}
+
+function localGabbaim(community) {
+  return a.snapshot().members
+    .filter(([k, m]) => m.role === 'LOCAL_ADMIN' && m.verified && JSON.parse(k)[1] === community)
+    .map(([k]) => JSON.parse(k)[0]);
+}
+
+let claimedNotifications = [];
+function claimNotifications() {
+  const { isShabbatOrHoliday } = require(path.join(_base, 'reports.cjs'));
+  // בשבת ובחג ההודעות ממתינות בתור
+  claimedNotifications = activeMailTransport && !isShabbatOrHoliday(new Date()) ? outbox.claimNotifications() : [];
+}
+
+async function sendClaimedNotifications(list) {
+  for (const msg of list) {
+    const t = activeMailTransport;
+    const send = typeof t === 'function' ? t : (t?.sendMail || t?.send)?.bind(t);
+    if (!send) { outbox.settleNotification(msg.id, 'NO_TRANSPORT', true); continue; }
+    try {
+      const res = await send({ to: msg.to, subject: msg.subject, htmlContent: msg.htmlContent });
+      if (res === false || res?.ok === false || res?.success === false) throw Error('BREVO_SEND_FAILED');
+      outbox.settleNotification(msg.id);
+    } catch (err) {
+      // רק כשברור שהמייל לא יצא מנסים שוב
+      outbox.settleNotification(msg.id, err.message, /^(BREVO_SEND_FAILED|QUOTA_)/.test(err.message));
+    }
+  }
+}
+
+function cycleSummary(community, period) {
+  const by = new Map();
+  let total = 0;
+  for (const v of Object.values(items)) total += typeof v === 'number' ? v : (v?.length || 0);
+  for (const [, r] of e.snapshot().obligations) {
+    if (r.communityId !== community || r.periodId !== period) continue;
+    const c = by.get(r.cycleNumber) || { cycle: r.cycleNumber, assigned: 0, completed: 0, learned: 0, total };
+    c.assigned++;
+    c.learned += r.progress.length;
+    if (r.status === 'COMPLETED' || (r.status === 'PENDING_CANCEL' && r.previousStatus === 'COMPLETED')) c.completed++;
+    by.set(r.cycleNumber, c);
+  }
+  return [...by.values()].sort((x, y) => x.cycle - y.cycle);
+}
+
 function dispatchRaw(action, input = {}, client = defaultClient) {
   const owner = client.owner, session = client.session, admin = session;
   const defaultComm = areDemoAccountsEnabled() ? communityId : 'green-park';
@@ -585,6 +655,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         return {
           owner: verified,
           admin: isAdmin || isHeadAdmin,
+          ...(input.isHttp && !isAdmin && !isHeadAdmin && ['LOCAL_ADMIN', 'HEAD_ADMIN'].includes(a.getMember(verified, sComm)?.role) ? { adminPending: true } : {}),
           isHeadAdmin,
           communityId: effectiveCommunity,
           allowedCommunities: userComms,
@@ -979,7 +1050,10 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         return { itemId, units, cycle: freeCycle, holders };
       });
     }
-    case 'stats': return s.publicStats(currentScope);
+    case 'stats': {
+      const st = s.publicStats(currentScope);
+      return input.isHttp ? { ...st, byCycle: cycleSummary(targetCommunity, targetPeriod) } : st;
+    }
     case 'commit': {
       const freeCycle = e.findFirstFreeCycle(targetCommunity, targetPeriod, input.itemId);
       const inputIdem = input.idempotencyKey || ('idem-' + require('node:crypto').randomUUID());
@@ -988,6 +1062,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         const participant = getParticipantDetails(owner, targetCommunity);
         const assignedCycle = res.assignedCycle || input.requestedCycle || freeCycle;
         autoQueueSheetsSync(targetCommunity, targetPeriod, input.itemId, assignedCycle, participant, 'COMMITTED', 0);
+        if (input.isHttp) notify('OBLIGATION_CONFIRMED', owner, targetCommunity, { tractateName: input.itemId, cycle: assignedCycle, amount: amountOf(input.itemId) }, inputIdem);
       }
       return {
         success: res.success,
@@ -1004,6 +1079,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         const participant = getParticipantDetails(owner, targetCommunity);
         const assignedCycle = res.assignedCycle || res.cycle || q.requestedCycle;
         autoQueueSheetsSync(targetCommunity, targetPeriod, q.itemId, assignedCycle, participant, 'COMMITTED', 0);
+        if (input.isHttp) notify('OBLIGATION_CONFIRMED', owner, targetCommunity, { tractateName: q.itemId, cycle: assignedCycle, amount: amountOf(q.itemId) }, input.idempotencyKey);
       }
       return res;
     }
@@ -1034,6 +1110,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         const participant = getParticipantDetails(res.actorId || owner, targetCommunity);
         const totalUnits = typeof items[res.itemId || q.itemId] === 'number' ? items[res.itemId || q.itemId] : (items[res.itemId || q.itemId]?.length || 0);
         autoQueueSheetsSync(targetCommunity, targetPeriod, res.itemId || q.itemId, res.cycleNumber || q.cycle, participant, 'הושלם', totalUnits);
+        if (input.isHttp) notify('COMPLETION_MILESTONE', res.actorId || owner, targetCommunity, { tractateName: res.itemId || q.itemId }, [targetPeriod, q.itemId, q.cycle, res.revision].join('|'));
       }
       return res;
     }
@@ -1057,6 +1134,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         const participant = getParticipantDetails(input.owner, targetCommunity);
         const assignedCycle = res.assignedCycle || res.cycle || input.requestedCycle;
         autoQueueSheetsSync(targetCommunity, targetPeriod, input.itemId, assignedCycle, participant, 'COMMITTED', 0);
+        if (input.isHttp) notify('OBLIGATION_CONFIRMED', input.owner, targetCommunity, { tractateName: input.itemId, cycle: assignedCycle, amount: amountOf(input.itemId) }, input.idempotencyKey);
       }
       auditLog.push({ action: 'ADMIN_COMMIT', actorId: owner, communityId: targetCommunity, owner: input.owner, itemId: input.itemId, timestamp: new Date().toISOString() });
       return res;
@@ -1113,7 +1191,16 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       });
     }
     case 'approve': {
+      const later = [];
+      for (let c = q.cycle + 1, r; input.isHttp && (r = e.getObligation(targetCommunity, targetPeriod, q.itemId, c)); c++) later.push(r);
       const res = s.approveCancel(admin, { ...q, owner: input.owner });
+      for (const r of later) {
+        const move = { tractateName: r.itemId, fromCycle: r.cycleNumber, toCycle: r.cycleNumber - 1 };
+        const id = [targetPeriod, r.itemId, r.actorId, r.cycleNumber, r.revision].join('|');
+        notify('OBLIGATION_MOVED', r.actorId, targetCommunity, move, id);
+        const learnerName = getParticipantDetails(r.actorId, targetCommunity).name;
+        for (const g of localGabbaim(targetCommunity)) notify('OBLIGATION_MOVED', g, targetCommunity, { ...move, forGabbai: true, learnerName }, 'gabbai|' + id);
+      }
       if (res && res.cancelled) {
         const participant = getParticipantDetails(res.cancelled.actorId || input.owner, targetCommunity);
         const learned = res.cancelled.progress ? res.cancelled.progress.length : 0;
@@ -1295,17 +1382,33 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       return { success: true, backupId, backupPath, verified: isVerified, timestamp: new Date().toISOString() };
     }
     case 'ticketSubmit': {
-      const actor = a.identity(session, targetCommunity);
       const { subject, details } = input;
       if (!subject || typeof subject !== 'string' || !subject.trim()) throw Error('INVALID_TICKET');
+      let actor = null, contact = {};
+      try { actor = a.identity(session, targetCommunity); } catch (err) { if (!input.isHttp) throw err; }
+      if (input.isHttp) {
+        if (subject.length > 120 || String(details || '').length > 1500) throw Error('TICKET_TOO_LONG');
+        const phone = typeof input.phone === 'string' ? input.phone.trim() : '';
+        const name = typeof input.name === 'string' ? input.name.trim().slice(0, 80) : '';
+        if (!actor && !e.snapshot().communities.includes(targetCommunity)) throw Error('DENIED');
+        if (!actor && !/^(?:05\d{8}|0[23489]\d{7})$/.test(phone)) throw Error('INVALID_PHONE');
+        // הגנה מהצפה: עד 5 פניות בשעה ללומד מחובר, ועד 20 בשעה לכל מי שלא מחובר
+        const recent = tickets.filter(t => (t.actorId || null) === (actor || null) && Date.now() - Date.parse(t.createdAt) < 3600000);
+        if (recent.length >= (actor ? 5 : 20)) throw Error('TICKET_LIMIT');
+        contact = actor ? {} : { name, phone };
+      }
       const ticketId = 'tkt-' + require('node:crypto').randomUUID().slice(0, 8);
-      const t = { ticketId, communityId: targetCommunity, actorId: actor, subject: subject.trim(), details: details || '', status: 'OPEN', createdAt: new Date().toISOString() };
+      const t = { ticketId, communityId: targetCommunity, actorId: actor, subject: subject.trim(), details: String(details || ''), ...contact, status: 'OPEN', createdAt: new Date().toISOString() };
       tickets.push(t);
       return { success: true, ticketId };
     }
     case 'adminListTickets': {
       a.authorize(session, 'READ_MEMBER', targetCommunity);
-      return tickets.filter(t => t.communityId === targetCommunity);
+      return tickets.filter(t => t.communityId === targetCommunity).map(t => {
+        if (!input.isHttp || !t.actorId) return t;
+        const who = getParticipantDetails(t.actorId, targetCommunity);
+        return { ...t, name: who.name, phone: who.phone };
+      });
     }
     case 'adminResolveTicket': {
       a.authorize(session, 'UPDATE_MEMBER', targetCommunity);
@@ -1314,6 +1417,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       ticket.status = 'RESOLVED';
       ticket.resolvedAt = new Date().toISOString();
       ticket.resolution = input.resolution || 'טופל';
+      auditLog.push({ action: 'RESOLVE_TICKET', actorId: owner, communityId: targetCommunity, timestamp: ticket.resolvedAt });
       return { success: true, ticket };
     }
     case 'getTestMailbox': {
@@ -1425,6 +1529,7 @@ function dispatch(action, input = {}, client = defaultClient) {
       const result = dispatchRaw(action, input, client);
       if (result && typeof result.then === "function") {
         return result.then(async (res) => {
+          if (input?.isHttp) claimNotifications();
           const activeCp = getActiveCheckpointPath();
           if (activeCp) {
             checkpoint.save(e, activeCp, a, { outbox, auditLog, tickets });
@@ -1435,6 +1540,7 @@ function dispatch(action, input = {}, client = defaultClient) {
           throw err;
         });
       }
+      if (input?.isHttp) claimNotifications();
       const activeCp = getActiveCheckpointPath();
       if (activeCp) {
         checkpoint.save(e, activeCp, a, { outbox, auditLog, tickets });
@@ -1617,6 +1723,7 @@ function createServer(opts = {}) {
         }
 
         const fullSnapshot = isMutation ? captureFullSnapshot(client) : null;
+        claimedNotifications = [];
         let result;
         try {
           result = await dispatch(action, { ...input, isHttp: true }, client);
@@ -1672,6 +1779,10 @@ function createServer(opts = {}) {
         }
         res.setHeader('Content-Type', 'application/json');
         res.end(JSON.stringify({ ok: true, data: result }));
+        // המיילים יוצאים רק אחרי שהפעולה נשמרה, בלי לעכב את הלומד
+        const toSend = claimedNotifications;
+        claimedNotifications = [];
+        if (toSend.length) sendClaimedNotifications(toSend).catch(err => console.error('[Mail] notifications:', err.message));
       };
 
       // Read Isolation: ALL requests (mutations and queries) are serialized through serializeMutation.

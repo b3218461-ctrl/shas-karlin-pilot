@@ -118,11 +118,18 @@ dialog::backdrop{background:rgb(5 13 25/.72)}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .daf:disabled{cursor:default}
 .mas{flex-basis:100%;grid-column:1/-1;font-size:1.1rem;margin:14px 0 2px}
+.cycs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;max-width:760px;margin:0 auto;padding:0 0 28px}
+.cyc{text-align:start;color:#d5deea;background:none;border:1.5px solid #4a6a92;border-radius:14px;padding:10px 16px 14px;min-height:48px;font-size:1rem}
+.cyc b{display:block;font-size:1.1rem;color:#fff}.cyc[aria-pressed=true]{border-color:var(--gold-l);background:#1c3a5e}
+.cyc>i{display:block;height:6px;border-radius:9px;background:#2f547f;margin-top:8px;overflow:hidden}.cyc>i>i{display:block;height:100%;background:var(--gold)}
+.acts{display:flex;gap:8px;flex:none}
+.help textarea{width:100%;border:1.5px solid #8b8469;border-radius:13px;padding:12px 14px;background:#fff;margin:5px 0 12px;font:inherit}
+.adm a{color:var(--navy2);font-weight:700}.adm summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
 </style>
 </head>
 <body>
 <header><div class="wrap">
- <div class="bar"><span class="shul" id="shulTitle">בית הכנסת בית אהרן וישראל - גרין פארק</span><button class="btn line sm" id="meBtn">כניסה לרשומים</button></div>
+ <div class="bar"><span class="shul" id="shulTitle">בית הכנסת בית אהרן וישראל - גרין פארק</span><span class="acts"><button class="btn sm" id="admBtn" hidden>ניהול</button><button class="btn line sm" id="meBtn">כניסה לרשומים</button></span></div>
  <div class="hero">
   <h1>לוקחים מסכת,<br><em>ומסיימים יחד את הש"ס</em></h1>
   <p>חלוקת הש״ס חיי"ט כסלו תשפ"ז - חיי"ט כסלו תשפ"ח. בוחרים מסכת, לומדים בקצב שלכם, וזוכים יחד בסיום בימי ההילולא קדישא.</p>
@@ -130,17 +137,20 @@ dialog::backdrop{background:rgb(5 13 25/.72)}
   <p class="count" id="count">טוען את מצב החלוקה...</p>
   <div class="shelf" id="shelf" aria-hidden="true"></div>
   <div class="legend"><span><i class="on"></i>כבר נלקחה</span><span><i></i>מחכה ללומד</span></div>
+  <div class="cycs" id="cycs" role="group" aria-label="מצב החלוקה בכל מחזור" hidden></div>
  </div>
 </div></header>
 <main><div class="wrap">
  <section id="adminPanel" class="adm" hidden>
-  <h2>ניהול לגבאי</h2>
+  <h2 id="adminH" tabindex="-1" style="outline:none">ניהול לגבאי</h2>
   <p id="msg" role="status" style="font-weight:700"></p>
   <div class="report-card" id="adminReportsSummary"></div>
   <div style="display:flex;gap:4px;flex-wrap:wrap;margin:12px 0">
    <button id="btnWeeklyReport">דוח שבועי</button><button id="btnExportCsv">ייצוא לאקסל</button><button id="btnBackup">גיבוי</button><button id="btnOutbox">מצב המיילים</button><button id="btnAudit">יומן פעולות</button>
   </div>
   <div id="adminOutput" role="status" aria-live="polite" style="display:none"></div>
+  <h3>פניות מלומדים<span id="tkN"></span></h3>
+  <div id="tks"><p>טוען...</p></div>
   <h3>קהילה ומחזור</h3>
   <div class="form-row"><label for="commSelect">קהילה:</label><select id="commSelect"></select><label for="periodSelect">תקופה:</label><select id="periodSelect"></select></div>
   <h3>רישום לומד בלי מייל</h3>
@@ -169,9 +179,9 @@ dialog::backdrop{background:rgb(5 13 25/.72)}
  <section style="margin-top:56px"><h2>מה קורה אחרי שבוחרים?</h2>
   <ol class="how"><li><b>ממלאים פרטים</b>שם, טלפון, מייל ו-4 ספרות של תעודת הזהות.</li><li><b>מאשרים</b>פותחים את הקישור שנשלח למייל, ומאשרים את המסכת בלחיצה.</li><li><b>לומדים ומסמנים</b>באזור האישי מסמנים כל דף או פרק שנלמד ורואים כמה נשאר.</li></ol></section>
  <details class="help"><summary>נתקלתם בבעיה? כתבו לנו</summary>
-  <input id="ticketSubject" placeholder="נושא הפנייה" aria-label="נושא הפנייה">
-  <input id="ticketDetails" placeholder="פירוט..." aria-label="פירוט הפנייה">
-  <p style="margin-bottom:10px">כדי שנוכל לחזור אליכם, כתבו גם מספר טלפון.</p>
+  <div id="tkWho"><label for="ticketName">שם</label><input id="ticketName" maxlength="80" autocomplete="name"><label for="ticketPhone">טלפון לחזרה אליכם</label><input id="ticketPhone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" style="text-align:right"></div>
+  <label for="ticketSubject">נושא הפנייה</label><input id="ticketSubject" maxlength="120">
+  <label for="ticketDetails">פירוט</label><textarea id="ticketDetails" maxlength="1500" rows="4"></textarea>
   <button class="btn" id="submitTicket">שליחת הפנייה</button>
   <p id="ticketStatus" role="status" aria-live="polite"></p>
  </details>
@@ -1344,7 +1354,7 @@ const PER={'סדר זרעים':[['פאה',8],['דמאי',7],['כלאים',9],['�
 const PRK=['עדיות','אבות','אבות דר"נ']; // מסכתות שנמנות בפרקים ולא בדפים
 const sd=id=>!!PER[id],pk=id=>sd(id)||PRK.includes(id),ttl=id=>sd(id)?id:'מסכת '+id,W=id=>sd(id)?'הסדר':'המסכת',U=id=>sd(id)?'פרקי משניות':pk(id)?'פרקים':'דפים',free=id=>sd(id)?'פנוי':'פנויה';
 function unit(id,i){if(!pk(id))return{l:gem(i+1),full:'דף '+gem(i+1)};if(!sd(id))return{l:gem(i),full:'פרק '+gem(i)};let k=i;for(const[m,c]of PER[id]){if(k<=c)return{m,l:gem(k),full:m+' פרק '+gem(k),first:k===1};k-=c}return{l:String(i),full:'פרק '+i}}
-let sed='הכל',cur=null,rows=[],me={},active=null,fresh=false,mailTo='',queue=Promise.resolve();
+let cyc=1,by=[],sed='הכל',cur=null,rows=[],me={},active=null,fresh=false,mailTo='',queue=Promise.resolve();
 const store={
   get(){try{const p=JSON.parse(localStorage.getItem('shas_pending'));return p&&Date.now()-p.at<7*864e5?p.itemId:null}catch{return null}},
   set(v){try{localStorage.setItem('shas_pending',JSON.stringify({itemId:v,at:Date.now()}))}catch{}},
@@ -1357,24 +1367,31 @@ const HEB={
   EMAIL_REQUIRED_FOR_NEW_DEVICE:'לא רשום אצלנו מייל עבורכם. פנו לגבאי ונעזור להיכנס.',
   ADMIN_VERIFICATION_FAILED:'הסיסמה לא נכונה.',
   REVISION_CONFLICT:'הנתונים השתנו בינתיים. רעננו אותם, נסו שוב.',
+  TICKET_LIMIT:'נשלחו כבר כמה פניות בשעה האחרונה. נסו שוב מאוחר יותר, או התקשרו: 058-4218461.',
+  TICKET_TOO_LONG:'הפנייה ארוכה מדי. קצרו אותה מעט ונסו שוב.',
   INVALID_PHONE:'מספר הטלפון לא תקין.',INVALID_EMAIL:'כתובת המייל לא תקינה.',INVALID_LAST4:'צריך בדיוק 4 ספרות.'};
 const heb=e=>{const m=String(e&&e.message||'');for(const k in HEB)if(m.startsWith(k))return HEB[k];return'הפעולה לא נשמרה. בדקו את החיבור ונסו שוב. אם זה חוזר, כתבו לנו.'};
 
 const _api=api;
-api=async(a,i)=>{const d=await _api(a,i);if(a==='status'){me=d||{};if(!me.owner)rows=[]}if(a==='list')rows=Array.isArray(d)?d:[];return d};
+api=async(a,i)=>{const d=await _api(a,i);if(a==='status'){me=d||{};if(!me.owner)rows=[]}if(a==='stats')by=d?.byCycle||[];if(a==='list')rows=Array.isArray(d)?d:[];return d};
 const _refresh=refresh;
-refresh=async g=>{const v=await _refresh(g);if(!isStale(g)){head();if(fresh&&me.owner){fresh=false;welcome()}}return v};
+refresh=async g=>{const v=await _refresh(g);if(!isStale(g)){head();shelf();if(me.admin)tks();if(fresh&&me.owner){fresh=false;welcome()}}return v};
 const _cards=renderCatalogCards;
 renderCatalogCards=()=>{_cards();shelf();list()};
 
 const sedOf=i=>{let n=0;for(const[s,c]of SED){n+=c;if(i<n)return s}return SED[5][0]};
-function head(){$('meBtn').textContent=me.owner?'האזור האישי':'כניסה לרשומים';$('shulTitle').textContent='בית הכנסת '+(COMM_NAMES[currentCommunity]||currentCommunity)}
+function head(){$('admBtn').hidden=!me.admin;$('tkWho').hidden=!!me.owner;$('meBtn').textContent=me.owner?'האזור האישי':'כניסה לרשומים';$('shulTitle').textContent='בית הכנסת '+(COMM_NAMES[currentCommunity]||currentCommunity)}
 function shelf(){
   if(!catalog.length)return;
-  const n=catalog.filter(m=>m.cycle>1).length;
-  $('count').innerHTML='<b>'+n+'</b> מתוך <b>'+catalog.length+'</b> כבר נלקחו לש"ס הראשון';
+  // מחזור נחשב פתוח ברגע שמישהו לקח בו מסכת אחת
+  const top=Math.max(1,...catalog.map(m=>m.cycle-1)),cnt=c=>catalog.filter(m=>m.cycle>c).length,n=cnt(cyc=Math.min(cyc,top));
+  $('count').innerHTML='<b>'+n+'</b> מתוך <b>'+catalog.length+'</b> כבר נלקחו '+shas(cyc);
+  $('cycs').hidden=top<2;
+  const f=document.activeElement?.dataset?.c;
+  $('cycs').innerHTML=Array.from({length:top},(_,i)=>{const c=i+1,k=cnt(c),d=by.find(x=>x.cycle===c)?.completed||0;return'<button class="cyc" data-c="'+c+'" aria-pressed="'+(c===cyc)+'"><b>'+shas(c).slice(1).replace(/^ש/,'הש')+'</b><span>'+k+' מתוך '+catalog.length+(d?', '+(d===1?'אחת הושלמה':d+' הושלמו'):'')+'</span><i><i style="width:'+(k/catalog.length*100).toFixed(1)+'%"></i></i></button>'}).join('');
+  if(f)$('cycs').querySelector('[data-c="'+f+'"]')?.focus({preventScroll:true});
   let p='';
-  $('shelf').innerHTML=catalog.map((m,i)=>{const s=sedOf(i),g=p&&p!==s;p=s;return'<div class="bk'+(m.cycle>1?' on':'')+(g?' gap':'')+'" style="flex-grow:'+(1+m.units/90).toFixed(2)+';height:'+(70+(i*37)%29)+'%"></div>'}).join('')}
+  $('shelf').innerHTML=catalog.map((m,i)=>{const s=sedOf(i),g=p&&p!==s;p=s;return'<div class="bk'+(m.cycle>cyc?' on':'')+(g?' gap':'')+'" style="flex-grow:'+(1+m.units/90).toFixed(2)+';height:'+(70+(i*37)%29)+'%"></div>'}).join('')}
 function chips(){$('chips').innerHTML=['הכל',...SED.map(s=>s[0])].map(s=>'<button class="chip" aria-pressed="'+(s===sed)+'" data-s="'+s+'">'+s+'</button>').join('')}
 function list(){
   if(!catalog.length)return;
@@ -1416,10 +1433,10 @@ area(){
   +(open?'<div class="row"><div class="fld"><label for="upto">למדתי עד '+(pk(r.itemId)?'פרק':'דף')+'</label><select id="upto">'+o+'</select></div><button class="btn sm" id="mk" style="height:52px">סימון</button></div><p style="margin-top:16px">או לחיצה על '+(pk(r.itemId)?'פרק':'דף')+' אחד, כדי לסמן או לבטל:</p>':'')
   +'<div class="dafs">'+Array.from({length:u},(_,i)=>{const n=unit(r.itemId,i+1);return(n.first?'<h3 class="mas">'+n.m+'</h3>':'')+'<button class="daf" data-d="'+(i+1)+'"'+(open?'':' disabled')+' aria-pressed="'+set.has(i+1)+'" aria-label="'+n.full+'">'+n.l+'</button>'}).join('')+'</div>'
   +(open?'<div class="act">'+(n>=u?'<button class="btn full" id="fin">סיימתי את '+W(r.itemId)+'</button>':'')+'<button class="btn line full" id="can">בקשה לבטל את '+W(r.itemId)+'</button></div>':'')+out},
-gabbai:()=>T('כניסת גבאי')+'<h2 id="dt">כניסת גבאי</h2>'+(me.admin?'<p>אתם כבר מחוברים לניהול.</p><div class="act"><button class="btn full" id="toadm">לאזור הניהול</button></div>':me.owner?'<p>נשארה סיסמת הגבאי.</p><form id="gp" novalidate>'+F('gs','סיסמת גבאי','type="password" autocomplete="current-password"')+MSG+'<div class="act"><button class="btn full">כניסה לניהול</button></div></form>':'<p>קודם נכנסים עם הקישור שנשלח למייל. אם הוגדרה לכם סיסמת גבאי, חוזרים לכאן ומקלידים אותה.</p>'+loginForm()),
+gabbai:()=>T('כניסת גבאי')+'<h2 id="dt">כניסת גבאי</h2>'+(me.admin?'<p>אתם כבר מחוברים לניהול.</p><div class="act"><button class="btn full" id="toadm">לאזור הניהול</button></div>':me.adminPending?'<p>נשארה סיסמת הגבאי.</p><form id="gp" novalidate>'+F('gs','סיסמת גבאי','type="password" autocomplete="current-password"')+MSG+'<div class="act"><button class="btn full">כניסה לניהול</button></div></form>':(me.owner?'<p class="msgbar">נכנסתם עם חשבון של לומד, ולא עם חשבון של גבאי. לניהול צריך את הטלפון ו-4 הספרות שהוגדרו לגבאי.</p>':'<p>נכנסים עם הטלפון ו-4 הספרות של חשבון הגבאי. אחרי פתיחת הקישור מהמייל תגיעו ישר לניהול.</p>')+loginForm()),
 acc:()=>T('נגישות')+'<h2 id="dt">הצהרת נגישות</h2><p style="margin-top:10px">חשוב לנו שכל לומד יוכל להשתמש באתר. האתר נבנה לשימוש במקלדת ובקורא מסך, עם טקסט גדול וניגודיות ברורה. בתפריט הנגישות אפשר להגדיל את הטקסט ולחזק את הניגודיות.</p><p style="margin-top:10px">האתר עוד לא עבר בדיקה של מומחה נגישות. נתקלתם בקושי? פנו אלינו ונטפל בו: '+CONTACT+'</p>',
-priv:()=>T('פרטיות')+'<h2 id="dt">מדיניות פרטיות</h2><p style="margin-top:10px">בהרשמה אנחנו שומרים שם, טלפון, מייל, 4 ספרות אחרונות של תעודת הזהות, המסכתות שקיבלתם וההתקדמות בלימוד. המידע משמש לרישום המסכת, לכניסה לאזור האישי ולהודעות על החלוקה.</p><p style="margin-top:10px">באתר מוצג השם בלבד, ומי שביקש זאת מופיע כלומד אנונימי. הגבאים ומנהלי המערכת רואים את הרישומים. המידע נשמר בשירותי ענן של גוגל, והמיילים נשלחים דרך שירות דיוור חיצוני.</p><p style="margin-top:10px">לעיון במידע, לתיקון או למחיקה: '+CONTACT+'</p>',
-optout:()=>T('תזכורות')+'<h2 id="dt">להפסיק לקבל תזכורות?</h2><p style="margin-top:8px">לא נשלח יותר תזכורות שבועיות למייל הזה. הרישום שלכם וההתקדמות נשארים.</p>'+MSG+'<div class="act"><button class="btn full" id="stop">כן, להפסיק</button><button class="btn line full" data-x>להמשיך לקבל</button></div>',
+priv:()=>T('פרטיות')+'<h2 id="dt">מדיניות פרטיות</h2><p style="margin-top:10px">בהרשמה אנחנו שומרים שם, טלפון, מייל, 4 ספרות אחרונות של תעודת הזהות, המסכתות שקיבלתם וההתקדמות בלימוד. מי שכותב לנו דרך טופס הפנייה משאיר גם שם, טלפון ותוכן הפנייה. המידע משמש לרישום המסכת, לכניסה לאזור האישי ולהודעות על החלוקה.</p><p style="margin-top:10px">באתר מוצג השם בלבד, ומי שביקש זאת מופיע כלומד אנונימי. הגבאים ומנהלי המערכת רואים את הרישומים. המידע נשמר בשירותי ענן של גוגל, והמיילים נשלחים דרך שירות דיוור חיצוני.</p><p style="margin-top:10px">לעיון במידע, לתיקון או למחיקה: '+CONTACT+'</p>',
+optout:()=>T('תזכורות')+'<h2 id="dt">להפסיק לקבל תזכורות?</h2><p style="margin-top:8px">לא נשלח יותר תזכורות והודעות למייל הזה, חוץ מקישורי כניסה. הרישום שלכם וההתקדמות נשארים.</p>'+MSG+'<div class="act"><button class="btn full" id="stop">כן, להפסיק</button><button class="btn line full" data-x>להמשיך לקבל</button></div>',
 stopped:()=>T('תזכורות')+'<h2 id="dt">התזכורות הופסקו</h2><p style="margin-top:8px">כדי לחזור ולקבל אותן, פנו אלינו: '+CONTACT+'</p><div class="act"><button class="btn full" data-x>סגירה</button></div>',
 menu:()=>T('תפריט נגישות')+'<h2 id="dt">התאמת התצוגה</h2><div class="act"><button class="btn line full" data-t="big">הגדלת הטקסט</button><button class="btn line full" data-t="hc">ניגודיות חזקה</button><button class="btn line full" data-go="acc">הצהרת נגישות</button></div>'};
 const D=$('dlg');let view='';
@@ -1432,11 +1449,33 @@ const okP=v=>/^(?:05\d{8}|0[23489]\d{7})$/.test(tel(v));
 const own=()=>rows.find(x=>keyOf(x)===active);
 const reload=async()=>{const g=currentNavGeneration;await load(g);await refresh(g)};
 async function busyBtn(b,fn){if(b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent='רגע...';say('');try{await fn()}catch(e){say(heb(e))}finally{if(b.isConnected){b.disabled=false;b.textContent=t}}}
+// מי שביקש להיכנס כגבאי מגיע לניהול גם אחרי שהקישור מהמייל נפתח בלשונית אחרת
+const gab={set(){try{localStorage.setItem('shas_gab',Date.now())}catch{}},take(){try{const t=+localStorage.getItem('shas_gab');localStorage.removeItem('shas_gab');return Date.now()-t<36e5}catch{return false}}};
+function toAdmin(){if(D.open)D.close();setTimeout(()=>{const h=$('adminH');h.focus({preventScroll:true});$('adminPanel').scrollIntoView({behavior:'instant'})},60)}
+async function tks(){
+  try{
+    const t=(await api('adminListTickets',{})).slice().reverse(),op=t.filter(x=>x.status==='OPEN'),dn=t.filter(x=>x.status!=='OPEN');
+    const row=x=>'<article><b>'+esc(x.subject)+'</b>'+(x.details?'<p style="white-space:pre-wrap">'+esc(x.details)+'</p>':'')+'<p>'+esc(x.name||'ללא שם')+(x.phone?', <a href="tel:'+esc(x.phone)+'" dir="ltr">'+esc(x.phone)+'</a>':'')+', '+new Date(x.createdAt).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})+'</p>'+(x.status==='OPEN'?'<button data-tk="'+esc(x.ticketId)+'">סימון כטופל</button>':'')+'</article>';
+    $('tkN').textContent=op.length?' ('+op.length+' פתוחות)':'';
+    $('tks').innerHTML=(op.length?op.map(row).join(''):'<p>אין פניות פתוחות.</p>')+(dn.length?'<details><summary>פניות שטופלו ('+dn.length+')</summary>'+dn.map(row).join('')+'</details>':'');
+  }catch{$('tks').innerHTML='<p>לא הצלחנו לטעון את הפניות. רעננו את העמוד.</p>'}}
+$('submitTicket').onclick=async()=>{
+  const b=$('submitTicket'),s=$('ticketStatus'),v=i=>$(i).value.trim(),no=(i,t)=>{s.textContent=t;$(i).focus()};
+  if(b.disabled)return;
+  if(!me.owner&&v('ticketName').length<2)return no('ticketName','נא למלא שם');
+  if(!me.owner&&!okP(v('ticketPhone')))return no('ticketPhone','נא למלא מספר טלפון שלם, כדי שנוכל לחזור אליכם');
+  if(!v('ticketSubject'))return no('ticketSubject','נא למלא את נושא הפנייה');
+  b.disabled=true;s.textContent='שולח...';
+  try{
+    await api('ticketSubmit',{subject:v('ticketSubject'),details:v('ticketDetails'),...(me.owner?{}:{name:v('ticketName'),phone:tel(v('ticketPhone'))})});
+    for(const i of['ticketSubject','ticketDetails'])$(i).value='';
+    s.textContent='הפנייה התקבלה והועברה לגבאי. תודה!';if(me.admin)tks();
+  }catch(e){s.textContent=heb(e)}finally{b.disabled=false}};
 function choose(m){cur={...m,key:crypto.randomUUID()}}
 function welcome(){
   const id=store.get(),m=id&&catalog.find(c=>c.itemId===id);
   if(m&&!rows.some(r=>r.itemId===id&&r.status!=='COMPLETED')){choose(m);go('confirm')}
-  else{store.del();if(me.admin)D.close();else go(rows.length?'area':'hello')}}
+  else{store.del();const g=gab.take();if(me.admin)toAdmin();else if(g||me.adminPending)go('gabbai');else go(rows.length?'area':'hello')}}
 async function take(){
   const r=await api('create',{itemId:cur.itemId,requestedCycle:cur.cycle,idempotencyKey:cur.key,consentedCycle:cur.ok||null});
   if(r&&r.success){cur.got=r.assignedCycle||r.cycle||cur.cycle;store.del();await reload();active=cur.itemId+'|'+cur.got;go('done')}
@@ -1462,13 +1501,15 @@ document.addEventListener('click',e=>{
   else if(d.m){choose(catalog[+d.m]);go(me.owner?'confirm':'form')}
   else if(d.s){sed=d.s;$('q').value='';chips();list()}
   else if(d.t){const on=document.documentElement.classList.toggle(d.t);try{localStorage.setItem('shas_'+d.t,on?'1':'')}catch{}}
+  else if(d.c){cyc=+d.c;shelf()}
+  else if(d.tk){b.disabled=true;api('adminResolveTicket',{ticketId:d.tk}).then(tks,()=>{b.disabled=false;b.textContent='לא נשמר. לנסות שוב'})}
   else if(d.a){active=d.a;go('area')}
   else if(d.d){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);mark(+d.d,+d.d,on)}
   else if(b.id==='mk')mark(1,+$('upto').value,true);
   else if(b.id==='take')busyBtn(b,take);
   else if(b.id==='stop')busyBtn(b,async()=>{await api('unsubscribe',{account:optAcc});go('stopped')});
   else if(b.id==='topick'){D.close();$('pick').scrollIntoView()}
-  else if(b.id==='toadm'){D.close();$('adminPanel').scrollIntoView()}
+  else if(b.id==='toadm'||b.id==='admBtn')toAdmin();
   else if(b.id==='out'){D.close();store.del();rows=[];me={};$('logout').click()}
   else if(b.id==='fin'||b.id==='can'){
     const act=b.id==='fin'?'complete':'cancel';
@@ -1488,10 +1529,10 @@ document.addEventListener('submit',e=>{
     busyBtn(b,async()=>{
       const r=await api('requestLogin',{phone:tel($('lp').value),last4:$('li').value,strictSecurity:true});
       if(!r.emailSent)return say('המייל לא נשלח. נסו שוב מאוחר יותר, או פנו אלינו: 058-4218461');
-      mailTo=r.maskedEmail||'המייל שלכם';if(cur)store.set(cur.itemId);go('sent')})}
+      mailTo=r.maskedEmail||'המייל שלכם';if(view==='gabbai')gab.set();else if(cur)store.set(cur.itemId);go('sent')})}
   if(e.target.id==='gp')busyBtn(b,async()=>{
     try{await api('adminVerify',{password:$('gs').value})}catch(x){if(x.message==='DENIED')return say('החשבון הזה לא מוגדר כגבאי.');throw x}
-    await refresh(currentNavGeneration);if(me.admin){D.close();$('adminPanel').scrollIntoView()}})});
+    await refresh(currentNavGeneration);if(me.admin)toAdmin()})});
 $('q').addEventListener('input',list);
 new MutationObserver(()=>{const t=$('accountStatus').textContent;if(t.startsWith('מאמת קישור'))fresh=true;if(t.startsWith('שגיאת אימות קישור')){fresh=false;go('bad');reload().catch(()=>{})}}).observe($('accountStatus'),{childList:true,characterData:true,subtree:true});
 new MutationObserver(()=>{if(!catalog.length&&$('msg').textContent.trim())$('list').innerHTML='<p class="none">לא הצלחנו לטעון את המסכתות. רעננו את העמוד בעוד רגע.</p>'}).observe($('msg'),{childList:true,characterData:true,subtree:true});
@@ -1502,7 +1543,7 @@ window.addEventListener('hashchange',opt);opt();
 // אזור הגבאי: תרגום מצבים, הודעות ודוחות לעברית
 const WORDS={PENDING_CANCEL:'ממתין לאישור ביטול',COMMITTED:'בלימוד',COMPLETED:'הושלם',DENIED:'אין הרשאה לפעולה הזו'};
 const KEYS={at:'זמן',timestamp:'זמן',action:'פעולה',rowsCount:'שורות',weekNumber:'שבוע',pending:'ממתינים',sent:'נשלחו',delivered:'נמסרו',failed:'נכשלו',total:'סך הכל',verified:'נבדק',backupId:'שם הגיבוי',queued:'בתור',enqueued:'נכנסו לתור'};
-const ACTS={ADMIN_REGISTER:'רישום לומד',ADMIN_COMMIT:'רישום מסכת',WEEKLY_REPORT:'הפקת דוח שבועי',EXPORT_CSV:'ייצוא',CREATE_BACKUP:'גיבוי',FLUSH_OUTBOX:'שליחת מיילים',SCHEDULE_PERSONAL_REPORTS:'תזכורות אישיות'};
+const ACTS={ADMIN_REGISTER:'רישום לומד',ADMIN_COMMIT:'רישום מסכת',WEEKLY_REPORT:'הפקת דוח שבועי',EXPORT_CSV:'ייצוא',CREATE_BACKUP:'גיבוי',RESOLVE_TICKET:'טיפול בפנייה',FLUSH_OUTBOX:'שליחת מיילים',SCHEDULE_PERSONAL_REPORTS:'תזכורות אישיות'};
 const line=o=>Object.entries(o).filter(([k,v])=>KEYS[k]&&v!==null&&typeof v!=='object').map(([k,v])=>KEYS[k]+': '+(k==='action'?ACTS[v]||v:v===true?'כן':v===false?'לא':k==='at'||k==='timestamp'?new Date(v).toLocaleString('he-IL'):v)).join(' | ');
 function nice(d){if(d&&d.textContent)return d.textContent;if(Array.isArray(d))return d.length?d.slice().reverse().map(line).join('\n'):'אין עדיין פעולות להצגה.';return line(d||{})||'הפעולה בוצעה.'}
 const AP=$('adminPanel'),AO=$('adminOutput');

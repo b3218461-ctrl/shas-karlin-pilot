@@ -1,0 +1,146 @@
+// בדיקות לחמשת התיקונים: מצב לכל מחזור, כניסת גבאי, פניות, מיילים מיידיים ומעבר מחזור. הדואר מדומה.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+process.env.SHAS_OPEN_ACCESS = '1';
+const v = require('./preview.cjs');
+const reports = require('./reports.cjs');
+const { Outbox } = require('./outbox.cjs');
+
+const C = 'green-park', P = 'green-park';
+let base, server, sent = [], failWith = null, syncFail = null;
+const realHoliday = reports.isShabbatOrHoliday;
+const settle = () => new Promise(r => setTimeout(r, 40));
+
+function person(id, n, role = 'MEMBER', adminPassword) {
+  const profile = { name: 'לומד ' + n, phone: '05200000' + String(n).padStart(2, '0'), last4: '1111', email: `u${n}@example.invalid` };
+  v.getEngine().createGlobalAccount(id, profile);
+  v.getEngine().addCommunityMembership(C, id);
+  v.getAuth().provision(id, C, role, true, { ...profile, profile, adminPassword });
+}
+async function loginAs(id) {
+  let cookie = '';
+  const call = async (action, input = {}) => {
+    const r = await fetch(base + '/api', { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ action, input: { communityId: C, periodId: P, ...input } }) });
+    const set = r.headers.get('set-cookie'); if (set) cookie = set.split(';')[0];
+    return r.json();
+  };
+  if (id) { const r = await call('login', { token: v.getAuth().issueLink(id, C) }); assert.equal(r.ok, true, JSON.stringify(r)); }
+  return call;
+}
+const take = (call, itemId, requestedCycle, key) => call('create', { itemId, requestedCycle, idempotencyKey: key });
+
+test.before(async () => {
+  reports.isShabbatOrHoliday = () => false;
+  v.setMailTransport(async m => { if (failWith) throw Error(failWith); sent.push(m); return { messageId: 'x' }; });
+  server = v.createServer({ openAccess: true, onMutationSync: async () => { if (syncFail) throw Error(syncFail); } });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  base = 'http://127.0.0.1:' + server.address().port;
+  person('u1', 1); person('u2', 2); person('u3', 3); person('g1', 9, 'LOCAL_ADMIN', 'local-test-only');
+});
+test.after(() => { reports.isShabbatOrHoliday = realHoliday; v.setMailTransport(null); server.close(); });
+test.beforeEach(() => { sent = []; failWith = null; syncFail = null; });
+
+test('אישור התחייבות נשלח פעם אחת, וכל מחזור נספר לבד', async () => {
+  const [a, b, c] = [await loginAs('u1'), await loginAs('u2'), await loginAs('u3')];
+  assert.equal((await take(a, 'תענית', 1, 'k1')).data.success, true);
+  await take(a, 'תענית', 1, 'k1');
+  await settle();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'u1@example.invalid');
+  assert.ok(sent[0].htmlContent.includes('מסכת תענית') && sent[0].htmlContent.includes('דפים'));
+  assert.ok(!sent[0].htmlContent.includes('1111'), 'ארבע הספרות לא מופיעות במייל');
+  await take(b, 'תענית', 2, 'k2'); await take(c, 'תענית', 3, 'k3');
+  const { data } = await (await loginAs())('stats');
+  assert.deepEqual(data.byCycle.map(x => [x.cycle, x.assigned]), [[1, 1], [2, 1], [3, 1]]);
+});
+
+test('ביטול מזיז את כל המחזורים הבאים, וכל לומד והגבאי מקבלים מייל', async () => {
+  const a = await loginAs('u1'), g = await loginAs('g1');
+  assert.equal((await g('status')).data.adminPending, true);
+  assert.equal((await g('adminVerify', { password: 'local-test-only' })).ok, true);
+  const st = (await g('status')).data;
+  assert.equal(st.admin, true); assert.equal(st.adminPending, undefined);
+  const own = (await a('list')).data.find(x => x.itemId === 'תענית');
+  await a('cancel', { itemId: 'תענית', cycle: 1, revision: own.revision });
+  sent = [];
+  const r = await g('approve', { itemId: 'תענית', cycle: 1, owner: 'u1' });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  await settle();
+  assert.deepEqual(sent.map(m => m.to).sort(), ['u2@example.invalid', 'u3@example.invalid', 'u9@example.invalid', 'u9@example.invalid']);
+  assert.ok(sent.find(m => m.to.startsWith('u3')).htmlContent.includes('ממחזור 3 למחזור 2'));
+});
+
+test('סיום שולח מזל טוב, ובסדר זרעים הניסוח הוא סדר ולא מסכת', async () => {
+  const a = await loginAs('u1');
+  await take(a, 'סדר זרעים', 1, 'z1');
+  await settle();
+  assert.ok(sent[0].subject.includes('סדר זרעים') && !sent[0].subject.includes('מסכת'));
+  let own = (await a('list')).data.find(x => x.itemId === 'סדר זרעים');
+  own = (await a('progress', { itemId: 'סדר זרעים', cycle: 1, revision: own.revision, from: 1, to: v.getItems()['סדר זרעים'], marked: true })).data;
+  sent = [];
+  const r = await a('complete', { itemId: 'סדר זרעים', cycle: 1, revision: own.revision });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  await settle();
+  assert.equal(sent.length, 1);
+  assert.ok(sent[0].subject.includes('מזל טוב'));
+});
+
+test('תקלה במייל לא פוגעת ברישום, והמייל יוצא בפעולה הבאה', async () => {
+  const a = await loginAs('u2'); failWith = 'BREVO_SEND_FAILED_500';
+  assert.equal((await take(a, 'מגילה', 1, 'm1')).data.success, true);
+  await settle(); assert.equal(sent.length, 0);
+  failWith = null;
+  await take(a, 'מכות', 1, 'm2'); await settle();
+  assert.equal(sent.length, 2);
+});
+
+test('פעולה שלא נשמרה בענן לא שולחת מייל', async () => {
+  const a = await loginAs('u3'); syncFail = '412';
+  assert.equal((await take(a, 'הוריות', 1, 'h1')).ok, false);
+  await settle(); assert.equal(sent.length, 0);
+  syncFail = null;
+  await take(a, 'הוריות', 1, 'h1'); await settle();
+  assert.equal(sent.length, 1);
+});
+
+test('בשבת ובחג המייל ממתין, ותזכורות שבועיות לא נשלחות יחד איתו', async () => {
+  const a = await loginAs('u3');
+  reports.isShabbatOrHoliday = () => true;
+  await take(a, 'תמיד', 1, 't1'); await settle(); assert.equal(sent.length, 0);
+  reports.isShabbatOrHoliday = () => false;
+  v.getOutbox().enqueue({ to: 'u3@example.invalid', subject: 'שבועי', htmlContent: 'x', type: 'PERSONAL_WEEKLY_REPORT', category: 'REPORTS' });
+  await a('logout'); await settle();
+  assert.equal(sent.length, 1); assert.ok(sent[0].subject.includes('תמיד'));
+});
+
+test('מי שביקש להפסיק מיילים לא מקבל אישורים', async () => {
+  const a = await loginAs('u2');
+  await a('unsubscribe', { account: 'u2' });
+  await take(a, 'ערכין', 1, 'e1'); await settle();
+  assert.equal(sent.length, 0);
+});
+
+test('פנייה בלי כניסה: דורשת טלפון, מוגבלת, ורק הגבאי רואה', async () => {
+  const x = await loginAs(), u = await loginAs('u1'), g = await loginAs('g1');
+  await g('adminVerify', { password: 'local-test-only' });
+  assert.equal((await x('ticketSubmit', { subject: 'שאלה' })).error, 'INVALID_PHONE');
+  assert.equal((await x('ticketSubmit', { subject: 'א'.repeat(121), phone: '0520000050' })).error, 'TICKET_TOO_LONG');
+  assert.equal((await x('ticketSubmit', { subject: 'שאלה', phone: '0520000050', communityId: 'no-such' })).ok, false);
+  assert.equal((await x('ticketSubmit', { subject: 'שאלה', details: 'פרטים', name: 'אורח', phone: '0520000050' })).ok, true);
+  assert.equal((await u('ticketSubmit', { subject: 'מלומד' })).ok, true);
+  for (const c of [x, u]) assert.equal((await c('adminListTickets')).ok, false);
+  const list = (await g('adminListTickets')).data;
+  assert.deepEqual(list.map(t => [t.subject, t.name, t.phone]), [['שאלה', 'אורח', '0520000050'], ['מלומד', 'לומד 1', '0520000001']]);
+  assert.equal((await u('adminResolveTicket', { ticketId: list[0].ticketId })).ok, false);
+  assert.equal((await g('adminResolveTicket', { ticketId: list[0].ticketId })).ok, true);
+  assert.equal((await g('adminListTickets')).data[0].status, 'RESOLVED');
+  for (let i = 0; i < 4; i++) await u('ticketSubmit', { subject: 'עוד' });
+  assert.equal((await u('ticketSubmit', { subject: 'עוד' })).error, 'TICKET_LIMIT');
+});
+
+test('הודעה שנתפסה לשליחה לא נשלחת שוב אחרי הפעלה מחדש', () => {
+  const o = new Outbox();
+  reports.sendImmediateNotification({ outbox: o, to: 'a@example.invalid', type: 'COMPLETION_MILESTONE', payload: { tractateName: 'ברכות' } });
+  assert.equal(o.claimNotifications().length, 1);
+  assert.equal(Outbox.restore(JSON.parse(JSON.stringify(o.snapshot()))).claimNotifications().length, 0);
+});

@@ -496,6 +496,15 @@ async function processOutboxWorker({
   });
 }
 
+const isSeder = name => /^סדר /.test(String(name || ''));
+const itemTitle = name => isSeder(name) ? String(name) : 'מסכת ' + (name || '');
+
+function noticeHtml({ siteUrl, accountId }, body) {
+  const site = siteUrl ? `<p><a href="${escape(siteUrl)}">לאתר חלוקת הש״ס</a></p>` : '';
+  const stop = siteUrl && accountId ? `<p style="font-size: 13px; color: #555;"><a href="${escape(siteUrl)}/#optout?account=${encodeURIComponent(accountId)}">להפסקת המיילים</a></p>` : '';
+  return `<div dir="rtl" lang="he" style="font-family: sans-serif; line-height: 1.6; color: #222;">${body}${site}${stop}</div>`;
+}
+
 function sendImmediateNotification({ outbox, to, type, payload }) {
   if (!outbox || !to || !type) throw Error('INVALID_PARAMS');
   let subject = '';
@@ -511,14 +520,23 @@ function sendImmediateNotification({ outbox, to, type, payload }) {
     critical = true;
     priority = 'IMMEDIATE';
   } else if (type === 'OBLIGATION_CONFIRMED') {
-    const { tractateName, cycle } = payload;
-    subject = `אישור קבלת מסכת ${tractateName || ''} - חלוקת הש״ס`;
-    htmlContent = `<div dir="rtl" lang="he"><h3>שלום וברכה,</h3><p>התקבלה התחייבותך למסכת <strong>${escape(tractateName)}</strong> (מחזור ${cycle}).</p><p>ברכת הצלחה רבה בלימוד!</p></div>`;
+    const t = itemTitle(payload.tractateName);
+    subject = `אישור: ${t} שלכם - חלוקת הש״ס`;
+    htmlContent = noticeHtml(payload, `<h3>שלום ${escape(payload.name || '')},</h3><p><strong>${escape(t)}</strong> (מחזור ${Number(payload.cycle)}) ${isSeder(payload.tractateName) ? 'נרשם' : 'נרשמה'} על שמכם.</p>${payload.amount ? `<p>היקף הלימוד: ${escape(payload.amount)}.</p>` : ''}<p>אפשר לסמן את ההתקדמות באזור האישי באתר. בהצלחה בלימוד!</p>`);
     priority = 'HIGH';
   } else if (type === 'COMPLETION_MILESTONE') {
-    const { tractateName } = payload;
-    subject = `מזל טוב על סיום מסכת ${tractateName || ''}! - חלוקת הש״ס`;
-    htmlContent = `<div dir="rtl" lang="he"><h3>מזל טוב והדרן עלך!</h3><p>אשריך שזכית לסיים את מסכת <strong>${escape(tractateName)}</strong> כחלק ממפעל חלוקת הש״ס.</p><p>חילך לאורייתא!</p></div>`;
+    const t = itemTitle(payload.tractateName);
+    subject = `מזל טוב על סיום ${t}! - חלוקת הש״ס`;
+    htmlContent = noticeHtml(payload, `<h3>מזל טוב והדרן עלך!</h3><p>אשריכם שזכיתם לסיים את <strong>${escape(t)}</strong> כחלק מחלוקת הש״ס.</p><p>חילכם לאורייתא!</p>`);
+    priority = 'HIGH';
+  } else if (type === 'OBLIGATION_MOVED') {
+    const t = itemTitle(payload.tractateName);
+    const moved = isSeder(payload.tractateName) ? 'עבר' : 'עברה';
+    const from = Number(payload.fromCycle), to = Number(payload.toCycle);
+    subject = `עדכון: ${t} ${moved} למחזור ${to} - חלוקת הש״ס`;
+    htmlContent = noticeHtml(payload, payload.forGabbai
+      ? `<h3>שלום ${escape(payload.name || '')},</h3><p>בעקבות ביטול, <strong>${escape(t)}</strong> של ${escape(payload.learnerName || 'לומד')} ${moved} ממחזור ${from} למחזור ${to}. ההתקדמות נשמרה.</p>`
+      : `<h3>שלום ${escape(payload.name || '')},</h3><p>התפנה מקום במחזור קודם, ולכן <strong>${escape(t)}</strong> שלכם ${moved} ממחזור ${from} למחזור ${to}.</p><p>כל מה שסימנתם נשמר, ואין צורך לעשות דבר.</p>`);
     priority = 'HIGH';
   } else {
     subject = payload.subject || 'הודעה מאתר חלוקת הש״ס';
