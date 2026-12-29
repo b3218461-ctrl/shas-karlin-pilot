@@ -125,6 +125,15 @@ dialog::backdrop{background:rgb(5 13 25/.72)}
 .acts{display:flex;gap:8px;flex:none}
 .help textarea{width:100%;border:1.5px solid #8b8469;border-radius:13px;padding:12px 14px;background:#fff;margin:5px 0 12px;font:inherit}
 .adm a{color:var(--navy2);font-weight:700}.adm summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
+.adm #msg:not(:empty){position:sticky;top:8px;z-index:2;background:#e3f0ea;border:1.5px solid var(--ok);border-radius:12px;padding:10px 14px;margin:10px 0;font-weight:700}
+.adm h3{font-size:1.35rem;margin:34px 0 4px}.adm h3+p{color:var(--mute);margin-bottom:10px}
+.adm .report-card{margin-top:14px}.adm .stat-box{flex:1 1 130px}
+.adm #arQ,.adm .fld input,.adm .fld select{width:100%;max-width:420px;display:block;margin:4px 0 12px;font-size:1rem}
+.adm select{font-size:1rem}.adm .btn{border:0;background:var(--gold);padding:12px 26px}
+.tool{display:flex;gap:6px 16px;align-items:center;border-top:1px solid var(--line);padding:12px 0}.tool button{flex:0 0 170px}.tool p{flex:1}
+.warn{border:1.5px solid #b7791f;background:#fdf3dc;border-radius:12px;padding:12px 14px;margin-top:12px}
+#rows{margin-bottom:12px}
+@media(max-width:640px){.adm{padding:18px 16px}.tool{flex-direction:column;align-items:stretch}.tool button{flex:none}}
 </style>
 </head>
 <body>
@@ -143,29 +152,40 @@ dialog::backdrop{background:rgb(5 13 25/.72)}
 <main><div class="wrap">
  <section id="adminPanel" class="adm" hidden>
   <h2 id="adminH" tabindex="-1" style="outline:none">ניהול לגבאי</h2>
-  <p id="msg" role="status" style="font-weight:700"></p>
+  <p>רק מי שנכנס כגבאי רואה את האזור הזה.</p>
+  <p id="msg" role="status"></p>
   <div class="report-card" id="adminReportsSummary"></div>
-  <div style="display:flex;gap:4px;flex-wrap:wrap;margin:12px 0">
-   <button id="btnWeeklyReport">דוח שבועי</button><button id="btnExportCsv">ייצוא לאקסל</button><button id="btnBackup">גיבוי</button><button id="btnOutbox">מצב המיילים</button><button id="btnAudit">יומן פעולות</button>
-  </div>
-  <div id="adminOutput" role="status" aria-live="polite" style="display:none"></div>
+  <div id="cnBox" hidden><h3>בקשות ביטול<span id="cnN"></span></h3>
+  <p>לומד ביקש לבטל מסכת. אחרי האישור היא מתפנה, ומי שלקח אותה במחזור הבא עובר למקום שהתפנה ומקבל על כך מייל.</p><div id="cns"></div></div>
   <h3>פניות מלומדים<span id="tkN"></span></h3>
+  <p>מה שכתבו לכם דרך האתר. אחרי שטיפלתם, מסמנים כטופל.</p>
   <div id="tks"><p>טוען...</p></div>
-  <h3>קהילה ומחזור</h3>
-  <div class="form-row"><label for="commSelect">קהילה:</label><select id="commSelect"></select><label for="periodSelect">תקופה:</label><select id="periodSelect"></select></div>
-  <h3>רישום לומד בלי מייל</h3>
-  <div class="form-row">
-   <input id="managedName" placeholder="שם הלומד" aria-label="שם הלומד">
-   <input id="managedPhone" placeholder="טלפון" aria-label="טלפון הלומד" inputmode="tel">
-   <input id="managedLast4" placeholder="4 ספרות ת.ז" aria-label="4 ספרות אחרונות של תעודת הזהות" maxlength="4" inputmode="numeric">
-   <button id="registerDemo">הוספת הלומד</button>
-  </div>
-  <p id="managedStatus" role="status"></p>
-  <div class="form-row"><label for="catalogSearch">חיפוש מסכת:</label><input id="catalogSearch" placeholder="שם מסכת"><label for="items">מסכת:</label><select id="items"></select><span id="choice"></span>
-   <button id="managedCommit" disabled>רישום המסכת על שם הלומד</button></div>
-  <h3>כל ההתחייבויות</h3>
-  <button id="admin">רענון הרשימה</button>
+  <h3>כל הרישומים<span id="arN"></span></h3>
+  <p>מי לקח מה, וכמה כבר נלמד. ב"עדכון" אפשר לסמן במקום הלומד.</p>
+  <label for="arQ">חיפוש לפי שם לומד או מסכת</label>
+  <input id="arQ" type="search">
   <div id="rows"></div>
+  <button id="admin">רענון הרשימה</button>
+  <h3>רישום לומד בלי מייל</h3>
+  <p>למי שאין מייל ולא יכול להירשם לבד. הוא לא יקבל מיילים, ואתם מסמנים בשבילו את ההתקדמות.</p>
+  <form id="mg" novalidate>
+   <div class="fld"><label for="managedName">שם מלא</label><input id="managedName" maxlength="80" autocomplete="off"></div>
+   <div class="fld"><label for="managedPhone">טלפון</label><input id="managedPhone" type="tel" inputmode="tel" autocomplete="off" dir="ltr" style="text-align:right"></div>
+   <div class="fld"><label for="managedLast4">4 ספרות אחרונות של תעודת הזהות</label><input id="managedLast4" inputmode="numeric" maxlength="4" autocomplete="off" dir="ltr" style="text-align:right"></div>
+   <div class="fld"><label for="mgItem">מסכת</label><select id="mgItem"></select></div>
+   <button class="btn" id="mgGo">רישום הלומד</button>
+   <p id="managedStatus" role="status"></p>
+  </form>
+  <h3>סיכומים וקבצים</h3>
+   <div class="tool"><button id="btnWeeklyReport">סיכום מצב</button><p>מספרים בלבד, בלי שמות. אפשר להעתיק ולשלוח לקבוצה.</p></div>
+   <div class="tool"><button id="btnExportCsv">הורדה לאקסל</button><p>כל הרישומים עם שם, טלפון, מייל והתקדמות.</p></div>
+   <div class="tool"><button id="btnBackup">הורדת גיבוי</button><p>קובץ עם הלומדים, הרישומים, ההתקדמות והפניות. נשמר במחשב שלכם. יש בו פרטים אישיים, אז לא להעביר הלאה.</p></div>
+   <div class="tool"><button id="btnOutbox">מצב המיילים</button><p>כמה תזכורות והודעות נשלחו, וכמה עוד ממתינות.</p></div>
+   <div class="tool"><button id="btnAudit">יומן פעולות</button><p>מה נעשה בניהול, ומתי.</p></div>
+  <div id="adminOutput" role="status" aria-live="polite" style="display:none"></div>
+  <button id="cpy" hidden>העתקת הסיכום</button>
+  <div id="scopeRow" hidden><h3>קהילה ותקופה</h3>
+  <div class="form-row"><label for="commSelect">קהילה:</label><select id="commSelect"></select><label for="periodSelect">תקופה:</label><select id="periodSelect"></select></div></div>
  </section>
  <section id="pick">
   <h2>איזו מסכת תרצו ללמוד?</h2>
@@ -203,6 +223,7 @@ dialog::backdrop{background:rgb(5 13 25/.72)}
 <dialog id="dlg" aria-labelledby="dt"><div class="in" id="in"></div></dialog>
 <!-- רכיבי המנוע הקיים. מוסתרים, והתצוגה החדשה מפעילה אותם -->
 <div id="engine" hidden>
+ <button id="registerDemo"></button><button id="managedCommit" disabled></button><input id="catalogSearch"><select id="items"></select><span id="choice"></span>
  <span id="saveBadge" role="status" aria-live="polite"></span><p id="stats"></p>
  <input id="loginPhone"><input id="loginLast4"><input id="adminPass" type="password"><button id="requestLogin"></button>
  <input id="tokenInput"><button id="loginWithToken"></button>
@@ -1369,6 +1390,9 @@ const HEB={
   REVISION_CONFLICT:'הנתונים השתנו בינתיים. רעננו אותם, נסו שוב.',
   TICKET_LIMIT:'נשלחו כבר כמה פניות בשעה האחרונה. נסו שוב מאוחר יותר, או התקשרו: 058-4218461.',
   TICKET_TOO_LONG:'הפנייה ארוכה מדי. קצרו אותה מעט ונסו שוב.',
+  PENDING_TRANSFER_REVIEW:'יש בקשת ביטול גם במחזור הבא של אותה מסכת. אשרו קודם אותה.',
+  NOT_PENDING:'הבקשה הזו כבר טופלה.',
+  LOCKED:'אי אפשר לשנות את הרישום הזה במצבו הנוכחי.',
   INVALID_PHONE:'מספר הטלפון לא תקין.',INVALID_EMAIL:'כתובת המייל לא תקינה.',INVALID_LAST4:'צריך בדיוק 4 ספרות.'};
 const heb=e=>{const m=String(e&&e.message||'');for(const k in HEB)if(m.startsWith(k))return HEB[k];return'הפעולה לא נשמרה. בדקו את החיבור ונסו שוב. אם זה חוזר, כתבו לנו.'};
 
@@ -1502,6 +1526,7 @@ document.addEventListener('click',e=>{
   else if(d.s){sed=d.s;$('q').value='';chips();list()}
   else if(d.t){const on=document.documentElement.classList.toggle(d.t);try{localStorage.setItem('shas_'+d.t,on?'1':'')}catch{}}
   else if(d.c){cyc=+d.c;shelf()}
+  else if(d.ad)adAct(b);
   else if(d.tk){b.disabled=true;api('adminResolveTicket',{ticketId:d.tk}).then(tks,()=>{b.disabled=false;b.textContent='לא נשמר. לנסות שוב'})}
   else if(d.a){active=d.a;go('area')}
   else if(d.d){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);mark(+d.d,+d.d,on)}
@@ -1542,16 +1567,88 @@ const opt=()=>{const m=location.hash.match(/^#optout\?account=([^&]+)/);if(!m)re
 window.addEventListener('hashchange',opt);opt();
 // אזור הגבאי: תרגום מצבים, הודעות ודוחות לעברית
 const WORDS={PENDING_CANCEL:'ממתין לאישור ביטול',COMMITTED:'בלימוד',COMPLETED:'הושלם',DENIED:'אין הרשאה לפעולה הזו'};
-const KEYS={at:'זמן',timestamp:'זמן',action:'פעולה',rowsCount:'שורות',weekNumber:'שבוע',pending:'ממתינים',sent:'נשלחו',delivered:'נמסרו',failed:'נכשלו',total:'סך הכל',verified:'נבדק',backupId:'שם הגיבוי',queued:'בתור',enqueued:'נכנסו לתור'};
-const ACTS={ADMIN_REGISTER:'רישום לומד',ADMIN_COMMIT:'רישום מסכת',WEEKLY_REPORT:'הפקת דוח שבועי',EXPORT_CSV:'ייצוא',CREATE_BACKUP:'גיבוי',RESOLVE_TICKET:'טיפול בפנייה',FLUSH_OUTBOX:'שליחת מיילים',SCHEDULE_PERSONAL_REPORTS:'תזכורות אישיות'};
-const line=o=>Object.entries(o).filter(([k,v])=>KEYS[k]&&v!==null&&typeof v!=='object').map(([k,v])=>KEYS[k]+': '+(k==='action'?ACTS[v]||v:v===true?'כן':v===false?'לא':k==='at'||k==='timestamp'?new Date(v).toLocaleString('he-IL'):v)).join(' | ');
-function nice(d){if(d&&d.textContent)return d.textContent;if(Array.isArray(d))return d.length?d.slice().reverse().map(line).join('\n'):'אין עדיין פעולות להצגה.';return line(d||{})||'הפעולה בוצעה.'}
+const ACTS={ADMIN_REGISTER:'רישום לומד',ADMIN_COMMIT:'רישום מסכת',WEEKLY_REPORT:'הפקת דוח שבועי',EXPORT_CSV:'ייצוא',CREATE_BACKUP:'גיבוי',RESOLVE_TICKET:'טיפול בפנייה',DOWNLOAD_BACKUP:'הורדת גיבוי',ADMIN_PROGRESS:'עדכון התקדמות',ADMIN_TRANSFER:'העברת מסכת',ADMIN_REOPEN:'החזרה ללימוד',ADMIN_APPROVE_CANCEL:'אישור ביטול',PROCESS_OUTBOX_WORKER:'שליחת מיילים',SET_PERIOD_STATUS:'שינוי מצב תקופה',CREATE_PERIOD:'פתיחת תקופה',CREATE_COMMUNITY:'פתיחת קהילה',ADMIN_RECONCILE:'סנכרון נתונים',FLUSH_OUTBOX:'שליחת מיילים',SCHEDULE_PERSONAL_REPORTS:'תזכורות אישיות'};
 const AP=$('adminPanel'),AO=$('adminOutput');
-const he=()=>{
-  const w=document.createTreeWalker(AP,NodeFilter.SHOW_TEXT);let n;
-  while(n=w.nextNode()){let t=n.data;for(const k in WORDS)t=t.split(k).join(WORDS[k]);if(t!==n.data)n.data=t}
-  const i=AO.textContent.search(/[{[]/);if(i<0)return;
-  try{const t=nice(JSON.parse(AO.textContent.slice(i)));AO.textContent=t}catch{}};
+const he=()=>{const w=document.createTreeWalker(AP,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){let t=n.data;for(const k in WORDS)t=t.split(k).join(WORDS[k]);if(t!==n.data)n.data=t}};
+// ===== אזור הניהול =====
+let ar=[],mo=null,op=new Set();
+const who=id=>ar.find(r=>r.actorId===id)?.displayName||(mo?.id===id?mo.name:''),cyn=c=>shas(c).slice(1).replace(/^ש/,'הש');
+const hay=r=>(r.displayName+' '+r.itemId);
+renderAdmin=async(gen,comm,period)=>{
+  comm=comm||currentCommunity;period=period||currentPeriod;let r;
+  try{r=await api('adminList',{communityId:comm,periodId:period})}catch(e){if(!isStale(gen))$('msg').textContent='לא הצלחנו לטעון את הרישומים. רעננו את העמוד.';return}
+  if(isStale(gen)||currentCommunity!==comm||currentPeriod!==period)return;
+  ar=r;const box=(n,t)=>'<div class="stat-box"><div class="num">'+n+'</div><div>'+t+'</div></div>';
+  $('adminReportsSummary').innerHTML=box(new Set(r.map(x=>x.actorId)).size,'לומדים')+box(r.length,'רישומים')+box(r.filter(x=>x.status==='COMPLETED').length,'הושלמו')+box(r.reduce((s,x)=>s+(x.progress?.length||0),0),'דפים ופרקים שנלמדו');
+  const pc=r.filter(x=>x.status==='PENDING_CANCEL');
+  $('cnBox').hidden=!pc.length;$('cnN').textContent=' ('+pc.length+')';
+  $('cns').innerHTML=pc.map(x=>'<article><b>'+esc(ttl(x.itemId))+'</b>, '+cyn(x.cycleNumber)+'<p>'+esc(x.displayName)+'</p><button data-ad="approve" data-k="'+esc(kk(x))+'">אישור הביטול</button></article>').join('');
+  $('scopeRow').hidden=$('commSelect').options.length<2&&$('periodSelect').options.length<2;
+  const sel=$('mgItem').value;
+  $('mgItem').innerHTML='<option value="">בחרו מסכת</option><option value="-">בלי מסכת בינתיים</option>'+catalog.map(m=>'<option value="'+esc(m.itemId)+'">'+esc(m.itemId)+' ('+m.units+' '+U(m.itemId)+', '+cyn(m.cycle)+')</option>').join('');$('mgItem').value=sel;
+  arows()};
+const kk=x=>x.itemId+'|'+x.cycleNumber+'|'+x.actorId;
+function tools(x){
+    const n=catalog.find(m=>m.itemId===x.itemId)?.units||0,k=esc(kk(x));let h='';
+    if(x.status==='COMMITTED'){
+      const o=s=>Array.from({length:n},(_,i)=>'<option value="'+(i+1)+'"'+(i+1===s?' selected':'')+'>'+esc(unit(x.itemId,i+1).full)+'</option>').join('');let nx=1;while(nx<n&&x.progress?.includes(nx))nx++;
+      h='<div class="form-row"><label>מ-<select data-f aria-label="מאיפה">'+o(nx)+'</select></label><label>עד <select data-t2 aria-label="עד איפה">'+o(nx)+'</select></label></div><button data-ad="mark" data-k="'+k+'">סימון כנלמד</button><button data-ad="unmark" data-k="'+k+'">ביטול הסימון</button>'}
+    if(x.status==='COMPLETED')h='<p>אם סומן כגמור בטעות, אפשר להחזיר אותו ללימוד. הסימונים נשארים.</p><button data-ad="reopen" data-k="'+k+'">החזרה ללימוד</button>';
+    if(mo&&x.actorId!==mo.id&&x.status!=='PENDING_CANCEL')h+='<div class="warn"><b>העברה אל '+esc(mo.name)+'</b><p>'+esc(ttl(x.itemId))+' '+(sd(x.itemId)?'יילקח':'תילקח')+' מ'+esc(x.displayName)+' ותירשם על שם '+esc(mo.name)+'.</p><button data-ad="move" data-k="'+k+'">העברה עם מה שנלמד</button><button data-ad="movereset" data-k="'+k+'">העברה מהתחלה</button></div>';
+    return h}
+function arows(){
+  const q=$('arQ').value.trim(),v=ar.filter(x=>hay(x).includes(q));
+  $('arN').textContent=' ('+ar.length+')';
+  $('rows').innerHTML=v.map(x=>{
+    const n=catalog.find(m=>m.itemId===x.itemId)?.units||0,d=x.progress?.length||0,k=esc(kk(x)),st={COMMITTED:'בלימוד',COMPLETED:'הושלם',PENDING_CANCEL:'מחכה לאישור ביטול'}[x.status]||'';
+    return'<article><b>'+esc(ttl(x.itemId))+'</b>, '+cyn(x.cycleNumber)+'<p>'+esc(x.displayName)+'. '+st+', '+d+' מתוך '+n+' '+U(x.itemId)+'</p>'+(x.status==='PENDING_CANCEL'?'':'<details data-o="'+k+'"'+(op.has(kk(x))?' open':'')+'><summary>עדכון</summary><div>'+(op.has(kk(x))?tools(x):'')+'</div></details>')+'</article>'}).join('')||'<p>'+(q?'לא מצאנו רישום כזה.':'עוד אין רישומים.')+'</p>'}
+$('arQ').addEventListener('input',arows);
+$('rows').addEventListener('toggle',e=>{const k=e.target.dataset?.o;if(!k)return;op[e.target.open?'add':'delete'](k);const b=e.target.lastElementChild,x=ar.find(r=>kk(r)===k);if(e.target.open&&!b.innerHTML&&x)b.innerHTML=tools(x)},true);
+async function adAct(b){
+  const x=ar.find(r=>kk(r)===b.dataset.k),a=b.dataset.ad;if(!x||b.disabled)return;
+  const q={itemId:x.itemId,cycle:x.cycleNumber,owner:x.actorId,revision:x.revision,communityId:currentCommunity,periodId:currentPeriod},t=ttl(x.itemId);let p;
+  if(a==='approve'){if(!confirm('לאשר את הביטול של '+t+' אצל '+x.displayName+'?'))return;p=['approve',q,'הביטול אושר.']}
+  if(a==='reopen'){if(!confirm('להחזיר את '+t+' של '+x.displayName+' ללימוד?'))return;p=['adminReopen',{...q,confirmed:true},t+' '+(sd(x.itemId)?'חזר':'חזרה')+' ללימוד.']}
+  if(a==='mark'||a==='unmark'){const c=b.closest('details'),f=+c.querySelector('[data-f]').value,to=+c.querySelector('[data-t2]').value;if(to<f){$('msg').textContent='ה"עד" צריך להיות אחרי ה"מ-".';return}p=['adminProgress',{...q,from:f,to,marked:a==='mark'},a==='mark'?'הסימון נשמר.':'הסימון בוטל.']}
+  if(a==='move'||a==='movereset'){const keep=a==='move';if(!confirm('להעביר את '+t+' מ'+x.displayName+' אל '+mo.name+'?'+(keep?' מה שנלמד נשמר.':' כל מה שסומן יימחק, ואי אפשר לשחזר אותו.')))return;p=['adminTransfer',{...q,target:mo.id,keep},'ההעברה נשמרה.']}
+  b.disabled=true;$('msg').textContent='שומר...';let m;
+  try{await api(p[0],p[1]);m=p[2]}catch(e){m=heb(e)}
+  try{await reload()}catch{}$('msg').textContent=m;setTimeout(()=>{if($('msg').textContent===m)$('msg').textContent=''},7000)}
+$('mg').addEventListener('submit',async()=>{
+  const s=t=>$('managedStatus').textContent=t,v=i=>$(i).value.trim(),no=(i,t)=>{s(t);$(i).focus()},b=$('mgGo');if(b.disabled)return;
+  const n=v('managedName'),ph=tel(v('managedPhone')),l=v('managedLast4'),it=v('mgItem');
+  if(n.length<2)return no('managedName','נא למלא שם מלא');if(!okP(ph))return no('managedPhone','נא למלא מספר טלפון שלם');if(!/^\d{4}$/.test(l))return no('managedLast4','צריך בדיוק 4 ספרות');if(!it)return no('mgItem','נא לבחור מסכת');
+  const scope={communityId:currentCommunity,periodId:currentPeriod};b.disabled=true;s('שומר...');
+  try{
+    // אותו לומד ברצף: לא נרשם פעמיים, רק נוספת לו מסכת
+    if(!mo||mo.phone!==ph||mo.name!==n){const id='managed-'+crypto.randomUUID();await api('adminRegister',{...scope,owner:id,profile:{name:n,phone:ph,last4:l,email:null}});mo={id,name:n,phone:ph}}
+    if(it==='-'){await reload();return s(n+' נרשם. כדי להעביר אליו מסכת של לומד אחר, פתחו "עדכון" ליד הרישום הרצוי.')}
+    const c={...scope,owner:mo.id,itemId:it,requestedCycle:catalog.find(m=>m.itemId===it).cycle,idempotencyKey:crypto.randomUUID()};
+    let r=await api('adminCommit',c);
+    if(!r.success&&r.suggestedCycle){if(!confirm(ttl(it)+' '+free(it)+' עכשיו '+shas(r.suggestedCycle)+'. לרשום?'))return s('המסכת לא נרשמה.');r=await api('adminCommit',{...c,consentedCycle:r.suggestedCycle})}
+    if(!r.success)throw Error('FAILED');
+    $('mgItem').value='';await reload();s(ttl(it)+' '+(sd(it)?'נרשם':'נרשמה')+' על שם '+n+'. אפשר לבחור לו עוד מסכת, או למלא פרטים של לומד אחר.')
+  }catch(e){s(heb(e))}finally{b.disabled=false}});
+const show=(t,c)=>{AO.style.display='block';AO.textContent=t;$('cpy').hidden=!c;AO.scrollIntoView({block:'nearest'})};
+const day=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'});
+function save(name,type,text){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([text],{type}));l.download=name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),5000)}
+const tl=(id,fn)=>$(id).onclick=async()=>{const b=$(id);if(b.disabled)return;b.disabled=true;try{await fn({communityId:currentCommunity,periodId:currentPeriod})}catch(e){show('זה לא הצליח. בדקו את החיבור ונסו שוב.')}finally{b.disabled=false}};
+tl('btnWeeklyReport',async q=>{
+  const s=await api('stats',q),r=await api('adminList',q);
+  show(['חלוקת הש"ס, מצב נכון ל-'+new Date().toLocaleDateString('he-IL'),...(s.byCycle||[]).map(c=>cyn(c.cycle)+': נלקחו '+c.assigned+' מתוך '+s.itemCount+', הושלמו '+c.completed),'לומדים: '+new Set(r.map(x=>x.actorId)).size,'דפים ופרקים שנלמדו: '+r.reduce((n,x)=>n+x.progress.length,0)].join('\n'),true)});
+$('cpy').onclick=async()=>{const b=$('cpy');try{await navigator.clipboard.writeText(AO.textContent);b.textContent='הועתק'}catch{b.textContent='לא הועתק. סמנו את הטקסט והעתיקו'}setTimeout(()=>b.textContent='העתקת הסיכום',2500)};
+tl('btnExportCsv',async q=>{
+  const{rows:r}=await api('adminExportFull',{...q,kind:'excel'});
+  const c=v=>'"'+String(v??'').replace(/^(?=[=+\-@\t])/,"'").replace(/"/g,'""')+'"',ph=v=>/^\d+$/.test(v)?'"=""'+v+'"""':c(v);
+  save('רישומים-'+day()+'.csv','text/csv;charset=utf-8','\uFEFF'+[['מסכת','מחזור','שם','טלפון','מייל','מצב','נלמדו','סך הכל','אחוז'].map(c).join(','),...r.map(x=>[c(x.itemId),x.cycle,c(x.name),ph(x.phone),c(x.email),c(WORDS[x.status]||x.status),x.learned,x.total,c(x.total?Math.round(x.learned/x.total*100)+'%':'')].join(','))].join('\r\n'));
+  show('הקובץ ירד, ויש בו '+r.length+' רישומים. הוא נמצא בתיקיית ההורדות.')});
+tl('btnBackup',async q=>{
+  const d=await api('adminExportFull',{...q,kind:'backup'});save('גיבוי-חלוקת-השס-'+day()+'.json','application/json',JSON.stringify(d,null,1));
+  show('הגיבוי ירד: '+d.participants.length+' לומדים ו-'+d.commitments.length+' רישומים. שמרו אותו במקום בטוח, כי יש בו פרטים אישיים.')});
+tl('btnOutbox',async q=>{const s=await api('adminOutboxStats',q),bad=(s.deadLetter||0)+(s.uncertain||0);
+  show(['נשלחו: '+(s.delivered||0),'ממתינים: '+(s.pending||0),'לא נשלחו, או שלא ברור אם הגיעו: '+bad,'לא נשלחו כי הלומד ביקש להפסיק: '+(s.skippedOptOut||0),'קישורי הכניסה לא נספרים כאן.'].join('\n'))});
+tl('btnAudit',async q=>{const g=await api('adminAuditLog',q);
+  show(g.length?g.slice().reverse().map(x=>[new Date(x.timestamp||x.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'}),ACTS[x.action]||'פעולת מערכת',x.itemId,x.owner&&who(x.owner),x.target&&who(x.target)&&'אל '+who(x.target)].filter(Boolean).join(', ')).join('\n'):'אין עדיין פעולות להצגה.')});
 new MutationObserver(he).observe(AP,{childList:true,characterData:true,subtree:true});
 for(const c of['big','hc'])try{if(localStorage.getItem('shas_'+c))document.documentElement.classList.add(c)}catch{}
 chips();shelf();list();

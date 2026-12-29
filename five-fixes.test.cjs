@@ -138,6 +138,23 @@ test('פנייה בלי כניסה: דורשת טלפון, מוגבלת, ורק 
   assert.equal((await u('ticketSubmit', { subject: 'עוד' })).error, 'TICKET_LIMIT');
 });
 
+test('אקסל עם שמות וגיבוי שיורד: רק לגבאי, בלי 4 ספרות וסודות', async () => {
+  const u = await loginAs('u1'), g = await loginAs('g1');
+  for (const c of [await loginAs(), u, g]) assert.equal((await c('adminExportFull', { kind: 'backup' })).ok, false);
+  await g('adminVerify', { password: 'local-test-only' });
+  const { rows } = (await g('adminExportFull', { kind: 'excel' })).data;
+  assert.ok(rows.length && rows.every(r => r.name.startsWith('לומד ') && r.total > 0 && !('participantId' in r)));
+  const res = await g('adminExportFull', { kind: 'backup' }), text = JSON.stringify(res);
+  assert.equal(res.data.participants.length, 4);
+  assert.equal(res.data.commitments.length, rows.length);
+  assert.ok(Array.isArray(res.data.commitments[0].progress));
+  for (const bad of ['last4', '1111', 'assword', 'token', 'session']) assert.ok(!text.includes(bad), bad);
+  const file = require('node:path').join(__dirname, 'should-not-exist.json');
+  const old = await g('adminCreateBackup', { backupPath: file });
+  assert.equal(require('node:fs').existsSync(file), false);
+  require('node:fs').unlinkSync(old.data.backupPath);
+});
+
 test('הודעה שנתפסה לשליחה לא נשלחת שוב אחרי הפעלה מחדש', () => {
   const o = new Outbox();
   reports.sendImmediateNotification({ outbox: o, to: 'a@example.invalid', type: 'COMPLETION_MILESTONE', payload: { tractateName: 'ברכות' } });

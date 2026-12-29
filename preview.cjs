@@ -1354,6 +1354,26 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       outbox.optOut(email, input.category || 'ALL');
       return { ok: true, email };
     }
+    // נתונים מלאים לגבאי: קובץ אקסל עם שמות, או גיבוי שיורד למחשב. בלי 4 ספרות, סיסמאות וקישורי כניסה.
+    case 'adminExportFull': {
+      a.authorize(session, 'READ_MEMBER', targetCommunity);
+      const backup = input.kind === 'backup';
+      const accounts = new Map(e.snapshot().accounts);
+      const person = id => {
+        const pr = accounts.get(id)?.profile || {};
+        return { id, name: pr.name || '', phone: pr.phone || '', email: pr.email || '', anonymous: pr.anonymous === true };
+      };
+      const rows = e.adminList(targetCommunity, targetPeriod).map(r => {
+        const who = person(r.actorId);
+        const total = typeof items[r.itemId] === 'number' ? items[r.itemId] : (items[r.itemId]?.length || 0);
+        return { itemId: r.itemId, cycle: r.cycleNumber, ...(backup ? { participantId: r.actorId, progress: r.progress } : {}), name: who.name, phone: who.phone, email: who.email, status: r.status, learned: r.progress.length, total };
+      });
+      const timestamp = new Date().toISOString();
+      auditLog.push({ action: backup ? 'DOWNLOAD_BACKUP' : 'EXPORT_CSV', actorId: owner, communityId: targetCommunity, periodId: targetPeriod, rowsCount: rows.length, timestamp });
+      if (!backup) return { rows };
+      const participants = e.snapshot().members.map(([k]) => JSON.parse(k)).filter(([c]) => c === targetCommunity).map(([, id]) => person(id));
+      return { version: 1, createdAt: timestamp, communityId: targetCommunity, periodId: targetPeriod, participants, commitments: rows, tickets: tickets.filter(t => t.communityId === targetCommunity) };
+    }
     case 'adminCreateBackup': {
       a.authorize(session, 'READ_MEMBER', targetCommunity);
       const backupsDir = path.resolve(__dirname, 'backups');
@@ -1363,7 +1383,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
       const backupId = 'bck-' + targetCommunity + '-' + timestamp;
       const backupFileName = backupId + '.json';
-      const backupPath = input.backupPath || path.join(backupsDir, backupFileName);
+      const backupPath = (!input.isHttp && input.backupPath) || path.join(backupsDir, backupFileName);
       checkpoint.save(e, backupPath, a, { outbox, auditLog, tickets });
       let isVerified = false;
       try {
