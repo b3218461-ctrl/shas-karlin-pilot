@@ -1,6 +1,8 @@
 // Weekly report generator, personal progress reports, spreadsheet export, and notification dispatchers.
 // Local synthetic reporting; no external network.
 const { message: buildMailMessage } = require('./mail.cjs');
+const catalogUnits = Object.fromEntries(require('./catalog.cjs'));
+const isPerakim = itemId => /^סדר /.test(itemId); // סדר זרעים וסדר טהרות נמנים בפרקי משניות
 const copy = x => structuredClone(x);
 const getJerusalemDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const escape = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -161,7 +163,7 @@ function generatePersonalProgressReport({
   periodId,
   weekNumber = null,
   now = new Date(),
-  baseUrl = 'https://shas.karlin.onrender.com'
+  baseUrl = (process.env.SHAS_APP_URL || 'https://shas-karlin-pilot-rev2.onrender.com')
 }) {
   if (!engine || !participantId || !communityId || !periodId) {
     throw new Error('INVALID_PARAMS: engine, participantId, communityId and periodId required');
@@ -186,7 +188,7 @@ function generatePersonalProgressReport({
     try {
       const cat = engine.snapshot ? engine.snapshot() : null;
       // c.units is an array of boolean flags or size
-      unitsTotal = Array.isArray(c.units) ? c.units.length : (c.totalUnits || 0);
+      unitsTotal = Array.isArray(c.units) ? c.units.length : (c.totalUnits || catalogUnits[c.itemId] || 0);
     } catch {
       unitsTotal = c.units ? c.units.length : 0;
     }
@@ -196,6 +198,8 @@ function generatePersonalProgressReport({
       learnedInMasechet = c.units.filter(Boolean).length;
     } else if (c.status === 'COMPLETED') {
       learnedInMasechet = unitsTotal;
+    } else if (Array.isArray(c.progress)) {
+      learnedInMasechet = c.progress.length;
     }
 
     totalDapim += unitsTotal;
@@ -226,13 +230,13 @@ function generatePersonalProgressReport({
   } else if (isAllComplete) {
     encouragementText = 'מזל טוב והדרן עלך! זכית להשלים את מלוא התחייבותך לחלוקת הש״ס!';
   } else if (overallPct >= 75) {
-    encouragementText = 'קרוב לסיום! נותרו דפים בודדים להשלמת המסכת, חילך לאורייתא!';
+    encouragementText = 'קרוב לסיום! נותר מעט להשלמת הלימוד, חילך לאורייתא!';
   } else if (overallPct >= 50) {
     encouragementText = 'עברת את מחצית הדרך! המשך בלימוד בהתמדה ובשמחה!';
   } else if (learnedDapim > 0) {
-    encouragementText = 'יישר כוח על ההתקדמות בלימוד! כל דף הוא נדבך נוסף בבניין התורה.';
+    encouragementText = 'יישר כוח על ההתקדמות בלימוד! כל לימוד הוא נדבך נוסף בבניין התורה.';
   } else {
-    encouragementText = 'שבוע חדש של לימוד לפנינו. הצטרף וסמן את הדפים שלמדת!';
+    encouragementText = 'שבוע חדש של לימוד לפנינו. הצטרף וסמן את מה שלמדת!';
   }
 
   // Issue single-use secure login token if auth provided
@@ -243,8 +247,9 @@ function generatePersonalProgressReport({
         singleUse: true,
         expiresInSeconds: 7 * 24 * 3600 // 7 days
       });
-      if (linkObj && linkObj.token) {
-        magicLink = `${baseUrl}/#token=${linkObj.token}`;
+      const linkToken = typeof linkObj === 'string' ? linkObj : linkObj?.token;
+      if (linkToken) {
+        magicLink = `${baseUrl}/#login=${linkToken}`;
       }
     } catch {}
   }
@@ -280,17 +285,17 @@ function generatePersonalProgressReport({
     <tr>
       <td style="font-weight: bold;">${escape(m.itemId)}</td>
       <td style="text-align: center;">${m.cycleNumber}</td>
-      <td style="text-align: center;">${m.learnedInMasechet}</td>
+      <td style="text-align: center;">${m.learnedInMasechet} ${isPerakim(m.itemId) ? 'פרקים' : 'דפים'}</td>
       <td style="text-align: center;">${m.remaining}</td>
       <td style="text-align: center;">${m.pct}%</td>
       <td style="text-align: center;">${m.status === 'COMPLETED' ? '<span style="color: #15803d; font-weight: bold;">הושלם!</span>' : 'בתהליך'}</td>
     </tr>
     `).join('')}
   </table>
-  <p style="margin: 12px 0;"><strong>סך הכל:</strong> ${learnedDapim} מתוך ${totalDapim} דפים (${overallPct}% ביצוע).</p>
+  <p style="margin: 12px 0;"><strong>סך הכל:</strong> ${learnedDapim} מתוך ${totalDapim} ${!commitments.some(c => isPerakim(c.itemId)) ? 'דפים' : commitments.every(c => isPerakim(c.itemId)) ? 'פרקי משניות' : 'דפים ופרקי משניות'} (${overallPct}% ביצוע).</p>
   ` : ''}
   <div style="text-align: center; margin: 28px 0;">
-    <a href="${escape(magicLink)}" style="background-color: #0b1a30; color: #d4af37; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block; border: 1px solid #d4af37;">כניסה מהירה לאזור האישי ועדכון דפים</a>
+    <a href="${escape(magicLink)}" style="background-color: #0b1a30; color: #d4af37; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block; border: 1px solid #d4af37;">כניסה מהירה לאזור האישי ועדכון הלימוד</a>
   </div>
   <hr style="border: 0; border-top: 1px solid #eee; margin: 24px 0 12px;" />
   <p style="font-size: 12px; color: #888; text-align: center; margin: 0;">
@@ -331,7 +336,7 @@ function schedulePersonalReports({
   participantsList = [],
   weekNumber = null,
   now = new Date(),
-  baseUrl = 'https://shas.karlin.onrender.com'
+  baseUrl = (process.env.SHAS_APP_URL || 'https://shas-karlin-pilot-rev2.onrender.com')
 }) {
   const resolvedWeek = (typeof weekNumber === 'number' && weekNumber > 0) ? weekNumber : getWeekNumber(now);
   if (!outbox || !engine || !communityId || !periodId) {

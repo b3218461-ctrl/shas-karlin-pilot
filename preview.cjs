@@ -1208,7 +1208,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         periodId: input.periodId || targetPeriod,
         participantsList: participants,
         weekNumber: input.weekNumber || null, now: input.now || new Date(),
-        baseUrl: input.baseUrl || 'https://shas.karlin.onrender.com'
+        baseUrl: input.baseUrl || process.env.SHAS_APP_URL || 'https://shas-karlin-pilot-rev2.onrender.com'
       });
       auditLog.push({ action: 'SCHEDULE_PERSONAL_REPORTS', actorId: owner, communityId: targetCommunity, enqueued: res.totalEnqueued, timestamp: new Date().toISOString() });
       return res;
@@ -1255,6 +1255,13 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
       return flushRes;
     }
     case 'unsubscribe': {
+      // מהאתר מסירים רק לפי מזהה החשבון שבקישור האישי, ולא לפי כתובת מייל של אחר
+      if (input.isHttp) {
+        const hit = e.snapshot().accounts.find(([id]) => id === input.account);
+        if (!hit?.[1]?.profile?.email) throw Error('DENIED');
+        outbox.optOut(hit[1].profile.email, 'ALL');
+        return { ok: true };
+      }
       const email = input.email;
       if (!email || typeof email !== 'string') throw Error('INVALID_EMAIL');
       outbox.optOut(email, input.category || 'ALL');
@@ -1351,7 +1358,7 @@ const mutations = new Set([
   'requestLogin', 'selfRegister', 'adminCreateCommunity', 'adminCreatePeriod', 'adminSetPeriodStatus',
   'create', 'commit', 'progress', 'complete', 'cancel', 'adminRegister', 'adminCommit',
   'adminProgress', 'adminTransfer', 'adminReopen', 'approve', 'login', 'logout',
-  'adminVerify', 'ticketSubmit', 'adminResolveTicket', 'adminSchedulePersonalReports'
+  'adminVerify', 'ticketSubmit', 'adminResolveTicket', 'adminSchedulePersonalReports', 'unsubscribe'
 ]);
 
 // Full Snapshot & Rollback engine for all state components
