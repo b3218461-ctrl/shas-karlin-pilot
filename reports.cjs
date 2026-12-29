@@ -188,8 +188,8 @@ function weeklyPaceText(itemId, remaining, plan) {
   return n === 1 ? (perek ? 'פרק אחד בשבוע' : 'דף אחד בשבוע') : `${n} ${perek ? 'פרקים' : 'דפים'} בשבוע`;
 }
 
-// תמונת מצב של כל הקהילה: רק מה שכבר הושג, בלי שמות ובלי השוואה בין לומדים
-function communitySummary(engine, communityId, periodId) {
+// תמונת מצב של כל הקהילה: רק מה שכבר הושג, בלי השוואה בין לומדים. שמות המסיימים מגיעים מ-nameOf, שמסתיר את מי שביקש
+function communitySummary(engine, communityId, periodId, nameOf = null) {
   try {
     const rows = engine.adminList(communityId, periodId);
     const { itemCount } = engine.publicStats(communityId, periodId);
@@ -206,7 +206,7 @@ function communitySummary(engine, communityId, periodId) {
       cycles: [...cycles.values()].sort((a, b) => a.cycle - b.cycle),
       learners: new Set(rows.map(r => r.actorId)).size,
       learned: rows.reduce((sum, r) => sum + (r.progress?.length || 0), 0),
-      completed: rows.filter(r => r.status === 'COMPLETED').map(r => r.itemId)
+      completed: rows.filter(r => r.status === 'COMPLETED').map(r => ({ itemId: r.itemId, name: nameOf ? nameOf(r.actorId) : '' }))
     };
   } catch {
     return null;
@@ -227,7 +227,7 @@ function communityHtml(s) {
     <tr style="background-color: #0b1a30; color: #fff;"><th style="text-align: right;">מחזור</th><th>כבר נלקחו</th>${anyDone ? '<th>הושלמו</th>' : ''}<th>מחכות ללומד</th></tr>
     ${s.cycles.map(c => `<tr><td style="font-weight: bold;">${c.cycle}</td><td ${cell}>${c.assigned} מתוך ${s.itemCount}</td>${anyDone ? `<td ${cell}>${c.completed}</td>` : ''}<td ${cell}>${s.itemCount - c.assigned}</td></tr>`).join('')}
   </table>
-  ${anyDone ? `<p style="margin: 12px 0;"><strong>הדרן עלך!</strong> כבר הושלמו: ${s.completed.slice(-10).map(id => escape(title(id))).join(', ')}${s.completed.length > 10 ? `, ועוד ${s.completed.length - 10}` : ''}.</p>` : ''}`;
+  ${anyDone ? `<div style="background-color: #f8f3e1; border-right: 4px solid #d4af37; padding: 12px 16px; margin: 16px 0; border-radius: 4px;"><p style="margin: 0 0 6px;"><strong>הדרן עלך! יישר כוח למסיימים:</strong></p>${s.completed.slice(-10).map(x => `<p style="margin: 4px 0;"><strong>${escape(title(x.itemId))}</strong>${x.name ? ` - ${escape(x.name)}` : ''}</p>`).join('')}${s.completed.length > 10 ? `<p style="margin: 4px 0;">ועוד ${s.completed.length - 10} סיומים</p>` : ''}</div>` : ''}`;
 }
 
 function generatePersonalProgressReport({
@@ -240,6 +240,7 @@ function generatePersonalProgressReport({
   periodId,
   weekNumber = null,
   now = new Date(),
+  nameOf = null,
   baseUrl = (process.env.SHAS_APP_URL || 'https://shas-karlin-pilot-rev2.onrender.com')
 }) {
   if (!engine || !participantId || !communityId || !periodId) {
@@ -376,7 +377,7 @@ function generatePersonalProgressReport({
     `).join('')}
   </table>
   <p style="margin: 12px 0;"><strong>סך הכל:</strong> ${learnedDapim} מתוך ${totalDapim} ${!commitments.some(c => isPerakim(c.itemId)) ? 'דפים' : commitments.every(c => isPerakim(c.itemId)) ? 'פרקים' : 'דפים ופרקים'} (${overallPct}% ביצוע).</p>
-  ` : ''}${paceHtml}${communityHtml(communitySummary(engine, communityId, periodId))}
+  ` : ''}${paceHtml}${communityHtml(communitySummary(engine, communityId, periodId, nameOf))}
   <div style="text-align: center; margin: 28px 0;">
     <a href="${escape(magicLink)}" style="background-color: #0b1a30; color: #d4af37; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block; border: 1px solid #d4af37;">כניסה מהירה לאזור האישי ועדכון הלימוד</a>
   </div>
@@ -411,6 +412,7 @@ function generatePersonalProgressReport({
  * Safely handles shared family emails (Clauses 6, 23, 28, 53, 54, 59, 111, 122).
  */
 function schedulePersonalReports({
+  nameOf = null,
   outbox,
   engine,
   auth = null,
@@ -452,6 +454,7 @@ function schedulePersonalReports({
       periodId,
       weekNumber: resolvedWeek,
       now,
+      nameOf,
       baseUrl
     });
 
@@ -603,13 +606,13 @@ function sampleMails({ name = 'לומד לדוגמה', siteUrl = 'https://shas.e
   add('אישור לקיחת מסכת', 'OBLIGATION_CONFIRMED', { tractateName: 'ברכות', cycle: 1, amount: '63 דפים' });
   const weekly = generatePersonalProgressReport({
     engine: { publicStats: () => ({ itemCount: 46 }), adminList: () => [
-      ...Array.from({ length: 9 }, (_, i) => ({ itemId: i ? 'שבת' : 'תענית', cycleNumber: 1, actorId: 'x' + (i % 7), status: i ? 'COMMITTED' : 'COMPLETED', progress: Array(12) })),
+      ...Array.from({ length: 9 }, (_, i) => ({ itemId: i ? 'שבת' : 'תענית', cycleNumber: 1, actorId: 'x' + (i % 7), status: i > 1 ? 'COMMITTED' : 'COMPLETED', progress: Array(12) })),
       ...Array.from({ length: 2 }, () => ({ itemId: 'ברכות', cycleNumber: 2, actorId: 'x1', status: 'COMMITTED', progress: [] }))
     ], listOwn: () => [
       { itemId: 'ברכות', cycleNumber: 1, status: 'COMMITTED', progress: Array.from({ length: 20 }, (_, i) => i + 1) },
       { itemId: 'סדר טהרות', cycleNumber: 1, status: 'COMMITTED', progress: [1, 2, 3] }
     ] },
-    communityId: 'green-park', periodId: 'green-park', participantId: 'sample', participantName: name, participantEmail: to, baseUrl: siteUrl, weekNumber: getWeekNumber(new Date())
+    communityId: 'green-park', periodId: 'green-park', nameOf: id => id === 'x0' ? 'לומד לדוגמה' : 'החפץ בעילום שם', participantId: 'sample', participantName: name, participantEmail: to, baseUrl: siteUrl, weekNumber: getWeekNumber(new Date())
   });
   out.push({ kind: 'תזכורת שבועית', subject: weekly.subject, htmlContent: weekly.htmlContent });
   add('מזל טוב על סיום', 'COMPLETION_MILESTONE', { tractateName: 'ברכות' });

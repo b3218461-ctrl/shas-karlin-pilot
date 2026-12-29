@@ -160,7 +160,7 @@ test('E2E Playwright: full cycle test covering self-registration, commit, cycle 
     const berachotItem = catalogData.data.find(x => x.itemId === 'ברכות');
     assert.ok(eruvinItem, 'Catalog must contain עירובין');
     assert.ok(berachotItem, 'Catalog must contain ברכות');
-    assert.deepEqual(eruvinItem.holders, ['לומד אנונימי'], 'Anonymous learner must be displayed as לומד אנונימי');
+    assert.deepEqual(eruvinItem.holders, ['החפץ בעילום שם'], 'Anonymous learner must be displayed as החפץ בעילום שם');
     assert.deepEqual(berachotItem.holders, ['חבר קהילה לדוגמה'], 'Public learner name must be displayed when not anonymous');
 
     // Verify no PII leak in catalog response
@@ -177,7 +177,7 @@ test('E2E Playwright: full cycle test covering self-registration, commit, cycle 
     const domBerachotLearner = await page.$eval('.tractate-card[data-item-id="ברכות"] .card-learner', el => el.textContent);
     const domEruvinLearner = await page.$eval('.tractate-card[data-item-id="עירובין"] .card-learner', el => el.textContent);
     assert.equal(domBerachotLearner, 'נלקח ע״י: חבר קהילה לדוגמה');
-    assert.equal(domEruvinLearner, 'נלקח ע״י: לומד אנונימי');
+    assert.equal(domEruvinLearner, 'נלקח ע״י: החפץ בעילום שם');
 
     // -------------------------------------------------------------
     // 5. Personal Area and Page-Grid Progress

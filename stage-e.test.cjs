@@ -400,7 +400,7 @@ test('Stage E: 10. Checkpoint persistence with extensions metadata', () => {
   const sm = new SubscriptionManager();
   sm.initSubscription('c-chk', { annualPrice: 1800 });
 
-  const tempPath = '/tmp/checkpoint-stage-e-test.json';
+  const tempPath = require('node:path').join(require('node:os').tmpdir(), 'checkpoint-stage-e-test.json');
   checkpoint.save(engine, tempPath, auth, {
     meta: {
       subscriptions: sm.snapshot(),

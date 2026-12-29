@@ -134,6 +134,7 @@ dialog::backdrop{background:rgb(5 13 25/.72)}
 .warn{border:1.5px solid #b7791f;background:#fdf3dc;border-radius:12px;padding:12px 14px;margin-top:12px}
 #rows{margin-bottom:12px}
 @media(max-width:640px){.adm{padding:18px 16px}.tool{flex-direction:column;align-items:stretch}.tool button{flex:none}}
+.done{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.done li{background:#fff;border:1.5px solid var(--gold);border-radius:14px;padding:16px 18px}.done b,.done span,.done small{display:block}.done b{font-size:1.15rem}.done small{font-size:1rem;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -197,6 +198,7 @@ dialog::backdrop{background:rgb(5 13 25/.72)}
   </div>
   <div id="list"><p class="none">טוען את המסכתות...</p></div>
  </section>
+ <section id="done" style="margin-top:56px" hidden><h2>הדרן עלך! המסכתות שכבר הושלמו</h2><ul class="done" id="doneL"></ul></section>
  <section style="margin-top:56px"><h2>מה קורה אחרי שבוחרים?</h2>
   <ol class="how"><li><b>ממלאים פרטים</b>שם, טלפון, מייל ו-4 ספרות של תעודת הזהות.</li><li><b>מאשרים</b>פותחים את הקישור שנשלח למייל, ומאשרים את המסכת בלחיצה.</li><li><b>לומדים ומסמנים</b>באזור האישי מסמנים כל דף או פרק שנלמד ורואים כמה נשאר.</li></ol></section>
  <details class="help"><summary>נתקלתם בבעיה? כתבו לנו</summary>
@@ -1376,7 +1378,7 @@ const PER={'סדר זרעים':[['פאה',8],['דמאי',7],['כלאים',9],['�
 const PRK=['עדיות','אבות','אבות דר"נ']; // מסכתות שנמנות בפרקים ולא בדפים
 const sd=id=>!!PER[id],pk=id=>sd(id)||PRK.includes(id),ttl=id=>sd(id)?id:'מסכת '+id,W=id=>sd(id)?'הסדר':'המסכת',U=id=>sd(id)?'פרקי משניות':pk(id)?'פרקים':'דפים',free=id=>sd(id)?'פנוי':'פנויה';
 function unit(id,i){if(!pk(id))return{l:gem(i+1),full:'דף '+gem(i+1)};if(!sd(id))return{l:gem(i),full:'פרק '+gem(i)};let k=i;for(const[m,c]of PER[id]){if(k<=c)return{m,l:gem(k),full:m+' פרק '+gem(k),first:k===1};k-=c}return{l:String(i),full:'פרק '+i}}
-let plan=null;let cyc=1,by=[],sed='הכל',cur=null,rows=[],me={},active=null,fresh=false,mailTo='',queue=Promise.resolve();
+let plan=null,done=[];let cyc=1,by=[],sed='הכל',cur=null,rows=[],me={},active=null,fresh=false,mailTo='',queue=Promise.resolve();
 const store={
   get(){try{const p=JSON.parse(localStorage.getItem('shas_pending'));return p&&Date.now()-p.at<7*864e5?p.itemId:null}catch{return null}},
   set(v){try{localStorage.setItem('shas_pending',JSON.stringify({itemId:v,at:Date.now()}))}catch{}},
@@ -1401,7 +1403,7 @@ const HEB={
 const heb=e=>{const m=String(e&&e.message||'');for(const k in HEB)if(m.startsWith(k))return HEB[k];return'הפעולה לא נשמרה. בדקו את החיבור ונסו שוב. אם זה חוזר, כתבו לנו.'};
 
 const _api=api;
-api=async(a,i)=>{const d=await _api(a,i);if(a==='status'){me=d||{};if(!me.owner)rows=[]}if(a==='stats'){by=d?.byCycle||[];plan=d?.plan||null}if(a==='list')rows=Array.isArray(d)?d:[];return d};
+api=async(a,i)=>{const d=await _api(a,i);if(a==='status'){me=d||{};if(!me.owner)rows=[]}if(a==='stats'){by=d?.byCycle||[];plan=d?.plan||null;done=d?.finished||[]}if(a==='list')rows=Array.isArray(d)?d:[];return d};
 const _refresh=refresh;
 refresh=async g=>{const v=await _refresh(g);if(!isStale(g)){head();shelf();if(me.admin)tks();if(fresh&&me.owner){fresh=false;welcome()}}return v};
 const _cards=renderCatalogCards;
@@ -1416,6 +1418,7 @@ function shelf(){
   $('count').innerHTML='<b>'+n+'</b> מתוך <b>'+catalog.length+'</b> כבר נלקחו '+shas(cyc);
   $('cycs').hidden=top<2;
   const f=document.activeElement?.dataset?.c;
+  $('done').hidden=!done.length;$('doneL').innerHTML=done.slice().reverse().map(x=>'<li><b>'+esc(ttl(x.itemId))+'</b><span>'+esc(x.name)+'</span>'+(top>1?'<small>'+shas(x.cycle).slice(1).replace(/^ש/,'הש')+'</small>':'')+'</li>').join('');
   $('cycs').innerHTML=Array.from({length:top},(_,i)=>{const c=i+1,k=cnt(c),d=by.find(x=>x.cycle===c)?.completed||0;return'<button class="cyc" data-c="'+c+'" aria-pressed="'+(c===cyc)+'"><b>'+shas(c).slice(1).replace(/^ש/,'הש')+'</b><span>'+k+' מתוך '+catalog.length+(d?', '+(d===1?'אחת הושלמה':d+' הושלמו'):'')+'</span><i><i style="width:'+(k/catalog.length*100).toFixed(1)+'%"></i></i></button>'}).join('');
   if(f)$('cycs').querySelector('[data-c="'+f+'"]')?.focus({preventScroll:true});
   let p='';
@@ -1467,7 +1470,7 @@ area(){
   +(open?'<div class="act">'+(n>=u?'<button class="btn full" id="fin">סיימתי את '+W(r.itemId)+'</button>':'')+'<button class="btn line full" id="can">בקשה לבטל את '+W(r.itemId)+'</button></div>':'')+out},
 gabbai:()=>T('כניסת גבאי')+'<h2 id="dt">כניסת גבאי</h2>'+(me.admin?'<p>אתם כבר מחוברים לניהול.</p><div class="act"><button class="btn full" id="toadm">לאזור הניהול</button></div>':me.adminPending?'<p>נשארה סיסמת הגבאי.</p><form id="gp" novalidate>'+F('gs','סיסמת גבאי','type="password" autocomplete="current-password"')+MSG+'<div class="act"><button class="btn full">כניסה לניהול</button></div></form>':(me.owner?'<p class="msgbar">נכנסתם עם חשבון של לומד, ולא עם חשבון של גבאי. לניהול צריך את הטלפון ו-4 הספרות שהוגדרו לגבאי.</p>':'<p>נכנסים עם הטלפון ו-4 הספרות של חשבון הגבאי. אחרי פתיחת הקישור מהמייל תגיעו ישר לניהול.</p>')+loginForm()),
 acc:()=>T('נגישות')+'<h2 id="dt">הצהרת נגישות</h2><p style="margin-top:10px">חשוב לנו שכל לומד יוכל להשתמש באתר. האתר נבנה לשימוש במקלדת ובקורא מסך, עם טקסט גדול וניגודיות ברורה. בתפריט הנגישות אפשר להגדיל את הטקסט ולחזק את הניגודיות.</p><p style="margin-top:10px">האתר עוד לא עבר בדיקה של מומחה נגישות. נתקלתם בקושי? פנו אלינו ונטפל בו: '+CONTACT+'</p>',
-priv:()=>T('פרטיות')+'<h2 id="dt">מדיניות פרטיות</h2><p style="margin-top:10px">בהרשמה אנחנו שומרים שם, טלפון, מייל, 4 ספרות אחרונות של תעודת הזהות, המסכתות שקיבלתם וההתקדמות בלימוד. מי שכותב לנו דרך טופס הפנייה משאיר גם שם, טלפון ותוכן הפנייה. המידע משמש לרישום המסכת, לכניסה לאזור האישי ולהודעות על החלוקה.</p><p style="margin-top:10px">באתר מוצג השם בלבד, ומי שביקש זאת מופיע כלומד אנונימי. הגבאים ומנהלי המערכת רואים את הרישומים. המידע נשמר בשירותי ענן של גוגל, והמיילים נשלחים דרך שירות דיוור חיצוני.</p><p style="margin-top:10px">לעיון במידע, לתיקון או למחיקה: '+CONTACT+'</p>',
+priv:()=>T('פרטיות')+'<h2 id="dt">מדיניות פרטיות</h2><p style="margin-top:10px">בהרשמה אנחנו שומרים שם, טלפון, מייל, 4 ספרות אחרונות של תעודת הזהות, המסכתות שקיבלתם וההתקדמות בלימוד. מי שכותב לנו דרך טופס הפנייה משאיר גם שם, טלפון ותוכן הפנייה. המידע משמש לרישום המסכת, לכניסה לאזור האישי ולהודעות על החלוקה.</p><p style="margin-top:10px">באתר מוצג השם בלבד, ומי שביקש זאת מופיע כ"החפץ בעילום שם". שמות המסיימים מופיעים גם במייל השבועי ללומדים, לפי אותו כלל. הגבאים ומנהלי המערכת רואים את הרישומים. המידע נשמר בשירותי ענן של גוגל, והמיילים נשלחים דרך שירות דיוור חיצוני.</p><p style="margin-top:10px">לעיון במידע, לתיקון או למחיקה: '+CONTACT+'</p>',
 optout:()=>T('תזכורות')+'<h2 id="dt">להפסיק לקבל תזכורות?</h2><p style="margin-top:8px">לא נשלח יותר תזכורות והודעות למייל הזה, חוץ מקישורי כניסה. הרישום שלכם וההתקדמות נשארים.</p>'+MSG+'<div class="act"><button class="btn full" id="stop">כן, להפסיק</button><button class="btn line full" data-x>להמשיך לקבל</button></div>',
 stopped:()=>T('תזכורות')+'<h2 id="dt">התזכורות הופסקו</h2><p style="margin-top:8px">כדי לחזור ולקבל אותן, פנו אלינו: '+CONTACT+'</p><div class="act"><button class="btn full" data-x>סגירה</button></div>',
 menu:()=>T('תפריט נגישות')+'<h2 id="dt">התאמת התצוגה</h2><div class="act"><button class="btn line full" data-t="big">הגדלת הטקסט</button><button class="btn line full" data-t="hc">ניגודיות חזקה</button><button class="btn line full" data-go="acc">הצהרת נגישות</button></div>'};

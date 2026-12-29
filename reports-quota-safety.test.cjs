@@ -155,7 +155,7 @@ test("Deploy Server: createBrevoTransport has built-in getQuotaStatus and fail-c
   assert.equal(quotaNoKey.isExceeded, true, "Missing API key must report exceeded to fail closed");
 
   // 2. Valid transport with custom quota file
-  const tmpQuotaFile = "/tmp/test-brevo-quota-" + Date.now() + ".json";
+  const tmpQuotaFile = require("node:path").join(require("node:os").tmpdir(), "test-brevo-quota-" + Date.now() + ".json");
   const validTransport = createBrevoTransport("dummy-api-key-12345", undefined, {
     quotaLimit: 300,
     quotaHeadroom: 20,

@@ -557,6 +557,20 @@ async function sendClaimedNotifications(list) {
   }
 }
 
+// השם שמותר להציג לציבור: מי שביקש עילום שם לעולם לא מופיע בשמו
+const ANONYMOUS = 'החפץ בעילום שם';
+function publicName(actorId, community) {
+  const d = getParticipantDetails(actorId, community);
+  const stored = new Map(e.snapshot().accounts).get(actorId)?.profile;
+  if (d.anonymous || stored?.anonymous === true) return ANONYMOUS;
+  const clean = String(stored?.name || d.name || '').trim().replace(/[<>]/g, '');
+  return !clean || /@|\.com|\.org|\.net|\.il|\d{7,}/.test(clean) ? ANONYMOUS : clean.slice(0, 50);
+}
+function finishedList(community, period) {
+  return e.adminList(community, period).filter(r => r.status === 'COMPLETED')
+    .map(r => ({ itemId: r.itemId, cycle: r.cycleNumber, name: publicName(r.actorId, community) }));
+}
+
 function cycleSummary(community, period) {
   const by = new Map();
   let total = 0;
@@ -1037,7 +1051,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
           if (ob && ob.actorId) {
             const acc = accountsMap.get(ob.actorId);
             const isAnon = acc?.profile?.anonymous === true;
-            let name = 'לומד אנונימי';
+            let name = 'החפץ בעילום שם';
             if (!isAnon && acc?.profile?.name && typeof acc.profile.name === 'string' && acc.profile.name.trim()) {
               const clean = acc.profile.name.trim().replace(/[<>]/g, '');
               if (!(/@|\.com|\.org|\.net|\.il|\d{7,}/.test(clean)) && clean.length > 0) {
@@ -1052,7 +1066,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
     }
     case 'stats': {
       const st = s.publicStats(currentScope);
-      return input.isHttp ? { ...st, byCycle: cycleSummary(targetCommunity, targetPeriod), plan: require(path.join(_base, 'reports.cjs')).studyWeeks() } : st;
+      return input.isHttp ? { ...st, byCycle: cycleSummary(targetCommunity, targetPeriod), finished: finishedList(targetCommunity, targetPeriod), plan: require(path.join(_base, 'reports.cjs')).studyWeeks() } : st;
     }
     case 'commit': {
       const freeCycle = e.findFirstFreeCycle(targetCommunity, targetPeriod, input.itemId);
@@ -1315,6 +1329,7 @@ function dispatchRaw(action, input = {}, client = defaultClient) {
         communityId: targetCommunity,
         periodId: input.periodId || targetPeriod,
         participantsList: participants,
+        nameOf: id => publicName(id, targetCommunity),
         weekNumber: input.weekNumber || null, now: input.now || new Date(),
         baseUrl: input.baseUrl || process.env.SHAS_APP_URL || 'https://shas-karlin-pilot-rev2.onrender.com'
       });

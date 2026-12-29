@@ -211,6 +211,29 @@ test('המייל השבועי כולל קצב ותמונת מצב קהילתית
   const a = make({ itemId: 'תענית', cycleNumber: 1, status: 'COMPLETED', progress: [1, 2], actorId: 'secret-person' });
   assert.ok(a.includes('כדי לסיים ברוגע') && a.includes('2 מתוך 46') && a.includes('הדרן עלך') && a.includes('מסכת תענית'));
   assert.ok(!a.includes('secret-person'));
+  const v2 = require('./reports.cjs').communitySummary({ adminList: () => [{ ...mine, status: 'COMPLETED' }], publicStats: () => ({ itemCount: 46 }) }, 'c', 'p', () => 'החפץ בעילום שם');
+  assert.equal(v2.completed[0].name, 'החפץ בעילום שם');
   const b = make({ itemId: 'תענית', cycleNumber: 1, status: 'COMMITTED', progress: [], actorId: 'z' });
   assert.ok(!b.includes('הושלמו'), 'בלי סיומים לא מציגים אפס');
+});
+
+test('שמות המסיימים מופיעים, ומי שביקש עילום שם לא דולף לא לאתר ולא למייל', async () => {
+  const g = await loginAs('g1');
+  await g('adminVerify', { password: 'local-test-only' });
+  const add = (id, name, anonymous) => { const e = v.getEngine(); e.createGlobalAccount(id, { name, phone: '0529999999', email: id + '@example.invalid', anonymous }); e.addCommunityMembership('green-park', id); };
+  assert.equal(typeof v.getEngine, 'function');
+  add('open1', 'פלוני הגלוי', false); add('hide1', 'אלמוני הנסתר', true);
+  const e = v.getEngine();
+  for (const [id, itemId] of [['open1', 'מכות'], ['hide1', 'הוריות']]) {
+    const cycle = e.findFirstFreeCycle('green-park', 'green-park', itemId);
+    e.createObligation?.({ actorId: id, communityId: 'green-park', periodId: 'green-park', itemId, requestedCycle: cycle, idempotencyKey: 'fin-' + id }) ?? e.executeObligationTransaction({ actorId: id, communityId: 'green-park', periodId: 'green-park', itemId, requestedCycle: cycle, idempotencyKey: 'fin-' + id });
+    const n = v.getItems()[itemId];
+    const p = e.updateProgress('green-park', 'green-park', itemId, cycle, id, { from: 1, to: n, marked: true, revision: e.getObligation('green-park', 'green-park', itemId, cycle).revision });
+    e.complete('green-park', 'green-park', itemId, cycle, id, p.revision);
+  }
+  const stats = (await g('stats')).data, catalog = (await g('catalog')).data;
+  assert.equal(stats.finished.find(x => x.itemId === 'מכות').name, 'פלוני הגלוי');
+  assert.equal(stats.finished.find(x => x.itemId === 'הוריות').name, 'החפץ בעילום שם');
+  assert.ok(!JSON.stringify([stats, catalog]).includes('אלמוני הנסתר'));
+  assert.ok(!JSON.stringify(stats).includes('0529999999'));
 });

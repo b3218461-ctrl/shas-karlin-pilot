@@ -112,7 +112,7 @@ test('Audit 1498: Checkpoint save and load preserves auditLog and tickets', () =
   const testTickets = [{ ticketId: 'tkt-123', communityId: 'demo', subject: 'Test' }];
   const testAudit = [{ action: 'TEST_ACTION', communityId: 'demo', timestamp: '2026-12-07T00:00:00Z' }];
 
-  const tempCp = path.join('/tmp', 'test-cp-1498-' + Date.now() + '.json');
+  const tempCp = path.join(require('node:os').tmpdir(), 'test-cp-1498-' + Date.now() + '.json');
   try {
     checkpoint.save(e, tempCp, a, { outbox, tickets: testTickets, auditLog: testAudit });
     const loaded = checkpoint.load(tempCp);
